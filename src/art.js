@@ -297,13 +297,17 @@ export function drawNpc(ctx, index, x, y, height, flip = false, step = 0, walkin
   const image = art.images["npcs"];
   if (!image || index === undefined) return false;
   const k = height / 520,
-    bob = walking ? Math.abs(Math.sin(step)) * 3 : 0,
-    tilt = walking ? Math.sin(step) * 0.04 : 0;
+    phase = Math.sin(step * 1.6),
+    bob = walking ? Math.abs(phase) * 4 : Math.sin(step * 0.15) * 0.6,
+    tilt = walking ? phase * 0.06 : 0,
+    // passo: comprime ao apoiar o pé e estica no meio do passo
+    sy = walking ? 1 - Math.abs(Math.cos(step * 1.6)) * 0.05 : 1,
+    sx = walking ? 1 + Math.abs(Math.cos(step * 1.6)) * 0.03 : 1;
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.translate(x, y - bob);
   ctx.rotate(tilt);
-  if (flip) ctx.scale(-1, 1);
+  ctx.scale(sx * (flip ? -1 : 1), sy);
   ctx.drawImage(image, index * 360, 0, 360, 520, -180 * k, -505 * k, 360 * k, 520 * k);
   ctx.restore();
   return true;

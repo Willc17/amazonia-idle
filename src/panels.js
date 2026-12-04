@@ -131,8 +131,9 @@ export function sellCounter(s) {
   return `<section class="panel sell-counter"><div class="view-heading"><div><span class="tag">BALCÃO DE VENDA</span><h2>Converter peixes em ouro</h2></div><b class="gold-total">${fmt(total)} ◉ à venda</b></div>
 <p class="muted">Peixes protegidos (novos, recordes, raros, encomendas) não entram nas vendas em lote. Nota maior = mais ouro.</p>
 <div class="preset-row"><button data-action="sell-grade:D" ${total ? "" : "disabled"}>Vender notas D</button><button data-action="sell-grade:C" ${total ? "" : "disabled"}>Vender até C</button><button data-action="sell-grade:B" ${total ? "" : "disabled"}>Vender até B</button><button class="primary" data-action="sell" ${total ? "" : "disabled"}>Vender tudo · ${fmt(total)} ◉</button><button data-action="trade-fragment" ${dCount >= TRADE_COST ? "" : "disabled"} title="10 peixes nota D viram 1 fragmento">Trocar ${TRADE_COST} nota D → 1 fragmento (${dCount}/${TRADE_COST})</button></div>
-<div class="sell-grid">${
+${groups.some((g) => !g.gold) ? `<p class="muted tiny">🔒 ${groups.filter((g) => !g.gold).length} espécies só com peixes protegidos (gerencie na Mochila).</p>` : ""}<div class="sell-grid">${
     groups
+      .filter((g) => g.gold > 0)
       .map(
         (g) => `<div class="sell-cell">${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} · melhor ${gradeLetter(g.best)}</small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
       )
