@@ -43,7 +43,8 @@ import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } f
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
 import { fishEn } from "./fish-en.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
-import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter } from "./panels.js";
+import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, achievementsView } from "./panels.js";
+import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, bluePacks, blueUses } from "./market.js";
 import { analyzeArea } from "./analyser.js";
 import { eventAt, clock } from "./events.js";
@@ -241,7 +242,7 @@ function levelUp(lv) {
   sound.play?.("capture");
 }
 const windowTitles = {
-  map: "MAPA DA BACIA", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
+  map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
   afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
   guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO",
 };
@@ -294,7 +295,21 @@ function revealContent() {
   void el.offsetWidth;
   el.classList.add("flash");
 }
+function announceAchievements() {
+  if (!ownsSession?.()) return;
+  for (const { a, tier } of checkAchievements(state)) {
+    const el = $("levelup");
+    toast(`🏅 Conquista: ${a.name} · ${tierNames[tier]}`);
+    if (el?.classList) {
+      el.innerHTML = `<small>CONQUISTA · ${tierNames[tier].toUpperCase()}</small><b>🏅</b><span>${a.name}</span>`;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+  }
+}
 function render() {
+  announceAchievements();
   syncDaily(state, Math.max(Date.now(), state.last));
   let lv = level(state);
   const environment = environmentAt(
@@ -317,7 +332,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["activities", "Missões", "guild"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
   $("location").textContent =
@@ -338,7 +353,7 @@ function render() {
   placeWindow(win);
   updateEvent();
   updateWorldLog();
-  $("right").innerHTML = automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
+  $("right").innerHTML = questBoard(state, Math.max(Date.now(), state.last)) + automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
   for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather"]) translateTree($(id));
   translateTree(document.querySelector?.("header"));
   translateTree(document.querySelector?.("footer"));
@@ -392,6 +407,8 @@ function content() {
             `<div>${fishThumb(f.id, "small")} ${state.records[f.id] ? f.name : "Espécie desconhecida"} <small>· ${"◆".repeat(f.rarity)}</small></div>`,
         )
         .join("")}</div></div>`;
+    case "achievements":
+      return achievementsView(state);
     case "map": {
       const target = analysisArea ?? state.area;
       return worldMapView(state, target, level(state), analyzeArea(state, target, Math.max(Date.now(), state.last)));
@@ -757,6 +774,11 @@ document.addEventListener("click", (e) => {
       case "decor-toggle":
         toggleFurniture(state, id);
         break;
+      case "quest": {
+        const r = claimQuest(state, +id, Math.max(Date.now(), state.last));
+        toast(r ? `Missão concluída · +${r.coins} ouro · +${r.gems} pérola` : "Missão ainda não concluída.");
+        break;
+      }
       case "close-window":
         tab = worldMode === "town" ? "town" : "fish";
         break;

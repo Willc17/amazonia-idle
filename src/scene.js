@@ -745,10 +745,60 @@ export function startScene(
       }
     }
   }
+  // 1.3: a vila cresce com o progresso do jogador (puramente visual).
+  function villageGrowth(s) {
+    const lv = 1 + Math.floor(Math.sqrt(s.xp / 35)),
+      sway = prefs.reduced ? 0 : Math.sin(time * 1.6);
+    // Canoas atracadas: uma a cada 5 pontos abertos (até 5), ao longo da margem esquerda.
+    const moored = Math.min(5, Math.floor(s.unlocked.length / 5));
+    for (let i = 0; i < moored && art.images["ribeirinha-atlas"]; i++)
+      sprite(c, "ribeirinha-atlas", 6, 70 + i * 82, 470 + (i % 2) * 14 + (prefs.reduced ? 0 : Math.sin(time * 2 + i) * 1.2), 96, 29);
+    // Bandeirinhas de festa entre as casas (nível 5+), mais fileiras com mais nível.
+    if (lv >= 5) {
+      const rows = lv >= 40 ? 3 : lv >= 20 ? 2 : 1,
+        colors = ["#e85d4a", "#f5c451", "#4fae7a", "#4f9ae8", "#c77dff"];
+      for (let r = 0; r < rows; r++) {
+        const y0 = 120 + r * 150, x0 = 250, x1 = 700;
+        c.strokeStyle = "#3b2a1a";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.quadraticCurveTo((x0 + x1) / 2, y0 + 34, x1, y0);
+        c.stroke();
+        for (let k = 1; k < 18; k++) {
+          const t = k / 18,
+            x = x0 + (x1 - x0) * t,
+            y = y0 + 2 * t * (1 - t) * 34;
+          c.fillStyle = colors[(k + r) % colors.length];
+          c.beginPath();
+          c.moveTo(x - 6, y);
+          c.lineTo(x + 6, y);
+          c.lineTo(x + sway * 1.5, y + 13);
+          c.fill();
+        }
+      }
+    }
+    // Varal de luzes (nível 15+): brilha à noite.
+    if (lv >= 15) {
+      const env = environmentAt(Date.now(), s.area),
+        on = env.phase === "night" || env.phase === "dusk";
+      for (let k = 0; k < 26; k++) {
+        const x = 230 + k * 19,
+          y = 300 + Math.sin(k * 0.6) * 6;
+        ellipse(x, y, on ? 5 : 2.5, on ? 5 : 2.5, on ? "#ffd28966" : "#7a6a4a");
+        if (on) ellipse(x, y, 2, 2, "#fff1c4");
+      }
+    }
+  }
   function canoe(x, y, progress, anchored = false) {
     if (anchored && art.images["boats-atlas"]) {
-      const tier = Math.max(1, getState().state.boat),
-        w = tier === 3 ? 163 : 140,
+      const tier = Math.max(1, getState().state.boat);
+      if (tier > 3 && art.images["boats-atlas2"]) {
+        const w = 190, h = 89;
+        sprite(c, "boats-atlas2", tier - 4, x - w / 2, y - h + 22, w, h);
+        return;
+      }
+      const w = tier === 3 ? 163 : 140,
         h = tier === 3 ? 84 : tier === 2 ? 43 : 35;
       sprite(c, "boats-atlas", tier - 1, x - w / 2, y - h + 19, w, h);
       return;
@@ -1290,6 +1340,7 @@ export function startScene(
     const boatX = ((time * (town ? 27 : 22) + 185) % 1210) - 120;
     if (!prefs.reduced) canoe(boatX, town ? 498 : 472, 0);
     if (town && s.boat) canoe(570 + s.dock * 9, 504, 0, true);
+    if (town) villageGrowth(s);
     fauna(town, s);
     const entities = [];
     if (town) {

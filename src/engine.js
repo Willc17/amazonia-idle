@@ -203,6 +203,10 @@ export function catchFish(s, rng = Math.random, options = {}) {
         (s.research.ranks?.[s.area] || 0) * 0.02),
   );
   c.xpGain = s.xp - xpBefore;
+  if (s.stats) {
+    if (c.grade === "S") s.stats.sGrade++;
+    else if (c.grade === "A") s.stats.aGrade++;
+  }
   // Gemas: 2 por nível alcançado e 1 por exemplar nota S.
   if (s.wallet) {
     const up = level(s) - (1 + Math.floor(Math.sqrt(xpBefore / 35)));
@@ -212,6 +216,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
   // Offline catches are sold directly, so an existing full bag is never shifted/popped.
   if (options.directSell) {
     s.coins += c.value;
+    if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
   } else if (options.store !== false) {
     const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, ...stored } = c;
@@ -346,6 +351,7 @@ export function sell(s, includeProtected = false) {
     total = items.reduce((n, c) => n + c.value, 0);
   s.sold += items.length;
   s.coins += total;
+  if (s.stats) s.stats.goldEarned += total;
   s.bag = s.bag.filter((c) => !includeProtected && c.protected);
   return total;
 }
@@ -591,7 +597,7 @@ export function validate(o) {
   for (const [k, max] of [
     ["area", AREA_MAX],
     ["home", 5],
-    ["boat", 3],
+    ["boat", 6],
     ["dock", 3],
     ["baitStock", 1e9],
   ]) {

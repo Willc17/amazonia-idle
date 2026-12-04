@@ -22,7 +22,7 @@ export const areaArt = [
   "stream-ground",
   "expedition-ground",
 ];
-export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas", "npcs"];
+export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas", "npcs", "boats-atlas2"];
 let makeSurface = null;
 const cache = new Map();
 export function installArt(images, surfaceFactory) {

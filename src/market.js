@@ -13,6 +13,7 @@ export function sellWhere(s, pred) {
   s.bag = s.bag.filter((c) => !ids.has(c.uid));
   s.sold += sold.length;
   s.coins += gold;
+  if (s.stats) s.stats.goldEarned += gold;
   return { count: sold.length, gold };
 }
 export const sellSpecies = (s, id) => sellWhere(s, (c) => c.id === id);

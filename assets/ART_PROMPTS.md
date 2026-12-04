@@ -103,3 +103,7 @@ Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 
 ## 1.2 — interiores
 
 interiors/{market,workshop,guild,research,shipyard}.jpg: ComfyUI SDXL texto→imagem 1344×768, seeds 41–45. Base: "interior of an amazon riverside wooden stilt building, straight front view of the room like a side-view adventure game background, warm painterly pixel art, rich detail, warm lantern light, empty floor space in the center foreground" + descrição do prédio (mercado de peixe; oficina com forja; salão com quadro de avisos; laboratório com frascos e aquários; estaleiro com canoa). Negativo: people, characters, text, watermark, top-down view, modern objects.
+
+## 1.3 — barcos 4–6
+
+boats-atlas2.png: ComfyUI SDXL img2img (denoise 0.78, seeds 800–802) a partir da lancha de boats-atlas (arte própria) sobre fundo ciano liso, recortado por cor de fundo. Prompts: barco de recreio amazônico de dois andares; lancha esportiva com motores de popa; navio de pesquisa com laboratório. Tentativas texto→imagem descartadas (estilo vetorial; fundo verde ignorado).

@@ -12,6 +12,7 @@ import {
   boats,
   researchThresholds,
 } from "./content.js";
+import { validateProgress } from "./progress.js";
 import { validateDecor } from "./decor.js";
 import { validateRelics } from "./relics.js";
 import { validateTrophies } from "./trophies.js";
@@ -78,7 +79,10 @@ export const freshJourney = () => ({
     cup: blankCup(),
     trophies: [],
     decor: { owned: [], hidden: [] },
+    quests: null,
+    ach: {},
   },
+  stats: { sGrade: 0, aGrade: 0, goldEarned: 0 },
   milestoneClaims: [],
   // 1.1: ouro = s.coins; gems = pérolas (ganhas jogando); blue/pink = gemas pagas (azul via Pix, rosa para
   // troca entre jogadores) — reservadas à versão online; sempre 0 localmente.
@@ -333,6 +337,7 @@ export function routeCapture(s, c, { capacity = 200, offline = false } = {}) {
   }
   if (action === "sell") {
     s.coins += c.value;
+    if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
     return { action, protected: false, coins: c.value, xp: 0 };
   }
@@ -787,6 +792,11 @@ export function validateJourney(input, base) {
     cup: validateCup(a.cup),
     trophies: validateTrophies(a.trophies),
     decor: validateDecor(a.decor),
+    ...(() => {
+      const p = validateProgress(input.stats, a.quests, a.ach);
+      base.stats = p.stats;
+      return { quests: p.quests, ach: p.ach };
+    })(),
   };
   if (a.contract !== null) {
     if (
@@ -933,6 +943,7 @@ export function manageCapture(s, uid, action) {
   s.bag.splice(index, 1);
   if (action === "sell") {
     s.coins += c.value;
+    if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
   } else {
     s.coins += s.specialization === "guardian" ? 10 : 8;

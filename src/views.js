@@ -221,7 +221,18 @@ export function featureView(tab, s) {
   return null;
 }
 
+// Frota: os 6 barcos lado a lado, com imagem, efeito e custo em etiquetas.
+const BOAT_ART = [["boats-atlas", 0], ["boats-atlas", 1], ["boats-atlas", 2], ["boats-atlas2", 0], ["boats-atlas2", 1], ["boats-atlas2", 2]];
+const BOAT_POS = { "boats-atlas": [[1.8, 42.5, 2172, 724, 627, 180, 39, 308], [35, 38.6, 2172, 724, 645, 214, 754, 280], [68, 21, 2172, 724, 665, 344, 1470, 154]], "boats-atlas2": [[0, 0], [50, 0], [100, 0]] };
 export function boatView(s, boats) {
   const next = boats.find((b) => b.level === s.boat + 1);
-  return `<section class="panel boat-panel"><h2>Frota e navegação</h2><p>Seu barco: <b>${boats.find((b) => b.level === s.boat)?.name || "Nenhum"}</b></p><p class="muted">Voadeira e lancha reduzem o ciclo em2,5% por evolução e ampliam a ausência até o limite de10h. A lancha libera a expedição das cabeceiras.</p>${next && s.boat ? `<h3>${next.name}</h3><p>Nível ${next.minLevel} · ${next.cost} ouro · ${next.parts} peças · ${next.wood} madeira · ${next.metal} metal · ${next.research} pesquisa</p>${button("Construir " + next.name, "boat-up", s.auto || level(s) < next.minLevel || s.coins < next.cost || s.supplies.parts < next.parts || s.materials.madeira < next.wood || s.materials.metal < next.metal || s.research.points < next.research)}` : s.boat === 3 ? "<span class=tag>Frota de pesquisa completa</span>" : "<p>Construa primeiro a canoa na bancada do estaleiro.</p>"}</section>`;
+  return `<section class="panel boat-panel"><h2>${icon("shipyard")} Frota</h2><p class="muted">Cada barco acelera o ciclo em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras.</p><div class="fleet">${boats
+    .map((b, i) => {
+      const [atlas, k] = BOAT_ART[i],
+        own = s.boat >= b.level,
+        isNext = next?.level === b.level;
+      const style = atlas === "boats-atlas2" ? `background-image:url('assets/art/boats-atlas2.png');background-size:300% 100%;background-position:${k * 50}% 0` : `background-image:url('assets/art/boats-atlas.png');background-size:${(2172 / [627, 645, 665][k]) * 100}% auto;background-position:${(([39, 754, 1470][k]) / (2172 - [627, 645, 665][k])) * 100}% ${(([308, 280, 154][k]) / (724 - [180, 214, 344][k])) * 100}%`;
+      return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-img" style="${style}"></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓ construído") : "Nível " + b.minLevel}</span>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
+    })
+    .join("")}</div>${!s.boat ? "<p>Construa primeiro a canoa acima.</p>" : ""}</section>`;
 }

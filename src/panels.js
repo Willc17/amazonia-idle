@@ -1,5 +1,6 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
+import { pix } from "./icons.js";
 import { areas, fish, regions, regionOf } from "./data.js";
 import { techniques, baitTypes, modes } from "./content.js";
 import { availableTechnique, baitCount, offlineLimit } from "./journey.js";
@@ -129,4 +130,32 @@ export function sellCounter(s) {
       )
       .join("") || '<p class="muted">Mochila vazia. Pesque para ter o que vender.</p>'
   }</div></section>`;
+}
+
+// Quadro de missões do dia (coluna direita): objetivo curto, barra e coleta com um clique.
+import { syncQuests, questView, achievements, metrics, tierNames, tierGems } from "./progress.js";
+export function questBoard(s, now = Date.now()) {
+  const q = syncQuests(s, now),
+    left = 86400000 - (now % 86400000),
+    h = Math.floor(left / 3600000),
+    m = Math.floor((left % 3600000) / 60000);
+  return `<section class="quest-board"><div class="panel-head"><span class="section-title">MISSÕES DO DIA</span><small>renova em ${h}h${String(m).padStart(2, "0")}</small></div>${q.items
+    .map((it, i) => {
+      const v = questView(s, it);
+      return `<div class="quest ${v.done ? "done" : ""} ${it.claimed ? "claimed" : ""}">${pix(v.icon)}<div class="q-body"><b>${v.text}</b><div class="q-bar"><i style="width:${(v.progress / v.goal) * 100}%"></i><span>${fmt(v.progress)}/${fmt(v.goal)}</span></div></div>${it.claimed ? '<span class="q-ok">✓</span>' : `<button class="q-claim" data-action="quest:${i}" ${v.done ? "" : "disabled"} title="+${v.reward.coins} ouro · +${v.reward.gems} pérola">${v.done ? "Coletar" : `${pix("coin")}${fmt(v.reward.coins)}`}</button>`}</div>`;
+    })
+    .join("")}</section>`;
+}
+export function achievementsView(s) {
+  const got = s.activities.ach || {},
+    total = achievements.length * 3,
+    have = Object.values(got).reduce((n, v) => n + v, 0);
+  return `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted">Cada medalha dá pérolas: bronze +${tierGems[0]}, prata +${tierGems[1]}, ouro +${tierGems[2]}.</p><div class="ach-grid">${achievements
+    .map((a) => {
+      const t = got[a.id] || 0,
+        v = metrics[a.metric](s),
+        next = a.goals[t];
+      return `<div class="ach tier-${t}">${pix(a.icon, "big")}<b>${a.name}</b><div class="medals">${[0, 1, 2].map((k) => `<span class="medal m${k} ${k < t ? "on" : ""}" title="${tierNames[k]}: ${fmt(a.goals[k])} ${a.unit}"></span>`).join("")}</div>${next ? `<div class="q-bar"><i style="width:${Math.min(100, (v / next) * 100)}%"></i><span>${fmt(v)}/${fmt(next)}</span></div>` : '<span class="tag">Completa</span>'}</div>`;
+    })
+    .join("")}</div></section>`;
 }

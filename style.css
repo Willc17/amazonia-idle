@@ -1594,3 +1594,40 @@ footer #feedback { margin-right: 8px; }
 @media (prefers-reduced-motion: reduce) { .npc-in, .hotspot i { animation: none; } }
 .flash-target { outline: 3px solid #f5c451; outline-offset: 2px; transition: outline .3s; }
 @media (max-width: 760px) { .say { display: none; } .hotspot span { font-size: 10px; } }
+
+/* 1.3 — missões do dia e conquistas */
+.quest-board { border-color: #8a6a3a !important; }
+.quest { display: flex; align-items: center; gap: 8px; padding: 7px; margin-top: 6px; border-radius: 9px; background: #0b2226; border: 1px solid #2c5552; transition: border-color .2s; }
+.quest .icon.pi { width: 26px; height: 26px; }
+.quest.done:not(.claimed) { border-color: #f5c451; box-shadow: 0 0 10px #f5c45144; animation: q-glow 1.6s ease-in-out infinite; }
+.quest.claimed { opacity: .55; }
+@keyframes q-glow { 50% { box-shadow: 0 0 16px #f5c45188; } }
+.q-body { flex: 1; min-width: 0; }
+.q-body b { display: block; font-size: 12px; line-height: 1.2; color: #f2e7bf; }
+.q-bar { position: relative; height: 13px; margin-top: 4px; border-radius: 7px; background: #061416; border: 1px solid #23474a; overflow: hidden; }
+.q-bar i { display: block; height: 100%; background: linear-gradient(90deg, #3d9a62, #e8c57f); transition: width .4s; }
+.q-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
+.q-bar.wide { width: 220px; height: 16px; }
+.q-claim { min-height: 0; padding: 4px 7px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 2px; }
+.q-claim:not(:disabled) { background: linear-gradient(#f2d692, #c99a4b); color: #1b1206; border-color: #fff3c4; }
+.q-claim .icon.pi { width: 15px; height: 15px; }
+.q-ok { color: #7fe0a0; font-weight: 700; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .quest.done { animation: none; } }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ach { display: grid; justify-items: center; gap: 5px; padding: 12px 8px; border-radius: 12px; background: linear-gradient(#183a3c, #0f2729); border: 2px solid #2c5552; text-align: center; }
+.ach b { font-size: 13px; color: #f2e7bf; }
+.ach .q-bar { width: 100%; }
+.ach.tier-3 { border-color: #f5c451; box-shadow: 0 0 14px #f5c45144; }
+.medals { display: flex; gap: 5px; }
+.medal { width: 16px; height: 16px; border-radius: 50%; background: #0b2226; border: 2px solid #34605c; }
+.medal.on.m0 { background: radial-gradient(#f0b27a, #a0602c); border-color: #f0c08a; }
+.medal.on.m1 { background: radial-gradient(#f2f4f5, #9aa5ab); border-color: #fff; }
+.medal.on.m2 { background: radial-gradient(#fff2a8, #d4a017); border-color: #fff3c4; box-shadow: 0 0 8px #f5c451; }
+.fleet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.boat-card { display: grid; justify-items: center; gap: 5px; padding: 10px; border-radius: 12px; background: linear-gradient(#183a3c, #0f2729); border: 2px solid #2c5552; text-align: center; opacity: .55; filter: grayscale(.5); }
+.boat-card.own, .boat-card.next { opacity: 1; filter: none; }
+.boat-card.current { border-color: #7fe0a0; box-shadow: 0 0 12px #7fe0a066; }
+.boat-card.next { border-color: #e8c57f; }
+.boat-card b { font-size: 13px; color: #f2e7bf; }
+.boat-img { width: 100%; aspect-ratio: 2.1; background-repeat: no-repeat; }
+.boat-card button { width: 100%; }

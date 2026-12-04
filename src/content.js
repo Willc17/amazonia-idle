@@ -365,6 +365,10 @@ export const boats = [
     research: 30,
     minLevel: 16,
   },
+  // 1.3: frota ampliada (ciclo −2,5% por nível; ausência +1h por nível até o teto de 10h).
+  { level: 4, name: "Barco de recreio", cost: 25000, parts: 20, wood: 60, metal: 30, research: 120, minLevel: 40 },
+  { level: 5, name: "Lancha esportiva", cost: 90000, parts: 40, wood: 40, metal: 90, research: 300, minLevel: 75 },
+  { level: 6, name: "Navio de pesquisa", cost: 300000, parts: 80, wood: 80, metal: 160, research: 800, minLevel: 120 },
 ];
 expeditions.push({
   id: "headwaters",
