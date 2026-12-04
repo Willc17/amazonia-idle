@@ -37,12 +37,13 @@ import {
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
+import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
 import { fishEn } from "./fish-en.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
 import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter } from "./panels.js";
-import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, premiumPacks } from "./market.js";
+import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, bluePacks, blueUses } from "./market.js";
 import { analyzeArea } from "./analyser.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
@@ -315,7 +316,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["activities", "Missões", "guild"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Gemas (ganhas jogando)">${pix("fragment", "gem")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gemas premium (loja em breve)">${pix("star", "premium")}<b>${fmt(state.wallet?.premium || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["activities", "Missões", "guild"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
   $("location").textContent =
@@ -443,7 +444,7 @@ function content() {
     case "market":
       return (
         sellCounter(state) +
-        `<section class="panel gem-shop"><h2>${pix("fragment", "gem big")} Loja de gemas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Gemas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "gem")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section><section class="panel premium-shop"><h2>${pix("star", "premium big")} Gemas premium <span class="tag">EM BREVE</span></h2><p class="muted">Compra com dinheiro real chega com a versão online (contas e pagamento seguro). Nada é cobrado nesta versão.</p><div class="tile-grid">${premiumPacks.map((p) => `<div class="tile soon">${pix("star", "premium huge")}<h4>${p.gems} gemas premium</h4><span class="lv">${p.price}</span><button disabled>Em breve</button></div>`).join("")}</div></section>` +
+        `<section class="panel gem-shop"><h2>${pix("fragment", "pearl big")} Loja de pérolas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Pérolas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "pearl")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section><section class="panel premium-shop"><h2>${pix("fragment", "blue big")} Gema azul <span class="tag">EM BREVE · PIX</span></h2><p class="muted">Bônus de XP e atalhos. Chega com a versão online (contas e pagamento seguro). Nada é cobrado nesta versão.</p><div class="chips">${blueUses.map((u) => `<span class="chip">${pix("energy")}${u}</span>`).join("")}</div><div class="tile-grid">${bluePacks.map((p) => `<div class="tile soon">${pix("fragment", "blue huge")}<h4>${p.gems} gemas azuis</h4><span class="lv">${p.price}</span><button disabled>Em breve</button></div>`).join("")}</div></section><section class="panel pink-shop"><h2>${pix("fragment", "pink big")} Gema rosa <span class="tag">EM ESTUDO</span></h2><p class="muted">Mercado de troca de peixes e itens entre jogadores. Depende de servidor, contas e análise jurídica antes de existir.</p></section>` +
         `<section class="panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
       );
     case "guild":
@@ -462,7 +463,30 @@ function content() {
           " ",
         )}</div><div class="grid">${missions.map((m) => `<div class="card"><h3>${m.name}</h3><p>${m.text}</p><small>${Math.min(m.goal, m.value(state))}/${m.goal} · ${m.reward} ouro</small><br>${button(state.claims.includes(m.id) ? "Concluída" : "Receber recompensa", "mission:" + m.id, m.value(state) < m.goal || state.claims.includes(m.id))}</div>`).join("")}</div>`;
     case "home":
-      return `<section class="panel trophy-wall"><span class="tag">PAREDE DE TROFÉUS · ${state.activities.trophies.length}/${trophySlots(state)}</span><h2>Seus maiores encontros</h2><p class="muted">Pendure exemplares da mochila (botão "Pendurar na parede"). A estrela marca o seu recorde pessoal da espécie. Cada nível da casa abre 2 espaços. Troféus saem da mochila e não são vendidos.</p><div class="grid cup-tiers">${state.activities.trophies.map((t, i) => `<div class="card trophy ${isRecordTrophy(state, t) ? "record" : ""}"><div class="plaque">${fishThumb(t.id)}</div><h3>${isRecordTrophy(state, t) ? "★ " : ""}${fish[t.id].name} ${gradeBadge(t.id, t.weight)}</h3><small>${t.weight} kg · ${t.length} cm</small><br>${button("Retirar", "trophy-remove:" + i)}</div>`).join("") || '<div class="empty">Parede vazia. Que tal começar pelo seu maior peixe?</div>'}</div></section><section class="panel"><h2>${icon("home")} Casa e cais</h2><div class="tile-grid"><div class="tile">${pix("house", "huge")}<span class="lv">${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><h4>Casa</h4><p>+1h de ausência por nível.</p>${state.home >= 5 ? '<span class="tag">Máximo</span>' : costChips({ coins: 250 * (state.home + 1) }, state) + button("Ampliar", "home-up", state.coins < 250 * (state.home + 1))}</div><div class="tile">${pix("dock", "huge")}<span class="lv">${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span><h4>Cais</h4><p>+50 mochila · ciclo −1s. Agora: ${capacity(state)} · ${cycleSeconds(state)}s.</p>${state.dock >= 3 ? '<span class="tag">Máximo</span>' : costChips({ coins: 180 * (state.dock + 1), madeira: 4 * (state.dock + 1) }, state) + button("Ampliar", "dock-up", state.coins < 180 * (state.dock + 1) || state.materials.madeira < 4 * (state.dock + 1))}</div></div></section>`;
+      const decor = state.activities.decor,
+        shown = furniture.filter((f) => decor.owned.includes(f.id) && !decor.hidden.includes(f.id)),
+        fidx = (id) => furniture.findIndex((f) => f.id === id);
+      return `<section class="panel house-panel"><div class="house-room">${shown
+        .filter((f) => f.floor)
+        .map((f) => `<span class="furn floor" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%"></span>`)
+        .join("")}${state.activities.trophies
+        .map((t, i) => {
+          const [x, y] = plaqueSlots[i] || [50, 50];
+          return `<button class="plaque-wall ${isRecordTrophy(state, t) ? "record" : ""}" style="left:${x}%;top:${y}%" data-action="trophy-remove:${i}" title="${fish[t.id].name} · ${t.weight} kg · clique para retirar">${fishThumb(t.id)}${isRecordTrophy(state, t) ? "<i>★</i>" : ""}</button>`;
+        })
+        .join("")}${plaqueSlots
+        .slice(state.activities.trophies.length, trophySlots(state))
+        .map(([x, y]) => `<span class="plaque-wall empty" style="left:${x}%;top:${y}%" title="Espaço livre: pendure um peixe pela mochila"></span>`)
+        .join("")}${shown
+        .filter((f) => !f.floor)
+        .map((f) => `<span class="furn" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%" title="${f.name}"></span>`)
+        .join("")}<span class="house-tag">${pix("trophy")} ${state.activities.trophies.length}/${trophySlots(state)} troféus · ${decor.owned.length}/${furniture.length} móveis</span></div><p class="muted tiny">Pendure peixes pela Mochila (ícone de troféu). Clique numa placa para retirar. ★ = seu recorde da espécie.</p></section><section class="panel"><h2>${pix("house")} Decoração</h2><div class="tile-grid">${furniture
+        .map((f, i) => {
+          const own = decor.owned.includes(f.id),
+            vis = own && !decor.hidden.includes(f.id);
+          return `<div class="tile"><span class="furn-icon" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%"></span><h4>${f.name}</h4>${own ? button(vis ? "Guardar" : "Colocar", "decor-toggle:" + f.id) : costChips(f.coins ? { coins: f.coins } : {}, state) + (f.gems ? `<span class="chip">${pix("fragment", "pearl")}${f.gems}</span>` : "") + button("Comprar", "decor-buy:" + f.id, f.coins ? state.coins < f.coins : (state.wallet?.gems || 0) < f.gems)}</div>`;
+        })
+        .join("")}</div></section><section class="panel"><h2>${icon("home")} Casa e cais</h2><div class="tile-grid"><div class="tile">${pix("house", "huge")}<span class="lv">${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><h4>Casa</h4><p>+1h de ausência por nível.</p>${state.home >= 5 ? '<span class="tag">Máximo</span>' : costChips({ coins: 250 * (state.home + 1) }, state) + button("Ampliar", "home-up", state.coins < 250 * (state.home + 1))}</div><div class="tile">${pix("dock", "huge")}<span class="lv">${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span><h4>Cais</h4><p>+50 mochila · ciclo −1s. Agora: ${capacity(state)} · ${cycleSeconds(state)}s.</p>${state.dock >= 3 ? '<span class="tag">Máximo</span>' : costChips({ coins: 180 * (state.dock + 1), madeira: 4 * (state.dock + 1) }, state) + button("Ampliar", "dock-up", state.coins < 180 * (state.dock + 1) || state.materials.madeira < 4 * (state.dock + 1))}</div></div></section>`;
     case "shipyard":
       return (
         (state.boat
@@ -718,6 +742,12 @@ document.addEventListener("click", (e) => {
         break;
       case "gem-buy":
         toast(buyWithGems(state, id) ? "Troca feita com gemas." : "Gemas insuficientes.");
+        break;
+      case "decor-buy":
+        toast(buyFurniture(state, id) ? "Móvel comprado e colocado na casa." : "Recursos insuficientes.");
+        break;
+      case "decor-toggle":
+        toggleFurniture(state, id);
         break;
       case "close-window":
         tab = worldMode === "town" ? "town" : "fish";

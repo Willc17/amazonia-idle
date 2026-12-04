@@ -1560,3 +1560,22 @@ footer #feedback { margin-right: 8px; }
 .icon.pi.premium { filter: hue-rotate(260deg) saturate(1.5) drop-shadow(0 0 4px #c77dff88); }
 .tile.soon { opacity: .75; }
 .gem-shop { border-color: #c0577a; }
+.wallet { grid-template-columns: repeat(2, 1fr); }
+.icon.pi.pearl { filter: grayscale(1) brightness(1.7) drop-shadow(0 0 3px #fff8); }
+.icon.pi.blue { filter: drop-shadow(0 0 4px #4fb4ff99); }
+.icon.pi.pink { filter: hue-rotate(110deg) saturate(1.6) drop-shadow(0 0 4px #ff7fd199); }
+.pink-shop { border-color: #c0577a; opacity: .85; }
+
+/* 1.1 — interior da casa */
+.house-panel { padding: 8px; }
+.house-room { position: relative; aspect-ratio: 1344 / 768; border-radius: 10px; overflow: hidden; background: url("assets/art/house-room.jpg") center/cover; border: 3px solid #4a3220; box-shadow: inset 0 0 40px #0007; }
+.furn { position: absolute; aspect-ratio: 1; transform: translate(0, -100%); background: url("assets/art/furniture.png") no-repeat; background-size: 500% 200%; filter: drop-shadow(0 6px 6px #0007); pointer-events: none; }
+.furn-icon { width: 64px; height: 64px; background: url("assets/art/furniture.png") no-repeat; background-size: 500% 200%; }
+.plaque-wall { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 8.6%; aspect-ratio: 1.5; min-height: 0; padding: 0; border-radius: 8px; background: linear-gradient(#7a5534, #4a3220); border: 3px solid #a07443; box-shadow: inset 0 2px 0 #b98a55, 0 5px 6px #0008; cursor: pointer; }
+.plaque-wall:hover { border-color: #e8c57f; }
+.plaque-wall .fish-thumb { width: 92%; height: 70%; }
+.plaque-wall.record { border-color: #f5c451; box-shadow: 0 0 12px #f5c45199, inset 0 2px 0 #b98a55; }
+.plaque-wall i { position: absolute; top: -9px; right: -6px; font-style: normal; color: #f5c451; text-shadow: 0 0 6px #000; font-size: 15px; }
+.plaque-wall.empty { background: #0003; border: 2px dashed #e8c57f66; box-shadow: none; cursor: default; }
+.house-tag { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #1b1206d9; color: #f5d98f; font-size: 12px; }
+.furn.floor { transform: translate(0, -100%) perspective(400px) rotateX(62deg); transform-origin: bottom center; }

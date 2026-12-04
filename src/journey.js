@@ -12,6 +12,7 @@ import {
   boats,
   researchThresholds,
 } from "./content.js";
+import { validateDecor } from "./decor.js";
 import { validateRelics } from "./relics.js";
 import { validateTrophies } from "./trophies.js";
 import { blankCup, validateCup, cupAllowed } from "./cup.js";
@@ -76,10 +77,12 @@ export const freshJourney = () => ({
     expeditionsDone: 0,
     cup: blankCup(),
     trophies: [],
+    decor: { owned: [], hidden: [] },
   },
   milestoneClaims: [],
-  // 1.0: ouro = s.coins; gemas = ganhas jogando; premium = reservado à loja online (sempre 0 localmente).
-  wallet: { gems: 0, premium: 0 },
+  // 1.1: ouro = s.coins; gems = pérolas (ganhas jogando); blue/pink = gemas pagas (azul via Pix, rosa para
+  // troca entre jogadores) — reservadas à versão online; sempre 0 localmente.
+  wallet: { gems: 0, blue: 0, pink: 0 },
   run: {
     status: "idle",
     spent: 0,
@@ -783,6 +786,7 @@ export function validateJourney(input, base) {
     expeditionsDone: a.expeditionsDone,
     cup: validateCup(a.cup),
     trophies: validateTrophies(a.trophies),
+    decor: validateDecor(a.decor),
   };
   if (a.contract !== null) {
     if (
@@ -843,10 +847,10 @@ export function validateJourney(input, base) {
   )
     fail("marcos");
   base.milestoneClaims = [...claims];
-  const w = input.wallet ?? { gems: 0, premium: 0 };
+  const w = input.wallet ?? { gems: 0 };
   if (!obj(w) || !int(w.gems ?? 0, 1e9)) fail("carteira");
   // Premium só pode existir com servidor/pagamento: save local nunca carrega saldo premium.
-  base.wallet = { gems: w.gems ?? 0, premium: 0 };
+  base.wallet = { gems: w.gems ?? 0, blue: 0, pink: 0 };
   try {
     Object.assign(base, validateRelics(input.relics, input.sanctuary));
   } catch (e) {

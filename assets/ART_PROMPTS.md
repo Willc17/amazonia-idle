@@ -94,3 +94,8 @@ Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 
 - fish/sheet-0..9.png: 950 espécies, ComfyUI SDXL img2img (denoise 0.68; 0.82 para raias; 22 passos; seeds 1000+id) a partir da família visual de fish-atlas; prompt com nome popular, científico e família. Fidelidade biológica NÃO validada; várias espécies de corpo semelhante ficaram parecidas.
 - world-globe.png: Grok Imagine (conta do usuário), capturado da tela 1086×1086 (originals/world-globe-grok.png).
 - icons.png: Grok Imagine, grade 6×6 de 36 ícones, recortados com alfa (originals/icons-grok.png).
+
+## 1.1 — casa
+
+- house-room.jpg: composição desenhada em Python (originals/house-layout.png: parede de tábuas, janela, piso) + ComfyUI SDXL img2img denoise 0.74, seed 9. Prompt: "cozy interior of an amazon riverside wooden stilt house, front view of the room, detailed weathered wooden plank back wall with knots and grain, warm oil lamp glow and soft shadows, small window with lush jungle view, rustic wooden plank floor with worn texture, hanging plants at the edges, empty space on the wall, painterly detailed pixel art game background, cozy atmosphere". Tentativas texto→imagem descartadas (paredes tomadas por janelas).
+- furniture.png: 10 imagens SDXL texto→imagem (seeds 300–309) "single <móvel>, front view game furniture asset, cozy painterly pixel art, isolated centered on plain white background", recortadas e montadas em grade 5×2 de 256px. O "mapa emoldurado" nasceu de um prompt de mesa com lampião e mapa (ficou só o mapa).

@@ -60,8 +60,10 @@ export function buyWithGems(s, id) {
   if (id === "kit") s.supplies.kit += 1;
   return true;
 }
-export const premiumPacks = [
+// Gema azul (Pix): pacotes e o que ela comprará na versão online. Nada é cobrado aqui.
+export const bluePacks = [
   { gems: 100, price: "R$ 4,90" },
   { gems: 550, price: "R$ 24,90" },
   { gems: 1200, price: "R$ 49,90" },
 ];
+export const blueUses = ["+50% XP por 1 hora", "Pacote de XP instantâneo", "Ingresso do Santuário", "Espaço extra na mochila"];
