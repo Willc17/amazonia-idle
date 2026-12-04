@@ -79,3 +79,11 @@ Termos de uso: verificar os termos do xAI/Grok para uso comercial antes de monet
 ## species-atlas (0.8)
 
 Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 7, seeds 100+id) a partir da família correspondente em fish-atlas (arte própria) sobre fundo branco. Prompt: "side view of a single {descrição da espécie}, amazon river fish, facing right, full body, detailed painterly pixel art game sprite, rich scales, clean outline, isolated on plain white background". Descrições por espécie em tools (scratchpad species.py, registrado aqui): ver CHANGELOG 0.8. Recorte de fundo e montagem em grade 6×5 (256×128). Fidelidade biológica NÃO validada: bagres ficaram parecidos entre si; arowanas com artefato claro no queixo.
+
+## 0.9 — mapa-múndi, moradores, 20 peixes e limpeza de halos
+
+- world-map.png: Grok Imagine (conta do usuário). Prompt: "Top-down fantasy world map of a fictional Amazon river basin for a cozy pixel art idle fishing game ... (rio sinuoso com corredeiras, encontro de água preta e barrenta, arquipélago, floresta alagada, lago de vitórias-régias, vila de palafitas) ... Painterly pixel art, rich greens and teal water, soft parchment-like border, no text, no labels, no icons." 4ª de 4 variações.
+- npcs.png: Grok Imagine. Prompt: folha 3×2 com Rosa (feirante), Bento (ferreiro), Joaquim (carpinteiro naval), Lia (cientista), Caio (menino com peixe), Nara (tecelã com xale roxo), "same art style as a straw-hat fisherman sprite". O Chrome bloqueou downloads automáticos repetidos do grok.com; a imagem foi capturada da tela em 1086×1086 (assets/originals/npcs-grok-sheet.png) e recortada. Uma pose por morador; a caminhada é animada por código (balanço/inclinação).
+- species-atlas.png ampliado para 50 espécies (ids 30–49, mesmo método img2img, denoise 0.66, seeds 130–149). Fracos: acará-bandeira (não ficou alto), arraia-motoro (virou peixe comum), poraquê.
+- Limpeza de halos (Python/scipy): ribeirinha-atlas, boats-atlas, fish-atlas, characters-atlas e fishing-poses tiveram a cor das bordas semitransparentes substituída pela do pixel sólido mais próximo e poeira de alfa <40 removida. Originais intactos em assets/originals/.
+- Tentativas descartadas: img2img da vila (village-ground) e dos barcos com denoise 0.32–0.42 quase não mudaram a imagem; mantidos os originais.

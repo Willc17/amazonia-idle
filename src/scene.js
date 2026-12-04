@@ -1,5 +1,5 @@
 import { environmentAt } from "./environment.js";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies } from "./art.js";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX } from "./art.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
 
@@ -202,6 +202,11 @@ export function startScene(
         (a.walking && !prefs.reduced ? Math.floor(a.step * 0.65) % 2 : 0);
       ellipse(a.x, a.y + 1, 15 * scale, 5 * scale, "#142d3352");
       fisherTip = drawFisher(c, index, a.x, a.y + 2, 112 * scale, facing < 0);
+      return;
+    }
+    if (art.images["npcs"] && NPC_INDEX[a.name] !== undefined) {
+      ellipse(a.x, a.y + 1, 13 * scale, 4 * scale, "#142d3352");
+      drawNpc(c, NPC_INDEX[a.name], a.x, a.y + 2, 96 * scale, facing < 0, a.step || 0, a.walking && !prefs.reduced);
       return;
     }
     if (art.images["characters-atlas"]) {
@@ -875,7 +880,7 @@ export function startScene(
     return pool[(s.caught || 0) % pool.length].id;
   }
   function fishSprite(x, y, size, style = 0, angle = 0, silhouette = false) {
-    if (art.images["species-atlas"] && style >= 0 && style <= 29) {
+    if (art.images["species-atlas"] && style >= 0 && style <= 49) {
       c.save();
       c.translate(x, y);
       c.rotate(angle + (prefs.reduced ? 0 : Math.sin(time * 8 + x) * 0.035));

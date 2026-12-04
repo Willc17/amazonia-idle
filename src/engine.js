@@ -22,7 +22,7 @@ import {
   offlineLimit,
   stopRun,
 } from "./journey.js";
-import { fish, areas, recipes } from "./data.js";
+import { fish, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 
 export const fresh = () => ({
   version: 2,
@@ -411,7 +411,7 @@ export function performAttempt(
     if (s.activities.expedition?.status === "complete") claimExpedition(s);
     if (s.plan.mode === "tournament")
       for (const item of categories) claimTournament(s, item.id, now);
-    for (let area = 0; area < 6; area++) completeProject(s, area);
+    for (let area = 0; area <= AREA_MAX; area++) completeProject(s, area);
     for (const item of milestones) claimMilestone(s, item.id);
   }
   report.coinsIn += Math.max(0, s.coins - beforeCoins + c.spent);
@@ -581,7 +581,7 @@ export function validate(o) {
     s[k] = o[k];
   }
   for (const [k, max] of [
-    ["area", 5],
+    ["area", AREA_MAX],
     ["home", 5],
     ["boat", 3],
     ["dock", 3],
@@ -614,7 +614,7 @@ export function validate(o) {
   s.bag = o.bag.map((c) => {
     if (
       !object(c) ||
-      !integer(c.id, 29) ||
+      !integer(c.id, FISH_MAX) ||
       !integer(c.value, 1e6) ||
       !number(c.weight, 1000) ||
       !number(c.length, 2000) ||
@@ -622,7 +622,7 @@ export function validate(o) {
       c.uid.length > 100 ||
       (c.protected !== undefined && typeof c.protected !== "boolean") ||
       (c.area !== undefined &&
-        (!Number.isInteger(c.area) || c.area < 0 || c.area > 5)) ||
+        (!Number.isInteger(c.area) || c.area < 0 || c.area > AREA_MAX)) ||
       (c.tag !== undefined && (typeof c.tag !== "string" || c.tag.length > 30))
     )
       fail("captura");
@@ -641,7 +641,7 @@ export function validate(o) {
     !Array.isArray(o.unlocked) ||
     !o.unlocked.includes(0) ||
     !o.unlocked.includes(s.area) ||
-    o.unlocked.some((id) => !integer(id, 5)) ||
+    o.unlocked.some((id) => !integer(id, AREA_MAX)) ||
     new Set(o.unlocked).size !== o.unlocked.length
   )
     fail("mapa");
@@ -690,7 +690,7 @@ export function validate(o) {
   if (
     !integer(s.tournament.count) ||
     !Array.isArray(s.tournament.species) ||
-    s.tournament.species.some((id) => !integer(id, 29)) ||
+    s.tournament.species.some((id) => !integer(id, FISH_MAX)) ||
     new Set(s.tournament.species).size !== s.tournament.species.length ||
     !Array.isArray(s.tournament.claims) ||
     s.tournament.claims.some((id) => !categories.some((c) => c.id === id)) ||

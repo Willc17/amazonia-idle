@@ -15,8 +15,13 @@ export const areaArt = [
   "flood-ground",
   "channel-ground",
   "expedition-ground",
+  // 0.9: novos mapas reaproveitam placas existentes com tonalidade própria (sem arte exclusiva ainda).
+  "flood-ground",
+  "channel-ground",
+  "stream-ground",
+  "expedition-ground",
 ];
-export const artFiles = [...files, ...areaArt.slice(1), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas"];
+export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas", "npcs"];
 let makeSurface = null;
 const cache = new Map();
 export function installArt(images, surfaceFactory) {
@@ -141,7 +146,7 @@ export function terrain(ctx, town, area = 0) {
       if (!town && area > 0) {
         c.save();
         c.globalCompositeOperation = "soft-light";
-        c.globalAlpha = 0.19;
+        c.globalAlpha = area >= 6 ? 0.42 : 0.19;
         c.fillStyle = [
           "#255c57",
           "#548b70",
@@ -149,6 +154,10 @@ export function terrain(ctx, town, area = 0) {
           "#193e3a",
           "#407483",
           "#174961",
+          "#0d1f2a",
+          "#6b5a3a",
+          "#2f6b5a",
+          "#3d6a7a",
         ][area];
         c.fillRect(0, 175, 960, 385);
         c.restore();
@@ -174,16 +183,16 @@ export function fishArtIndex(id) {
   if (id >= 20 && id !== 28 && id !== 29) return 3;
   return 0;
 }
-// 0.8: uma ilustração por espécie (species-atlas, grade 6×5 de 256×128).
+// 0.8: uma ilustração por espécie (species-atlas, grade 10×5 de 256×128).
 export function fishThumb(id, extra = "") {
-  return `<span class="fish-thumb species ${extra}" style="background-position:${(id % 6) * 20}% ${Math.floor(id / 6) * 25}%" aria-hidden="true"></span>`;
+  return `<span class="fish-thumb species ${extra}" style="background-position:${((id % 10) * 100) / 9}% ${Math.floor(id / 10) * 25}%" aria-hidden="true"></span>`;
 }
 export function drawSpecies(ctx, id, x, y, width) {
   const image = art.images["species-atlas"];
-  if (!image || id < 0 || id > 29) return false;
+  if (!image || id < 0 || id > 49) return false;
   ctx.save();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(image, (id % 6) * 256, Math.floor(id / 6) * 128, 256, 128, x - width / 2, y - width / 4, width, width / 2);
+  ctx.drawImage(image, (id % 10) * 256, Math.floor(id / 10) * 128, 256, 128, x - width / 2, y - width / 4, width, width / 2);
   ctx.restore();
   return true;
 }
@@ -234,4 +243,22 @@ export function drawFisher(ctx, pose, x, y, height, flip = false) {
   const [tx, ty] = FISHER.tips[pose];
   const px = left + tx * k;
   return { x: flip ? 2 * x - px : px, y: top + ty * k };
+}
+
+// Moradores 0.9 (base Grok): 6 células 360×520, pés em (180,505). Ordem: Rosa, Bento, Joaquim, Lia, Caio, Nara.
+export const NPC_INDEX = { Rosa: 0, Bento: 1, Joaquim: 2, Lia: 3, Caio: 4, Nara: 5 };
+export function drawNpc(ctx, index, x, y, height, flip = false, step = 0, walking = false) {
+  const image = art.images["npcs"];
+  if (!image || index === undefined) return false;
+  const k = height / 520,
+    bob = walking ? Math.abs(Math.sin(step)) * 3 : 0,
+    tilt = walking ? Math.sin(step) * 0.04 : 0;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.translate(x, y - bob);
+  ctx.rotate(tilt);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(image, index * 360, 0, 360, 520, -180 * k, -505 * k, 360 * k, 520 * k);
+  ctx.restore();
+  return true;
 }

@@ -1,4 +1,4 @@
-import { fish, areas } from "./data.js";
+import { fish, areas, FISH_MAX, AREA_MAX } from "./data.js";
 import {
   techniques,
   baitTypes,
@@ -555,7 +555,7 @@ export function researchProgress(s, area) {
   };
 }
 export function completeProject(s, area) {
-  if (!Number.isInteger(area) || area < 0 || area > 5) return false;
+  if (!Number.isInteger(area) || area < 0 || area > AREA_MAX) return false;
   const progress = researchProgress(s, area);
   if (!progress.canClaim) return false;
   s.research.ranks ??= {};
@@ -683,7 +683,7 @@ export function validateJourney(input, base) {
     plan[k] = value;
   }
   for (const [k, max] of [
-    ["area", 5],
+    ["area", AREA_MAX],
     ["spendLimit", 100000],
     ["reserveCoins", 1000000],
     ["stopAfter", 100000],
@@ -739,7 +739,7 @@ export function validateJourney(input, base) {
     !num(research.points) ||
     !obj(research.studies) ||
     !Array.isArray(research.projects) ||
-    research.projects.some((id) => !int(id, 5)) ||
+    research.projects.some((id) => !int(id, AREA_MAX)) ||
     new Set(research.projects).size !== research.projects.length
   )
     fail("pesquisa");
@@ -757,7 +757,7 @@ export function validateJourney(input, base) {
   for (const id of research.projects) base.research.ranks[id] = 1;
   for (const [k, v] of Object.entries(research.ranks || {})) {
     if (
-      !/^[0-5]$/.test(k) ||
+      !/^\d+$/.test(k) || +k > AREA_MAX ||
       !int(v, 5) ||
       (v > 0 && !research.projects.includes(+k))
     )
@@ -813,7 +813,7 @@ export function validateJourney(input, base) {
       !int(e.caught, 100000) ||
       !num(e.weight, 1e9) ||
       !Array.isArray(e.species) ||
-      e.species.some((id) => !int(id, 29)) ||
+      e.species.some((id) => !int(id, FISH_MAX)) ||
       new Set(e.species).size !== e.species.length ||
       !["active", "complete", "ended"].includes(e.status) ||
       typeof e.claimed !== "boolean"

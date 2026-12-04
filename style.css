@@ -1395,6 +1395,49 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8
 .tiny { font-size: 10.5px; margin: 8px 0 0; }
 @media (min-width: 1201px) { main { grid-template-columns: 236px minmax(0, 1fr) 268px; } }
 @media (min-width: 1550px) { main { grid-template-columns: 250px minmax(0, 1fr) 290px; } }
-.fish-thumb.species { background-image: url("assets/art/species-atlas.png"); background-size: 600% 500%; height: 48px; }
+.fish-thumb.species { background-image: url("assets/art/species-atlas.png"); background-size: 1000% 500%; height: 48px; }
 .fish-thumb.species.small { height: 24px; }
 .fisher-avatar { display: block; width: 96px; height: 112px; margin: auto; background: url("assets/art/fisher-poses.png") no-repeat; background-size: 600% auto; background-position: 6px -40px; height: 122px; filter: drop-shadow(0 4px 4px #02191c88); }
+
+/* 0.9 — mapa-múndi */
+.world-map-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+.world-map { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid #6b5a3a; background: url("assets/art/world-map.png") center/cover; box-shadow: inset 0 0 40px #0008; }
+.world-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-map polyline { fill: none; stroke: #f5d98f; stroke-width: .5; stroke-dasharray: 1.4 1; opacity: .85; }
+.map-village { position: absolute; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #1b1206d9; color: #f5d98f; border: 1px solid #e8c57f; white-space: nowrap; pointer-events: none; }
+.map-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; min-height: 0; padding: 2px 8px 2px 2px; border-radius: 999px; background: #0b2226e6; border: 2px solid #5f8f86; color: #f2e7bf; font-size: 11px; cursor: pointer; transition: transform .15s; }
+.map-node:hover, .map-node.sel { transform: translate(-50%, -50%) scale(1.12); z-index: 2; }
+.map-node > b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #2f6b4f; font-size: 12px; }
+.map-node span { display: flex; flex-direction: column; line-height: 1.1; text-align: left; white-space: nowrap; }
+.map-node small { font-size: 9.5px; color: #e8c57f; }
+.map-node.here { border-color: #7fe0a0; box-shadow: 0 0 0 4px #7fe0a044, 0 0 18px #7fe0a0aa; }
+.map-node.here > b { background: #3d9a62; }
+.map-node.ready { border-color: #e8c57f; animation: node-pulse 1.6s infinite; }
+.map-node.ready > b { background: #b8873f; }
+.map-node.locked { opacity: .78; border-color: #555; }
+.map-node.locked > b { background: #333; }
+.map-node.sel { border-color: #fff3c4; }
+@keyframes node-pulse { 50% { box-shadow: 0 0 0 6px #e8c57f33; } }
+@media (prefers-reduced-motion: reduce) { .map-node.ready { animation: none; } }
+.map-info h3 { margin: 6px 0 2px; font: 20px Georgia, serif; color: #f2e7bf; }
+.map-fish { display: grid; gap: 4px; margin: 6px 0 12px; max-height: 260px; overflow: auto; }
+.map-fish > div { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; background: #0b2226; border: 1px solid #23474a; }
+.map-fish > div.unknown .fish-thumb { filter: brightness(0) opacity(.55); }
+.map-fish span { flex: 1; font-size: 12.5px; line-height: 1.15; }
+.map-fish span small { display: block; font-size: 10px; color: #8fb0a4; }
+.map-fish b { color: #e8c57f; font-size: 12px; }
+.auto-group-title { display: block; font-size: 10px; letter-spacing: .08em; color: #8fb0a4; }
+@media (max-width: 900px) { .world-map-wrap { grid-template-columns: 1fr; } .map-node span { display: none; } }
+
+/* 0.9 — HUD estilo idle: barra de ícones e registro sobre o mundo */
+@media (min-width: 761px) {
+  nav { gap: 6px; }
+  nav button { flex-direction: column; gap: 3px; min-width: 74px; padding: 7px 10px 6px; font-size: 11.5px; border-radius: 9px; background: linear-gradient(#24464a, #17333a); border: 1px solid #3a6a66; box-shadow: inset 0 1px 0 #ffffff1a, 0 3px 0 #0a1c1f; }
+  nav button.active { background: linear-gradient(#e8c57f, #b8873f); color: #1b1206; border-color: #fff3c4; }
+  nav button .icon { width: 22px; height: 22px; }
+}
+#world-log { position: absolute; left: 10px; bottom: 52px; display: grid; gap: 3px; max-width: 58%; pointer-events: none; }
+#world-log div { padding: 3px 9px; border-radius: 5px; font-size: 11.5px; background: #0b2226d0; color: #e9e2c8; border-left: 3px solid #e8c57f; animation: cap-in .3s ease-out; }
+#world-log div.miss { border-left-color: #8db6af; color: #b9cdc3; }
+#world-log div.s { border-left-color: #f5c451; color: #f5d98f; font-weight: 700; }
+@media (max-width: 760px) { #world-log { display: none; } }

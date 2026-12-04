@@ -38,7 +38,7 @@ import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
-import { automationPanel, capturesPanel, fieldPanel } from "./panels.js";
+import { automationPanel, capturesPanel, fieldPanel, worldMapView } from "./panels.js";
 import { analyzeArea } from "./analyser.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
@@ -274,7 +274,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="stat"><span>${icon("coin")} Moedas</span><b class="coin">${fmt(state.coins)}</b></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/30</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="stat"><span>${icon("coin")} Moedas</span><b class="coin">${fmt(state.coins)}</b></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
   $("location").textContent =
@@ -289,7 +289,22 @@ function render() {
     `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
   $("content").innerHTML = content();
   updateEvent();
+  updateWorldLog();
   $("right").innerHTML = automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
+}
+// Registro curto sobre o mundo (como o log de combate da referência): últimas 4 tentativas.
+function updateWorldLog() {
+  const el = $("world-log");
+  if (!el) return;
+  el.innerHTML = recent
+    .slice(0, 4)
+    .reverse()
+    .map((c) =>
+      c.escaped
+        ? `<div class="miss">${escape(c.name)} escapou e sumiu na água</div>`
+        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"}${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}</div>`,
+    )
+    .join("");
 }
 function updateEvent() {
   const el = $("event-banner");
@@ -325,10 +340,8 @@ function content() {
         )
         .join("")}</div></div>`;
     case "map": {
-      const target = analysisArea ?? state.area,
-        an = analyzeArea(state, target, Math.max(Date.now(), state.last));
-      const analyser = `<section class="panel hunt-analyser"><div class="view-heading"><div><span class="tag">ANALISADOR DE PESCA · NÍVEL ${areas[target][1]}</span><h2>${areas[target][0]}</h2></div><small class="muted">Estimativa com seu equipamento atual, isca natural e técnica do plano. Amostra simulada, não promessa.</small></div><div class="metrics-grid"><div><small>XP / hora</small><b>${fmt(an.xpH)}</b></div><div><small>Moedas / hora (vendendo)</small><b>${fmt(an.coinsH)}</b></div><div><small>Taxa de captura</small><b>${Math.round(an.captureRate * 100)}%</b></div><div><small>Fragmentos / hora</small><b>${an.fragmentsH}</b></div></div><h3>Encontros prováveis</h3><div class="drop-list">${an.species.map((x) => `<div>${fishThumb(x.id, "small")}<span>${state.records[x.id] ? fish[x.id].name : "Espécie desconhecida"}</span><b>${x.pct.toFixed(1)}%</b></div>`).join("")}<div><span class="unknown-fish">◆</span><span>Fragmento do rio (junto da captura)</span><b>6%</b></div></div></section>`;
-      return analyser + `<div class="grid">${areas.map((a, i) => `<div class="card"><span class="tag">AMBIENTE ${i + 1}</span><h3>${a[0]}</h3><p>${a[3]}</p><small>Nível ${a[1]} ${i >= 3 ? "· requer canoa" : ""}</small><br>${state.unlocked.includes(i) ? button(state.area === i ? "Pescar aqui" : "Viajar", `travel:${i}`) : button(`Desbloquear · ${a[2]} ◉`, `unlock:${i}`, level(state) < a[1] || state.coins < a[2] || (i >= 3 && !state.boat))} ${button("Analisar", "analyze:" + i)}</div>`).join("")}</div>`;
+      const target = analysisArea ?? state.area;
+      return worldMapView(state, target, level(state), analyzeArea(state, target, Math.max(Date.now(), state.last)));
     }
     case "bag": {
       const items = state.bag.filter(
@@ -349,7 +362,7 @@ function content() {
     }
     case "catalog":
     case "research":
-      return `<div class="panel"><h2>Atlas das águas</h2><p class="muted">${Object.keys(state.records).length} de 30 espécies registradas. Nomes científicos de referência; pesos, comprimentos e distribuição por ambiente são aproximações de gameplay, sem valor de orientação de pesca real.</p><a class="source" href="https://museudaamazonia.org.br/peixes/" target="_blank" rel="noreferrer">Conheça os peixes no Museu da Amazônia</a></div><div class="grid">${fish
+      return `<div class="panel"><h2>Atlas das águas</h2><p class="muted">${Object.keys(state.records).length} de ${fish.length} espécies registradas. Nomes científicos de referência; pesos, comprimentos e distribuição por ambiente são aproximações de gameplay, sem valor de orientação de pesca real.</p><a class="source" href="https://museudaamazonia.org.br/peixes/" target="_blank" rel="noreferrer">Conheça os peixes no Museu da Amazônia</a></div><div class="grid">${fish
         .map((f) => {
           let r = state.records[f.id];
           return `<div class="card">${r ? fishThumb(f.id) : '<span class="unknown-fish">?</span>'}<h3>${r ? f.name : "Ainda não registrada"}</h3><p><i>${r ? f.scientific : "Explore novos ambientes"}</i></p>${r ? `<small>${r.count} registros · recorde ${r.weight} kg / ${r.length} cm</small><br><a class="source" href="${taxonomy[f.id]?.sourceLink || f.source}" target="_blank" rel="noreferrer">Nomenclatura · GBIF${taxonomy[f.id]?.status === "SYNONYM" ? " (sinônimo; revisar)" : ""}</a>` : ""}</div>`;

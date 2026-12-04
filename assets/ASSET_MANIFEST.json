@@ -89,8 +89,8 @@
       "prompt_file": "assets/ART_PROMPTS.md",
       "width": 2172,
       "height": 724,
-      "bytes": 1028187,
-      "sha256": "74e93e7a07b9d78e5d951afa9d51ec86df720e7db7b525a7563b32b6bb161623",
+      "bytes": 908055,
+      "sha256": "ec9e93b706fdc9be86dfacef18fb46fd79a452a3ac8f157c4a98ea5243af5e54",
       "transparent_background": true,
       "input_images": [
         "assets/art/ribeirinha-atlas.png"
@@ -126,15 +126,43 @@
       "modified_png": false
     },
     {
+      "file": "assets/art/world-map.png",
+      "tool": "Grok Imagine (xAI) · texto→imagem, recorte/alpha em Python",
+      "source_generated_filename": "Grok Imagine (conta do usuário) amazonia-mapa-grok-4.jpg, redimensionado 1024",
+      "prompt_section": "world-map",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 2438129,
+      "sha256": "87ebf3463773b00046ff47efd93bd7a23d75486b763a86211814a8c9aee42810",
+      "transparent_background": false,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/npcs.png",
+      "tool": "Grok Imagine (xAI) · texto→imagem, recorte/alpha em Python",
+      "source_generated_filename": "Grok Imagine (conta do usuário), capturado da tela 1086px e recortado",
+      "prompt_section": "npcs",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 2160,
+      "height": 520,
+      "bytes": 1001757,
+      "sha256": "642a0258229315194f20929ccb3ee9a3bc1c43d9b35bb127497a8e8214853cba",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
       "file": "assets/art/species-atlas.png",
       "tool": "ComfyUI local · SDXL base 1.0 img2img a partir de fish-atlas (seeds 100–129, denoise 0.62)",
       "source_generated_filename": "ComfyUI local amazonia_fish_0..29 (img2img), montado em atlas",
       "prompt_section": "species-atlas",
       "prompt_file": "assets/ART_PROMPTS.md",
-      "width": 1536,
+      "width": 2560,
       "height": 640,
-      "bytes": 1337991,
-      "sha256": "3c7c0e4caa38ac923d2f9bde1d713ec5a3065bbe8df63af00f878b5cbcc6f425",
+      "bytes": 2242838,
+      "sha256": "2d81cc0e9167dfcbd46de3ad18ff9e2cd5bad9b890d6ea744615a0c7a39ebb8d",
       "transparent_background": true,
       "input_images": [],
       "modified_png": false
@@ -147,8 +175,8 @@
       "prompt_file": "assets/ART_PROMPTS.md",
       "width": 1448,
       "height": 1086,
-      "bytes": 2893833,
-      "sha256": "53d65b5348021cdb049fc1c7d60ccea3f5eb065f6a6b537d4cedf1eaf31f3a7a",
+      "bytes": 2284074,
+      "sha256": "2603fa46f83ae163c9ba64e7342ba75174c4bb50fba534426fd4ebbfa7a85dd5",
       "transparent_background": true,
       "input_images": [],
       "modified_png": false
@@ -161,8 +189,8 @@
       "prompt_file": "assets/ART_PROMPTS.md",
       "width": 1221,
       "height": 1289,
-      "bytes": 1589933,
-      "sha256": "946a53990694bae7b896f165903988209e1d9ff39252646342ffb3a0aaedf7a3",
+      "bytes": 1408368,
+      "sha256": "e8c468841ffe6e6b9a138c533df141c1541bbd716166c5d82eb71dfd0af40fe6",
       "transparent_background": true,
       "input_images": [],
       "modified_png": false
@@ -203,8 +231,8 @@
       "prompt_file": "assets/ART_PROMPTS.md",
       "width": 1774,
       "height": 887,
-      "bytes": 1577970,
-      "sha256": "141b8153e3f0e385611f690542153d5941d3f63a090c399d4874640e580b4dfa",
+      "bytes": 1456411,
+      "sha256": "7fd9426b32e084ec753d89e9b56694c926e73fee36266ca4e571ffb9f190058a",
       "transparent_background": true,
       "input_images": [],
       "modified_png": false
@@ -217,8 +245,8 @@
       "prompt_file": "assets/ART_PROMPTS.md",
       "width": 1774,
       "height": 887,
-      "bytes": 1541937,
-      "sha256": "1564c5251ec5a36a070d2c84e19b85901f0cf97a8f9019a7e3dff45c46563279",
+      "bytes": 1395064,
+      "sha256": "0b8acecc9a19c7e80aeb84a9de83408a1b3ce6f9cd3f81bfbde4a39179fa0aca",
       "transparent_background": true,
       "input_images": [
         "assets/art/characters-atlas.png"

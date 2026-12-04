@@ -65,3 +65,39 @@ export function fieldPanel(s, an) {
     .join("")}</div>
 <small class="muted">Vara: ${rod ? rod.name : "sem vara lendária"} · <button class="link" data-action="map">Trocar de mapa</button></small></section>`;
 }
+
+// Mapa-múndi: posições (em %) de cada ambiente sobre assets/art/world-map.png (base Grok).
+export const mapNodes = [
+  [13, 52], [74, 76], [15, 17], [33, 63], [30, 27], [78, 9], [58, 62], [62, 45], [45, 37], [76, 33],
+];
+export const VILLAGE_NODE = [17, 38];
+export function worldMapView(s, selected, lv, an) {
+  const sel = selected ?? s.area,
+    a = areas[sel],
+    open = s.unlocked.includes(sel),
+    needBoat = sel >= 3 && !s.boat,
+    pool = fish.filter((f) => f.area === sel);
+  const nodes = areas
+    .map((ar, i) => {
+      const [x, y] = mapNodes[i],
+        st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked";
+      return `<button class="map-node ${st} ${sel === i ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${i}" aria-label="${ar[0]}, nível ${ar[1]}"><b>${st === "locked" ? "🔒" : i + 1}</b><span>${ar[0]}<small>Nv ${ar[1]}</small></span></button>`;
+    })
+    .join("");
+  const route = mapNodes
+    .map(([x, y], i) => (s.unlocked.includes(i) ? `${x},${y}` : null))
+    .filter(Boolean)
+    .join(" ");
+  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA DA BACIA</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} locais abertos · clique num local</small></div>
+<div class="world-map-wrap"><div class="world-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${VILLAGE_NODE.join(",")} ${route}" /></svg><span class="map-village" style="left:${VILLAGE_NODE[0]}%;top:${VILLAGE_NODE[1]}%">🏠 Porto das Águas</span>${nodes}</div>
+<aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="muted">${a[3]}</p>
+<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>moedas/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
+<small class="auto-group-title">PEIXES DESTE LOCAL</small><div class="map-fish">${pool
+    .map((f) => {
+      const pct = an.species.find((x) => x.id === f.id)?.pct || 0;
+      return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · até ${f.max} kg</small></span><b>${pct.toFixed(0)}%</b></div>`;
+    })
+    .join("")}</div>
+${open ? (s.area === sel ? `<button class="primary wide" data-action="fish">Pescando aqui</button>` : `<button class="primary wide" data-action="travel:${sel}">Ir pescar aqui ▶</button>`) : `<button class="primary wide" data-action="unlock:${sel}" ${lv < a[1] || s.coins < a[2] || needBoat ? "disabled" : ""}>Desbloquear · ${fmt(a[2])} ◉</button><small class="muted">${lv < a[1] ? "Requer nível " + a[1] + ". " : ""}${needBoat ? "Requer canoa (Estaleiro). " : ""}</small>`}
+</aside></div></section>`;
+}

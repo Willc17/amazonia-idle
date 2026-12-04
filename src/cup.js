@@ -40,7 +40,7 @@ export const cupRules = [
   {
     id: "release",
     name: "Soltura Consciente",
-    areas: [0, 1, 2, 3, 4, 5],
+    areas: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     technique: "survey",
     summary:
       "Somente capturas soltas ou estudadas pontuam: 3 + 2 por raridade. Amostragem científica multiplica por 1,25.",
@@ -170,7 +170,7 @@ export function validateCup(c) {
     !int(c.attempts, CUP_ATTEMPTS) ||
     !num(c.biggest, 1e4) ||
     !Array.isArray(c.species) ||
-    c.species.some((id) => !int(id, 29)) ||
+    c.species.some((id) => !int(id, 49)) ||
     new Set(c.species).size !== c.species.length ||
     !Array.isArray(c.claims) ||
     c.claims.some((i) => !int(i, 2)) ||

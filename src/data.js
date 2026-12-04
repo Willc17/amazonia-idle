@@ -5,7 +5,12 @@ export const areas = [
   ["Floresta Inundada", 8, 500, "A floresta também é rio."],
   ["Canal do Rio", 11, 900, "Corrente forte e grandes encontros."],
   ["Afluentes Distantes", 15, 1600, "Uma jornada longa, além do horizonte."],
+  ["Igapó do Rio Negro", 20, 2600, "Águas escuras e ácidas entre troncos submersos."],
+  ["Encontro das Águas", 26, 4000, "Onde o rio negro e o barrento correm lado a lado."],
+  ["Arquipélago das Ilhas", 33, 6000, "Centenas de ilhas, canais e lagos escondidos."],
+  ["Corredeiras do Xingu", 40, 9000, "Pedras, quedas d'água e espécies que só existem ali."],
 ];
+export const AREA_MAX = areas.length - 1;
 const raw = [
   ["Jaraqui", "Semaprochilodus insignis", 0, 1, 2],
   ["Curimatã", "Prochilodus nigricans", 0, 1, 3],
@@ -37,6 +42,26 @@ const raw = [
   ["Caparari", "Pseudoplatystoma tigrinum", 5, 4, 25],
   ["Jatuarana", "Brycon melanopterus", 5, 3, 4],
   ["Pacu-branco", "Mylossoma albiscopum", 5, 2, 2],
+  ["Aruanã-preta", "Osteoglossum ferreirai", 6, 3, 5],
+  ["Acará-bandeira", "Pterophyllum scalare", 6, 2, 0.1],
+  ["Tucunaré-borboleta", "Cichla orinocensis", 6, 3, 4],
+  ["Peixe-folha", "Monocirrhus polyacanthus", 6, 3, 0.1],
+  ["Arraia-motoro", "Potamotrygon motoro", 6, 4, 15],
+  ["Pescada-branca", "Plagioscion squamosissimus", 7, 3, 5],
+  ["Piramutaba", "Brachyplatystoma vaillantii", 7, 3, 10],
+  ["Sardinha", "Triportheus angulatus", 7, 1, 0.3],
+  ["Branquinha", "Potamorhina latior", 7, 1, 0.5],
+  ["Babão", "Brachyplatystoma platynemum", 7, 4, 15],
+  ["Tucunaré-pinima", "Cichla pinima", 8, 4, 8],
+  ["Poraquê", "Electrophorus electricus", 8, 4, 20],
+  ["Jandiá", "Leiarius marmoratus", 8, 3, 10],
+  ["Cuiú-cuiú", "Oxydoras niger", 8, 3, 12],
+  ["Mandi", "Pimelodus blochii", 8, 1, 0.5],
+  ["Acari-zebra", "Hypancistrus zebra", 9, 4, 0.1],
+  ["Pacu-capivara", "Ossubtus xinguense", 9, 4, 1],
+  ["Trairão", "Hoplias aimara", 9, 5, 40],
+  ["Cachorra-facão", "Rhaphiodon vulpinus", 9, 2, 2],
+  ["Tucunaré-do-xingu", "Cichla melaniae", 9, 4, 6],
 ];
 export const fish = raw.map(([name, scientific, area, rarity, max], id) => ({
   id,
@@ -53,6 +78,7 @@ export const fish = raw.map(([name, scientific, area, rarity, max], id) => ({
         ".html",
   numericStatus: "Parâmetros de simulação, não limites biológicos ou legais",
 }));
+export const FISH_MAX = fish.length - 1;
 export const recipes = [
   { id: "rod", name: "Vara", icon: "🎣", base: 65, mat: "madeira" },
   { id: "reel", name: "Molinete", icon: "⚙", base: 75, mat: "metal" },
