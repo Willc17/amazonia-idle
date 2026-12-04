@@ -37,13 +37,15 @@ import {
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
+import { seasonAt, pets, petLevelCost, PET_MAX, adoptPet, levelPet, petBonus } from "./seasons.js";
 import { interiorScene } from "./interiors.js";
 import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
 import { fishEn } from "./fish-en.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
-import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, achievementsView } from "./panels.js";
+import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, achievementsView, bossesView, bossBar } from "./panels.js";
+import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, bluePacks, blueUses } from "./market.js";
 import { analyzeArea } from "./analyser.js";
@@ -51,7 +53,7 @@ import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
 import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
 import { preloadArt, fishThumb } from "./art.js";
-import { areas, fish, recipes, buildings, regions, regionOf } from "./data.js";
+import { areas, fish, recipes, buildings, regions, regionOf, geo } from "./data.js";
 import {
   level,
   power,
@@ -164,6 +166,16 @@ function settle(now = Date.now()) {
   for (const c of delta.results) {
     if (delta.attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
     lastResult = { ...c, seq: ++resultSeq };
+    if (c.boss?.defeated) {
+      const el = $("levelup");
+      toast(`⚔ Lendário derrotado! +${c.boss.reward.gems} pérolas · +${c.boss.reward.coins} ouro`);
+      if (el?.classList) {
+        el.innerHTML = `<small>LENDÁRIO DERROTADO</small><b>⚔</b><span>+${c.boss.reward.gems} pérolas · +${c.boss.reward.coins} ouro</span>`;
+        el.classList.remove("show");
+        void el.offsetWidth;
+        el.classList.add("show");
+      }
+    }
     const lvNow = level(state);
     if (lvNow > shownLevel) {
       shownLevel = lvNow;
@@ -217,6 +229,7 @@ function log(s) {
   logs = logs.slice(0, 8);
 }
 function act(action) {
+  contentDirty = true;
   if (!ownsSession()) {
     toast("Jornada ativa em outra aba. Recarregue esta página para retomar.");
     return;
@@ -230,6 +243,8 @@ function button(text, action, disabled = false) {
   return `<button data-action="${action}" ${disabled ? "disabled" : ""}>${text}</button>`;
 }
 let analysisArea = null;
+let contentDirty = true;
+let lastWindowTab = "";
 let catalogRegion = null;
 let shownLevel = 0;
 function levelUp(lv) {
@@ -271,6 +286,7 @@ function fieldAnalysis() {
 }
 function navigate(to) {
   tab = to;
+  contentDirty = true;
   if (to === "town" || buildings.some(([id]) => id === to)) worldMode = "town";
   if (to === "fish") {
     worldMode = "fish";
@@ -334,7 +350,7 @@ function render() {
   $("profile").innerHTML =
     `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
-    worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
+    worldMode === "town" ? "VILA RIBEIRINHA" : `${geo[state.area].flag} ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =
     worldMode === "town" ? "Porto das Águas" : areas[state.area][0];
   $("scene-label").textContent =
@@ -346,7 +362,11 @@ function render() {
   $("controls").innerHTML =
     `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
   const win = !["town", "fish"].includes(tab);
-  $("content").innerHTML =
+  // Janelas abertas não são redesenhadas a cada captura (evita botões "pulando" e perda de rolagem).
+  const keep = win && !contentDirty && lastWindowTab === tab;
+  lastWindowTab = tab;
+  contentDirty = false;
+  if (!keep) $("content").innerHTML =
     (win
       ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + interiorScene(tab, pix) + content();
@@ -370,19 +390,28 @@ function updateWorldLog() {
     .map((c) =>
       c.escaped
         ? `<div class="miss">${escape(c.name)} escapou e sumiu na água</div>`
-        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"} · +${c.xpGain || 0} XP${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}${c.gems ? " · +" + c.gems + " gema" + (c.gems > 1 ? "s" : "") : ""}</div>`,
+        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"} · +${c.xpGain || 0} XP${c.golden ? " · ✦ DOURADO!" : ""}${c.boss ? " · ⚔ " + c.boss.dmg : ""}${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}${c.gems ? " · +" + c.gems + " gema" + (c.gems > 1 ? "s" : "") : ""}</div>`,
     )
     .join("");
 }
+function updateBossBar() {
+  const el = $("boss-bar");
+  if (!el) return;
+  const html = bossBar(state);
+  el.innerHTML = html;
+  el.hidden = !html;
+}
 function updateEvent() {
+  updateBossBar();
   const el = $("event-banner");
   if (!el) return;
   const now = Math.max(Date.now(), state.last),
     ev = eventAt(now);
-  el.className = ev.active ? "active" : "";
+  const season = seasonAt(now);
+  el.className = ev.active ? "active" : season ? "season" : "";
   el.textContent = t(ev.active
     ? "EVENTO · " + ev.name + " · " + ev.text + " · " + clock(ev.endsAt - now)
-    : "Próximo evento: " + ev.next.name + " em " + clock(ev.startsAt - now)).replace(" em ", lang === "en" ? " in " : " em ");
+    : "Próximo evento: " + ev.next.name + " em " + clock(ev.startsAt - now)).replace(" em ", lang === "en" ? " in " : " em ") + (season ? "  ·  🎉 " + t(season.name) + ": " + t(season.text) : "");
 }
 function updateProgress() {
   updateEvent();
@@ -392,6 +421,7 @@ function updateProgress() {
 }
 function content() {
   const feature = featureView(tab, state);
+  if (tab === "activities") return bossesView(state) + feature;
   if (feature !== null) return feature;
   switch (tab) {
     case "town":
@@ -435,7 +465,7 @@ function content() {
       const reg = catalogRegion ?? regionOf(state.area),
         list = fish.filter((f) => regionOf(f.area) === reg),
         got = list.filter((f) => state.records[f.id]).length;
-      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length}</h2><p class="muted">Espécies reais (chaves GBIF). Pesos, raridade e ponto de pesca são aproximações de jogo, sem valor de orientação de pesca real. ${fish.filter((f) => f.nameLang === "en").length} nomes populares estão em inglês por falta de nome em português na base.</p><div class="region-tabs">${regions
+      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length} <span class="tag gold-tag">✦ ${state.activities.golden?.length || 0} dourados</span></h2><p class="muted">Espécies reais (chaves GBIF). Pesos, raridade e ponto de pesca são aproximações de jogo, sem valor de orientação de pesca real. ${fish.filter((f) => f.nameLang === "en").length} nomes populares estão em inglês por falta de nome em português na base.</p><div class="region-tabs">${regions
         .map((r, ri) => {
           const all = fish.filter((f) => regionOf(f.area) === ri),
             n = all.filter((f) => state.records[f.id]).length;
@@ -498,7 +528,16 @@ function content() {
         .join("")}${shown
         .filter((f) => !f.floor)
         .map((f) => `<span class="furn" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%" title="${f.name}"></span>`)
-        .join("")}<span class="house-tag">${pix("trophy")} ${state.activities.trophies.length}/${trophySlots(state)} troféus · ${decor.owned.length}/${furniture.length} móveis</span></div><p class="muted tiny">Pendure peixes pela Mochila (ícone de troféu). Clique numa placa para retirar. ★ = seu recorde da espécie.</p></section><section class="panel"><h2>${pix("house")} Decoração</h2><div class="tile-grid">${furniture
+        .join("")}${state.activities.pet ? `<span class="pet-img in-room" style="background-position:${pets.findIndex((x) => x.id === state.activities.pet.id) * 50}% 0"></span>` : ""}<span class="house-tag">${pix("trophy")} ${state.activities.trophies.length}/${trophySlots(state)} troféus · ${decor.owned.length}/${furniture.length} móveis</span></div><p class="muted tiny">Pendure peixes pela Mochila (ícone de troféu). Clique numa placa para retirar. ★ = seu recorde da espécie.</p></section><section class="panel pet-panel"><h2>${pix("heart")} Mascote</h2>${(() => {
+          const p = state.activities.pet,
+            b = petBonus(state);
+          if (p) {
+            const i = pets.findIndex((x) => x.id === p.id),
+              def = pets[i];
+            return `<div class="pet-row"><span class="pet-img big" style="background-position:${i * 50}% 0"></span><div><b>${def.name} · nível ${p.level}/${PET_MAX}</b><p class="muted">${def.text}. Agora: XP ×${b.xp.toFixed(2)} · ouro ×${b.gold.toFixed(2)} · +${(b.chance * 100).toFixed(1)} captura.</p>${p.level >= PET_MAX ? '<span class="tag">Nível máximo</span>' : `<span class="chip">${pix("fragment", "pearl")}${petLevelCost(p.level)}</span> ` + button("Alimentar (subir nível)", "pet-level", (state.wallet?.gems || 0) < petLevelCost(p.level))}</div></div>`;
+          }
+          return `<p class="muted">Adote um companheiro com pérolas. Ele dá bônus passivo e evolui até o nível ${PET_MAX}.</p><div class="tile-grid">${pets.map((d, i) => `<div class="tile"><span class="pet-img" style="background-position:${i * 50}% 0"></span><h4>${d.name}</h4><p>${d.text}</p><span class="chip">${pix("fragment", "pearl")}${d.cost}</span>${button("Adotar", "pet-adopt:" + d.id, (state.wallet?.gems || 0) < d.cost)}</div>`).join("")}</div>`;
+        })()}</section><section class="panel"><h2>${pix("house")} Decoração</h2><div class="tile-grid">${furniture
         .map((f, i) => {
           const own = decor.owned.includes(f.id),
             vis = own && !decor.hidden.includes(f.id);
@@ -779,6 +818,28 @@ document.addEventListener("click", (e) => {
         toast(r ? `Missão concluída · +${r.coins} ouro · +${r.gems} pérola` : "Missão ainda não concluída.");
         break;
       }
+      case "boss-fight": {
+        const r = +id,
+          spot = regionOf(state.area) === r && state.unlocked.includes(state.area) ? state.area : state.unlocked.find((a) => regionOf(a) === r);
+        if (spot === undefined || !bossUnlocked(state, r)) {
+          toast("Abra mais pontos dessa região.");
+          break;
+        }
+        if (state.auto) stopRun(state, "manual");
+        travel(state, spot);
+        if (configurePlan(state, { area: spot, mode: "boss", target: -1 }) && startRun(state, Date.now())) {
+          tab = "fish";
+          worldMode = "fish";
+          toast("Luta contra o lendário começou!");
+        }
+        break;
+      }
+      case "pet-adopt":
+        toast(adoptPet(state, id) ? "Mascote adotado!" : "Pérolas insuficientes.");
+        break;
+      case "pet-level":
+        toast(levelPet(state) ? "Seu mascote subiu de nível!" : "Pérolas insuficientes.");
+        break;
       case "close-window":
         tab = worldMode === "town" ? "town" : "fish";
         break;

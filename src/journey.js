@@ -1,4 +1,4 @@
-import { fish, areas, FISH_MAX, AREA_MAX } from "./data.js";
+import { fish, areas, FISH_MAX, AREA_MAX, regionOf } from "./data.js";
 import {
   techniques,
   baitTypes,
@@ -12,6 +12,8 @@ import {
   boats,
   researchThresholds,
 } from "./content.js";
+import { validateSeasonal } from "./seasons.js";
+import { validateBosses, bossUnlocked } from "./bosses.js";
 import { validateProgress } from "./progress.js";
 import { validateDecor } from "./decor.js";
 import { validateRelics } from "./relics.js";
@@ -81,6 +83,10 @@ export const freshJourney = () => ({
     decor: { owned: [], hidden: [] },
     quests: null,
     ach: {},
+    bosses: {},
+    legends: [],
+    pet: null,
+    golden: [],
   },
   stats: { sGrade: 0, aGrade: 0, goldEarned: 0 },
   milestoneClaims: [],
@@ -195,6 +201,7 @@ export function autoStart(s, now = Date.now()) {
     contracts: () => !!s.activities.contract,
     expedition: () => s.activities.expedition?.status === "active",
     sanctuary: () => s.sanctuary?.left > 0,
+    boss: () => bossUnlocked(s, regionOf(s.area)),
   };
   if (needs[s.plan.mode] && !needs[s.plan.mode]()) s.plan.mode = "free";
   if (s.plan.mode === "cup" && !startRun(structuredClone(s), now)) s.plan.mode = "free";
@@ -212,6 +219,7 @@ export function startRun(s, now = Date.now(), reset = false) {
   if (s.plan.mode === "contracts" && !s.activities.contract) return false;
   if (s.plan.mode === "cup" && !cupAllowed(s, s.area, now)) return false;
   if (s.plan.mode === "sanctuary" && !(s.sanctuary?.left > 0)) return false;
+  if (s.plan.mode === "boss" && !bossUnlocked(s, regionOf(s.area))) return false;
   if (reset || s.run.status === "idle" || s.run.status === "finished") {
     if (s.run.report.attempts) s.run.lastReport = structuredClone(s.run.report);
     s.run.report = blankReport();
@@ -551,7 +559,9 @@ export function studyCapture(s, uid) {
 export function researchProgress(s, area) {
   const rank =
       s.research.ranks?.[area] || (s.research.projects.includes(area) ? 1 : 0),
-    threshold = researchThresholds[rank] ?? 100,
+    // 1.4: pontos do mundo (10+) têm 20 espécies; metas menores para a maestria ser alcançável.
+    table = area >= 10 ? [1, 3, 6, 12, 25] : researchThresholds,
+    threshold = table[rank] ?? table[table.length - 1],
     pool = fish.filter((f) => f.area === area),
     done = pool.filter(
       (f) => (s.research.studies[f.id] || 0) >= threshold,
@@ -795,7 +805,9 @@ export function validateJourney(input, base) {
     ...(() => {
       const p = validateProgress(input.stats, a.quests, a.ach);
       base.stats = p.stats;
-      return { quests: p.quests, ach: p.ach };
+      const bz = validateBosses(a.bosses, a.legends);
+      const sz = validateSeasonal(a.pet, a.golden);
+      return { quests: p.quests, ach: p.ach, bosses: bz.bosses, legends: bz.legends, pet: sz.pet, golden: sz.golden };
     })(),
   };
   if (a.contract !== null) {

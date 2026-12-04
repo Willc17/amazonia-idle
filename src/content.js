@@ -331,6 +331,7 @@ export const modes = [
   ["tournament", "Desafios individuais"],
   ["cup", "Copa semanal"],
   ["sanctuary", "Santuário das Águas"],
+  ["boss", "Lendário (chefão)"],
 ];
 
 export const researchThresholds = [1, 5, 15, 40, 100];

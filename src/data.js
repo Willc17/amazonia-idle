@@ -65,6 +65,31 @@ export const regions = [
   { id: "r8", name: "Ásia Oriental", base: "stream-ground" },
   { id: "r9", name: "Oceania", base: "expedition-ground" },
 ];
+
+// 1.4 PlanetFish IO: continente → país → ponto, com bioma. Índices alinhados a `areas`.
+export const continents = [
+  { id: "sa", name: "América do Sul", pin: [27, 60] },
+  { id: "na", name: "América do Norte", pin: [17, 28] },
+  { id: "ca", name: "América Central e Caribe", pin: [14, 42] },
+  { id: "eu", name: "Europa", pin: [49, 26] },
+  { id: "af", name: "África", pin: [53, 56] },
+  { id: "as", name: "Ásia", pin: [76, 38] },
+  { id: "oc", name: "Oceania", pin: [85, 69] },
+];
+const G = (c, country, flag, biome) => ({ continent: c, country, flag, biome });
+export const geo = [
+  G("sa", "Brasil", "🇧🇷", "Rio"), G("sa", "Brasil", "🇧🇷", "Lago de várzea"), G("sa", "Colômbia", "🇨🇴", "Igarapé"), G("sa", "Brasil", "🇧🇷", "Floresta alagada"), G("sa", "Brasil", "🇧🇷", "Canal fluvial"),
+  G("sa", "Peru", "🇵🇪", "Cabeceira"), G("sa", "Brasil", "🇧🇷", "Igapó de água preta"), G("sa", "Brasil", "🇧🇷", "Encontro de rios"), G("sa", "Brasil", "🇧🇷", "Arquipélago fluvial"), G("sa", "Brasil", "🇧🇷", "Corredeira"),
+  G("sa", "Brasil", "🇧🇷", "Pântano"), G("sa", "Brasil", "🇧🇷", "Corixo"), G("sa", "Argentina", "🇦🇷", "Cachoeira"), G("sa", "Uruguai", "🇺🇾", "Estuário"), G("sa", "Paraguai", "🇵🇾", "Lagoa"),
+  G("na", "Canadá", "🇨🇦", "Lago de floresta"), G("na", "Estados Unidos", "🇺🇸", "Riacho de trutas"), G("na", "Estados Unidos", "🇺🇸", "Pântano de ciprestes"), G("na", "Canadá", "🇨🇦", "Corredeira"), G("na", "Estados Unidos", "🇺🇸", "Grande lago"),
+  G("ca", "Cuba", "🇨🇺", "Mangue"), G("ca", "México", "🇲🇽", "Cenote"), G("ca", "México", "🇲🇽", "Laguna salina"), G("ca", "Belize", "🇧🇿", "Recife de coral"), G("ca", "México", "🇲🇽", "Foz de rio"),
+  G("eu", "França", "🇫🇷", "Rio de planície"), G("eu", "Suíça", "🇨🇭", "Lago alpino"), G("eu", "Holanda", "🇳🇱", "Canal"), G("eu", "Noruega", "🇳🇴", "Fiorde"), G("eu", "Romênia", "🇷🇴", "Delta"),
+  G("af", "Egito", "🇪🇬", "Grande rio"), G("af", "Malawi", "🇲🇼", "Lago de rift"), G("af", "Botsuana", "🇧🇼", "Delta interior"), G("af", "Zâmbia", "🇿🇲", "Cachoeira"), G("af", "Uganda", "🇺🇬", "Grande lago"),
+  G("as", "Índia", "🇮🇳", "Rio sagrado"), G("as", "Sri Lanka", "🇱🇰", "Lagoa de lótus"), G("as", "Bangladesh", "🇧🇩", "Mangue"), G("as", "Tailândia", "🇹🇭", "Rio de templos"), G("as", "Tailândia", "🇹🇭", "Arrozal alagado"),
+  G("as", "China", "🇨🇳", "Riacho de bambu"), G("as", "Japão", "🇯🇵", "Lago de jardim"), G("as", "China", "🇨🇳", "Garganta cárstica"), G("as", "China", "🇨🇳", "Grande rio"), G("as", "Vietnã", "🇻🇳", "Delta"),
+  G("oc", "Austrália", "🇦🇺", "Billabong"), G("oc", "Austrália", "🇦🇺", "Rio tropical"), G("oc", "Nova Zelândia", "🇳🇿", "Lago de floresta"), G("oc", "Austrália", "🇦🇺", "Recife de coral"), G("oc", "Austrália", "🇦🇺", "Garganta"),
+];
+export const continentOf = (area) => continents.findIndex((c) => c.id === geo[area]?.continent);
 export const regionOf = (area) => areas[area]?.[4] ?? (area < 5 ? 0 : 1);
 export const AREA_MAX = areas.length - 1;
 const raw = [

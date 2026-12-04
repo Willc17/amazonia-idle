@@ -1,7 +1,7 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
 import { pix } from "./icons.js";
-import { areas, fish, regions, regionOf } from "./data.js";
+import { areas, fish, regions, regionOf, continents, geo, continentOf } from "./data.js";
 import { techniques, baitTypes, modes } from "./content.js";
 import { availableTechnique, baitCount, offlineLimit } from "./journey.js";
 import { capacity, cycleSeconds } from "./engine.js";
@@ -82,29 +82,37 @@ export function worldMapView(s, selected, lv, an) {
     needBoat = sel >= 3 && !s.boat,
     pool = fish.filter((f) => f.area === sel),
     spots = areas.map((ar, i) => [ar, i]).filter(([, i]) => regionOf(i) === reg);
-  const pins = regions
-    .map((r, ri) => {
-      const ids = areas.map((_, i) => i).filter((i) => regionOf(i) === ri),
+  const cont = continentOf(sel);
+  const pins = continents
+    .map((ct, ci) => {
+      const ids = areas.map((_, i) => i).filter((i) => continentOf(i) === ci),
         opened = ids.filter((i) => s.unlocked.includes(i)).length,
         minLv = Math.min(...ids.map((i) => areas[i][1])),
         here = ids.includes(s.area),
-        [x, y] = regionPins[ri];
+        [x, y] = ct.pin;
       const st = here ? "here" : opened ? "open" : lv >= minLv ? "ready" : "locked";
-      return `<button class="map-node ${st} ${ri === reg ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${ids.find((i) => s.unlocked.includes(i)) ?? ids[0]}" aria-label="${r.name}, a partir do nível ${minLv}"><b>${st === "locked" ? "🔒" : opened + "/5"}</b><span>${r.name}<small>Nv ${minLv}+</small></span></button>`;
+      return `<button class="map-node ${st} ${ci === cont ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${ids.find((i) => s.unlocked.includes(i)) ?? ids[0]}" aria-label="${ct.name}, a partir do nível ${minLv}"><b>${st === "locked" ? "🔒" : opened + "/" + ids.length}</b><span>${ct.name}<small>Nv ${minLv}+ · ${new Set(ids.map((i) => geo[i].country)).size} países</small></span></button>`;
     })
     .join("");
-  const cards = spots
-    .map(([ar, i]) => {
-      const st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked",
-        known = fish.filter((f) => f.area === i && s.records[f.id]).length,
-        total = fish.filter((f) => f.area === i).length;
-      return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>`;
+  const ids = areas.map((_, i) => i).filter((i) => continentOf(i) === cont),
+    countries = [...new Set(ids.map((i) => geo[i].country))];
+  const card = (i) => {
+    const ar = areas[i],
+      st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked",
+      known = fish.filter((f) => f.area === i && s.records[f.id]).length,
+      total = fish.filter((f) => f.area === i).length;
+    return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><span class="spot-biome">${geo[i].biome}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>`;
+  };
+  const cards = countries
+    .map((c) => {
+      const list = ids.filter((i) => geo[i].country === c);
+      return `<div class="country-block"><h4 class="country-name">${geo[list[0]].flag} ${c} <small>${list.length} ${list.length > 1 ? "pontos" : "ponto"}</small></h4><div class="spot-row">${list.map(card).join("")}</div></div>`;
     })
     .join("");
-  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA-MÚNDI</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} pontos abertos · ${fish.length} espécies no mundo</small></div>
+  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA-MÚNDI</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} pontos · ${new Set(geo.map((g) => g.country)).size} países · ${fish.length} espécies</small></div>
 <div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${pins}</div>
-<h3 class="region-title">${regions[reg].name}</h3><div class="spot-row">${cards}</div></div>
-<aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="muted">${a[3]}</p>
+<h3 class="region-title">${continents[cont].name} · ${countries.length} países</h3>${cards}</div>
+<aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${geo[sel].flag} ${geo[sel].country} · ${geo[sel].biome}</p><p class="muted">${a[3]}</p>
 <div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>ouro/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
 <small class="auto-group-title">PEIXES DESTE PONTO (${pool.length})</small><div class="map-fish">${pool
     .map((f) => {
@@ -158,4 +166,28 @@ export function achievementsView(s) {
       return `<div class="ach tier-${t}">${pix(a.icon, "big")}<b>${a.name}</b><div class="medals">${[0, 1, 2].map((k) => `<span class="medal m${k} ${k < t ? "on" : ""}" title="${tierNames[k]}: ${fmt(a.goals[k])} ${a.unit}"></span>`).join("")}</div>${next ? `<div class="q-bar"><i style="width:${Math.min(100, (v / next) * 100)}%"></i><span>${fmt(v)}/${fmt(next)}</span></div>` : '<span class="tag">Completa</span>'}</div>`;
     })
     .join("")}</div></section>`;
+}
+
+// Lendários (chefões por região).
+const button = (t, a, d = false) => `<button data-action="${a}" ${d ? "disabled" : ""}>${t}</button>`;
+import { bossSpecies, bossState, bossMaxHp, bossUnlocked, bossDamage, BOSS_OPEN } from "./bosses.js";
+export function bossesView(s) {
+  return `<section class="panel boss-panel"><span class="tag">LENDÁRIOS</span><h2>${pix("trophy")} Chefões de cada região</h2><p class="muted">Abra ${BOSS_OPEN} pontos da região e escolha o modo Lendário. Cada tentativa causa dano (equipamento, técnica, vara e barco). Os peixes normais continuam vindo. Ao vencer: pérolas, ouro e placa lendária; o chefão volta mais forte.</p><div class="boss-grid">${regions
+    .map((r, ri) => {
+      const sp = bossSpecies[ri],
+        open = bossUnlocked(s, ri),
+        st = s.activities.bosses?.[ri] || { hp: bossMaxHp(ri, 0), tier: 0 },
+        max = bossMaxHp(ri, st.tier),
+        here = regionOf(s.area) === ri && s.plan.mode === "boss" && s.auto;
+      return `<div class="boss ${open ? "" : "locked"} ${here ? "fighting" : ""}"><div class="boss-art">${fishThumb(sp.id)}</div><b>${s.records[sp.id] ? sp.name : "???"} lendário</b><small>${r.name} · nível ${st.tier + 1}</small><div class="q-bar hp"><i style="width:${(st.hp / max) * 100}%"></i><span>${fmt(st.hp)}/${fmt(max)}</span></div>${open ? button(here ? "Lutando…" : "Enfrentar", "boss-fight:" + ri, s.auto && here) : `<small class="muted">🔒 abra ${BOSS_OPEN} pontos da região</small>`}</div>`;
+    })
+    .join("")}</div><p class="muted tiny">Dano atual por captura: ${fmt(bossDamage(s))}.</p></section>`;
+}
+export function bossBar(s) {
+  if (!(s.plan.enabled && s.plan.mode === "boss")) return "";
+  const r = regionOf(s.area),
+    st = s.activities.bosses?.[r];
+  if (!st) return "";
+  const max = bossMaxHp(r, st.tier);
+  return `<b>⚔ ${bossSpecies[r].name} lendário · nv ${st.tier + 1}</b><div class="q-bar hp"><i style="width:${(st.hp / max) * 100}%"></i><span>${fmt(st.hp)}/${fmt(max)}</span></div>`;
 }

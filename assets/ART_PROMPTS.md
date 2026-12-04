@@ -107,3 +107,7 @@ interiors/{market,workshop,guild,research,shipyard}.jpg: ComfyUI SDXL texto→im
 ## 1.3 — barcos 4–6
 
 boats-atlas2.png: ComfyUI SDXL img2img (denoise 0.78, seeds 800–802) a partir da lancha de boats-atlas (arte própria) sobre fundo ciano liso, recortado por cor de fundo. Prompts: barco de recreio amazônico de dois andares; lancha esportiva com motores de popa; navio de pesquisa com laboratório. Tentativas texto→imagem descartadas (estilo vetorial; fundo verde ignorado).
+
+## 1.4 — mascotes
+
+pets.png: ComfyUI SDXL texto→imagem (seeds 900–902), "single <boto-cor-de-rosa / ariranha com peixe / tucano>, chibi game pet sprite, cozy painterly pixel art, clean dark outline, full body, isolated centered on plain white background", recortados em grade 3×1 de 256px.

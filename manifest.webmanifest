@@ -1,7 +1,7 @@
 {
-  "name": "Amazônia Idle",
-  "short_name": "Amazônia Idle",
-  "description": "RPG idle de pesca amazônica no navegador.",
+  "name": "PlanetFish IO",
+  "short_name": "PlanetFish IO",
+  "description": "Jogo idle de pesca pelo mundo, no navegador.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

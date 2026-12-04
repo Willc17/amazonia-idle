@@ -1,4 +1,6 @@
 import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
+import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
+import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
 import { gradeOf } from "./quality.js";
 import { scoreCup, claimCupTier } from "./cup.js";
@@ -140,7 +142,9 @@ export function catchFish(s, rng = Math.random, options = {}) {
     }
   }
   const setup = profile(s),
-    world = eventAt(now);
+    world = eventAt(now),
+    season = seasonAt(now),
+    pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
   const chance = Math.min(
     0.97,
     0.64 +
@@ -149,6 +153,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
       bait.bonus +
       rodChance(s) +
       world.chance +
+      pet.chance +
       setup.chance +
       environmentAt(now, s.area).chance +
       (s.research.ranks?.[s.area] || 0) * 0.005,
@@ -171,7 +176,8 @@ export function catchFish(s, rng = Math.random, options = {}) {
         rodSize(s) *
         (bait.used && bait.size ? bait.size : 1) *
         (sanctuary ? 1.25 : 1) *
-        world.size,
+        world.size *
+        (season?.size || 1),
     )
   ).toFixed(2);
   const length = +(Math.cbrt(weight) * 26).toFixed(1);
@@ -179,7 +185,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     id: f.id,
     weight,
     length,
-    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult),
+    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult * (season?.gold || 1) * pet.gold),
     grade: gradeOf(f.id, weight).id,
     uid: now + "-" + rng(),
     area: s.area,
@@ -198,11 +204,21 @@ export function catchFish(s, rng = Math.random, options = {}) {
       (s.specialization === "explorer" ? 1.15 : 1) *
       (event.id === "research" ? 1.2 : 1) *
       world.xp *
+      (season?.xp || 1) *
+      pet.xp *
       (1 +
         (s.improvements?.lab || 0) * 0.08 +
         (s.research.ranks?.[s.area] || 0) * 0.02),
   );
   c.xpGain = s.xp - xpBefore;
+  // Peixe dourado: variante colecionável rara (mais comum em evento sazonal), vale 3× mais.
+  // Sem consumir o RNG (não altera a sequência das demais capturas): hash estável da própria captura.
+  const goldRoll = (Math.abs(Math.sin(weight * 7919.13 + f.id * 104.729 + (now % 1e7) * 0.001)) * 1e6) % 1;
+  if (s.activities && goldRoll < GOLDEN_CHANCE * (season?.golden || 1)) {
+    c.golden = true;
+    c.value *= 3;
+    if (!s.activities.golden.includes(f.id)) s.activities.golden.push(f.id);
+  }
   if (s.stats) {
     if (c.grade === "S") s.stats.sGrade++;
     else if (c.grade === "A") s.stats.aGrade++;
@@ -219,7 +235,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
   } else if (options.store !== false) {
-    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, ...stored } = c;
+    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, golden: _golden, ...stored } = c;
     s.bag.push(stored);
     if (s.bag.length > capacity(s)) {
       s.bag.shift();
@@ -412,6 +428,8 @@ export function performAttempt(
   if (c.baited) report.baitUsed[c.baitType]++;
   report.coinsOut += c.spent;
   updateActivities(s, c, now);
+  const bossHit = hitBoss(s, !c.escaped);
+  if (bossHit) c.boss = bossHit;
   if (s.plan.enabled && s.plan.mode === "sanctuary" && s.sanctuary.left > 0) {
     s.sanctuary.left--;
     if (!s.sanctuary.left && s.auto) stopRun(s, "sanctuary-end", true);
