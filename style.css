@@ -1395,3 +1395,6 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8
 .tiny { font-size: 10.5px; margin: 8px 0 0; }
 @media (min-width: 1201px) { main { grid-template-columns: 236px minmax(0, 1fr) 268px; } }
 @media (min-width: 1550px) { main { grid-template-columns: 250px minmax(0, 1fr) 290px; } }
+.fish-thumb.species { background-image: url("assets/art/species-atlas.png"); background-size: 600% 500%; height: 48px; }
+.fish-thumb.species.small { height: 24px; }
+.fisher-avatar { display: block; width: 96px; height: 112px; margin: auto; background: url("assets/art/fisher-poses.png") no-repeat; background-size: 600% auto; background-position: 6px -40px; height: 122px; filter: drop-shadow(0 4px 4px #02191c88); }

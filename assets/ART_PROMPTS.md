@@ -68,3 +68,14 @@ Imagem de entrada: os 40% superiores de `fishing-ground.png` (asset próprio do 
 Prompt: "top-down view of an amazon varzea lake shore seen from above, high camera angle, muddy sand bank with tall aninga plants, buriti palm crowns, grass tufts, fallen logs, small heron, lush tropical vegetation band along the top edge, water edge at the bottom, detailed painterly pixel art game background, warm sunlight, rich greens, no sky, no horizon"
 Negativo: "sky, horizon, clouds, mountains, perspective side view, people, text, watermark, blurry, low quality"
 Escolhida entre 5 variações (seeds 11/22/33/44/55, denoise 0.48–0.65). Usada como faixa superior do Lago da Várzea com máscara em degradê em src/art.js.
+
+## fisher-poses (0.8)
+
+Ferramenta: Grok Imagine (xAI), na conta do usuário, a pedido dele ("use Grok e Flow como base"). Sem imagem de referência. Escolhida a 2ª de 4 variações; baixada como amazonia-pescador-grok-2.jpg.
+Prompt: "Pixel art game sprite sheet of one original Amazon riverside fisherman character (ribeirinho), young adult, straw hat, light green shirt with rolled sleeves, brown shorts, barefoot, holding a bamboo fishing rod. Same character in 8 poses in a clean grid: standing idle, walking, casting the rod overhead, waiting with rod, pulling a fish (struggle), reeling, holding up a caught fish happily, sitting on a dock. 3/4 top-down view like a cozy idle RPG, crisp readable silhouette, dark outline, warm painterly pixel shading, plain flat light grey background, no text."
+Pós-processo (Python/scipy): remoção do fundo por distância de cor, remoção das linhas/anzóis desenhados (a linha é animada pelo jogo), maior componente conexo, células 512×600 com pés em (200,570) e pontas de vara registradas em src/art.js (FISHER.tips).
+Termos de uso: verificar os termos do xAI/Grok para uso comercial antes de monetizar.
+
+## species-atlas (0.8)
+
+Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 7, seeds 100+id) a partir da família correspondente em fish-atlas (arte própria) sobre fundo branco. Prompt: "side view of a single {descrição da espécie}, amazon river fish, facing right, full body, detailed painterly pixel art game sprite, rich scales, clean outline, isolated on plain white background". Descrições por espécie em tools (scratchpad species.py, registrado aqui): ver CHANGELOG 0.8. Recorte de fundo e montagem em grade 6×5 (256×128). Fidelidade biológica NÃO validada: bagres ficaram parecidos entre si; arowanas com artefato claro no queixo.

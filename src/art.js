@@ -16,7 +16,7 @@ export const areaArt = [
   "channel-ground",
   "expedition-ground",
 ];
-export const artFiles = [...files, ...areaArt.slice(1), "boats-atlas", "lake-bank"];
+export const artFiles = [...files, ...areaArt.slice(1), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas"];
 let makeSurface = null;
 const cache = new Map();
 export function installArt(images, surfaceFactory) {
@@ -174,9 +174,18 @@ export function fishArtIndex(id) {
   if (id >= 20 && id !== 28 && id !== 29) return 3;
   return 0;
 }
+// 0.8: uma ilustração por espécie (species-atlas, grade 6×5 de 256×128).
 export function fishThumb(id, extra = "") {
-  const i = fishArtIndex(id);
-  return `<span class="fish-thumb ${extra}" style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%" aria-hidden="true"></span>`;
+  return `<span class="fish-thumb species ${extra}" style="background-position:${(id % 6) * 20}% ${Math.floor(id / 6) * 25}%" aria-hidden="true"></span>`;
+}
+export function drawSpecies(ctx, id, x, y, width) {
+  const image = art.images["species-atlas"];
+  if (!image || id < 0 || id > 29) return false;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(image, (id % 6) * 256, Math.floor(id / 6) * 128, 256, 128, x - width / 2, y - width / 4, width, width / 2);
+  ctx.restore();
+  return true;
 }
 
 export function actorSprite(ctx, name, index, x, y, height, flip = false) {
@@ -198,4 +207,31 @@ export function actorSprite(ctx, name, index, x, y, height, flip = false) {
     r[3] * scale,
     flip,
   );
+}
+
+// Pescador 0.8 (base Grok, recortado): grade 4×2 de células 512×600, pés em [200, 570].
+// Poses: 0 parado, 1 andando, 2 arremesso, 3 espera, 4 disputa, 5 recolher, 6 comemorar, 7 sentado.
+export const FISHER = { cell: [512, 600], feet: [200, 570], tips: [[385, 548], [375, 542], [353, 185], [414, 380], [364, 268], [378, 346], [340, 304], [418, 350]] };
+// Desenha o pescador com os pés em (x, y); height = altura da célula na tela. Devolve a ponta da vara.
+export function drawFisher(ctx, pose, x, y, height, flip = false) {
+  const image = art.images["fisher-poses"];
+  if (!image) return null;
+  const [W, H] = FISHER.cell,
+    k = height / H,
+    sx = (pose % 4) * W,
+    sy = Math.floor(pose / 4) * H,
+    left = x - FISHER.feet[0] * k,
+    top = y - FISHER.feet[1] * k;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  if (flip) {
+    ctx.translate(x, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-x, 0);
+  }
+  ctx.drawImage(image, sx, sy, W, H, left, top, W * k, H * k);
+  ctx.restore();
+  const [tx, ty] = FISHER.tips[pose];
+  const px = left + tx * k;
+  return { x: flip ? 2 * x - px : px, y: top + ty * k };
 }

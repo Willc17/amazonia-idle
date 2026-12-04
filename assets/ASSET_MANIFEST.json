@@ -112,6 +112,34 @@
       "modified_png": false
     },
     {
+      "file": "assets/art/fisher-poses.png",
+      "tool": "Grok Imagine (xAI) · texto→imagem, recorte/alpha em Python",
+      "source_generated_filename": "Grok Imagine (conta do usuário) amazonia-pescador-grok-2.jpg, recortado",
+      "prompt_section": "fisher-poses",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 2048,
+      "height": 1200,
+      "bytes": 1516319,
+      "sha256": "6e1a74451cbd068a67d0e5f5a679132bb849f7147354e4bd4f1eb193fe707f9e",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/species-atlas.png",
+      "tool": "ComfyUI local · SDXL base 1.0 img2img a partir de fish-atlas (seeds 100–129, denoise 0.62)",
+      "source_generated_filename": "ComfyUI local amazonia_fish_0..29 (img2img), montado em atlas",
+      "prompt_section": "species-atlas",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1536,
+      "height": 640,
+      "bytes": 1337991,
+      "sha256": "3c7c0e4caa38ac923d2f9bde1d713ec5a3065bbe8df63af00f878b5cbcc6f425",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
       "file": "assets/art/ribeirinha-atlas.png",
       "tool": "OpenAI image_gen built-in",
       "source_generated_filename": "exec-1cc99962-3590-4f82-9b69-b50c8c93d41d.png",

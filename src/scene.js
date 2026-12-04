@@ -1,5 +1,5 @@
 import { environmentAt } from "./environment.js";
-import { art, sprite, terrain, fishArtIndex, actorSprite } from "./art.js";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies } from "./art.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
 
@@ -193,7 +193,17 @@ export function startScene(
     }
     c.globalAlpha = 1;
   }
+  let fisherTip = null;
   function actor(a, scale = 1, pose = "walk", facing = 1) {
+    if (a.name === "Você" && art.images["fisher-poses"]) {
+      const map = { "cast-back": 2, cast: 3, wait: 3, strike: 4, fight: 4, reel: 5, celebrate: 6 };
+      const index =
+        map[pose] ??
+        (a.walking && !prefs.reduced ? Math.floor(a.step * 0.65) % 2 : 0);
+      ellipse(a.x, a.y + 1, 15 * scale, 5 * scale, "#142d3352");
+      fisherTip = drawFisher(c, index, a.x, a.y + 2, 112 * scale, facing < 0);
+      return;
+    }
     if (art.images["characters-atlas"]) {
       const row =
         a.name === "Rosa" || a.name === "Nara"
@@ -859,7 +869,21 @@ export function startScene(
     }
     c.restore();
   }
+  // Peixe ilustrativo da disputa: uma espécie do ambiente atual (a real só é conhecida no resultado).
+  function hooked(s) {
+    const pool = fish.filter((f) => f.area === s.area);
+    return pool[(s.caught || 0) % pool.length].id;
+  }
   function fishSprite(x, y, size, style = 0, angle = 0, silhouette = false) {
+    if (art.images["species-atlas"] && style >= 0 && style <= 29) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle + (prefs.reduced ? 0 : Math.sin(time * 8 + x) * 0.035));
+      if (silhouette) c.globalAlpha = 0.16;
+      drawSpecies(c, style, 0, 0, 78 * size);
+      c.restore();
+      return;
+    }
     if (art.images["fish-atlas"]) {
       c.save();
       c.translate(x, y);
@@ -1006,8 +1030,9 @@ export function startScene(
               ? "cast-back"
               : stage
             : "walk";
-    actor(a, 1.2, pose);
-    if (result && !result.escaped && resultAge < 0.8) {
+    fisherTip = null;
+    actor(a, 1.7, pose);
+    if (!fisherTip && result && !result.escaped && resultAge < 0.8) {
       fishSprite(
         a.x,
         a.y - 87 - Math.sin(resultAge * 6) * 8,
@@ -1057,13 +1082,18 @@ export function startScene(
         : stage === "strike"
           ? 0.9
           : 0.2;
-    const tipx =
+    let tipx =
         ox +
         34 +
         (stage === "cast"
           ? -Math.cos(cast * Math.PI) * 34
           : Math.sin(time * 8) * tension * 7),
       tipy = oy - 71 + (stage === "fight" ? Math.sin(time * 6) * 12 : 0);
+    // Com o pescador 0.8 a vara já está no sprite: a linha sai da ponta desenhada.
+    if (fisherTip) {
+      tipx = fisherTip.x + (prefs.reduced ? 0 : Math.sin(time * 8) * tension * 2);
+      tipy = fisherTip.y;
+    } else {
     line(
       [
         [ox, oy],
@@ -1081,6 +1111,7 @@ export function startScene(
       "#7b6544",
       2,
     );
+    }
     const slack = stage === "wait" ? 28 : stage === "cast" ? 16 : 4;
     c.strokeStyle = stage === "fight" ? "#e9d597" : "#d2dfcfa8";
     c.lineWidth = stage === "fight" ? 2 : 1.5;
@@ -1112,7 +1143,7 @@ export function startScene(
         bx + 9,
         by - 15 - leap * 65,
         1.1,
-        view.state.area,
+        hooked(view.state),
         -0.35 + Math.sin(time * 9) * 0.3,
       );
       if (prefs.effects && Math.sin(time * 18) > 0.92) burst(bx, by + 5, 4);
@@ -1128,7 +1159,7 @@ export function startScene(
       );
     }
     if (stage === "reel") {
-      fishSprite(bx, by - 5, 0.8, s.area, -0.6);
+      fishSprite(bx, by - 5, 0.8, hooked(s), -0.6);
       if (prefs.effects && Math.sin(time * 16) > 0.9) burst(bx, by, 3);
     }
     rect(24, 21, 240, 32, "#123138df");
