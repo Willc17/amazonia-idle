@@ -153,6 +153,45 @@ export function configurePlan(s, patch) {
   s.run.status = "idle";
   return true;
 }
+// Ajuste ao vivo pelo painel lateral: aplica o patch sem perder relatório, gasto ou fração do ciclo.
+// Se a rotina estava ativa, retoma imediatamente. Falha atômica: nada muda se o patch for inválido.
+export function quickConfigure(s, patch, now = Date.now()) {
+  const wasAuto = s.auto,
+    run = structuredClone(s.run),
+    plan = structuredClone(s.plan),
+    area = s.area;
+  s.auto = false;
+  if (!configurePlan(s, patch)) {
+    s.auto = wasAuto;
+    s.run = run;
+    s.plan = plan;
+    s.area = area;
+    return false;
+  }
+  s.run = run;
+  if (wasAuto) {
+    s.run.status = "paused";
+    if (!startRun(s, now)) {
+      s.run.report.reason = "manual";
+      s.run.status = "paused";
+    }
+  }
+  return true;
+}
+// Entrar num mapa de pesca já começa a pescar (estilo idle). Modos que exigem atividade
+// voltam para pesca livre quando não há atividade correspondente.
+export function autoStart(s, now = Date.now()) {
+  if (s.auto) return true;
+  const needs = {
+    contracts: () => !!s.activities.contract,
+    expedition: () => s.activities.expedition?.status === "active",
+    sanctuary: () => s.sanctuary?.left > 0,
+  };
+  if (needs[s.plan.mode] && !needs[s.plan.mode]()) s.plan.mode = "free";
+  if (s.plan.mode === "cup" && !startRun(structuredClone(s), now)) s.plan.mode = "free";
+  if (!s.plan.enabled) s.plan.bait = s.useBait ? "ceva" : "natural";
+  return startRun(s, now);
+}
 export function startRun(s, now = Date.now(), reset = false) {
   if (!s.unlocked.includes(s.area) || !availableTechnique(s, s.plan.technique))
     return false;

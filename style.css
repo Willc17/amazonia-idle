@@ -1352,3 +1352,46 @@ label:has(select:focus-visible) {
 }
 #update-bar[hidden] { display: none; }
 footer a { color: #e8c57f; }
+
+/* 0.7 — painéis laterais estilo idle */
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.panel-head small { color: #9fb8ad; font-size: 11px; }
+.live { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #8a9a94; }
+.live.on { color: #7fe0a0; text-shadow: 0 0 8px #7fe0a066; }
+button.wide { width: 100%; padding: 11px; font-size: 15px; }
+.auto-where { margin: 8px 0 2px; font-size: 12px; color: #b9cdc3; text-align: center; }
+.auto-stop { margin: 4px 0; padding: 6px 8px; font-size: 12px; border-radius: 6px; background: #3a2a14; color: #f1d39a; border: 1px solid #6b4d22; }
+.auto-group { margin-top: 10px; }
+.auto-group > small { display: block; margin-bottom: 4px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #8fb0a4; }
+.auto-group select { width: 100%; padding: 7px 8px; border-radius: 6px; background: #0b2226; color: #e9e2c8; border: 1px solid #2c5552; font: inherit; font-size: 13px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: #0b2226; padding: 3px; border-radius: 8px; border: 1px solid #2c5552; }
+.seg button { padding: 6px 0; font-size: 12px; border: 0; border-radius: 6px; background: transparent; color: #b9cdc3; min-height: 0; }
+.seg button.on { background: linear-gradient(#e8c57f, #c99a4b); color: #1b1206; font-weight: 700; }
+.switches { display: grid; gap: 6px; margin: 12px 0 8px; }
+.switch { display: flex; align-items: center; gap: 9px; font-size: 12.5px; cursor: pointer; color: #dfe8df; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch i { flex: none; position: relative; width: 32px; height: 18px; border-radius: 9px; background: #23403f; border: 1px solid #34605c; transition: background .2s; }
+.switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #9fb8ad; transition: transform .2s, background .2s; }
+.switch input:checked + i { background: #3d7a52; border-color: #5fae7a; }
+.switch input:checked + i::after { transform: translateX(14px); background: #f2e7bf; }
+.switch input:focus-visible + i { outline: 2px solid #e8c57f; outline-offset: 2px; }
+button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8c57f; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 10px; }
+.mini-stats > div { text-align: center; padding: 6px 2px; border-radius: 6px; background: #0b2226; border: 1px solid #23474a; }
+.mini-stats b { display: block; font-size: 14px; color: #f2e7bf; }
+.mini-stats small { font-size: 10px; color: #8fb0a4; }
+.cap-list { display: grid; gap: 4px; max-height: 330px; overflow: auto; }
+.cap { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 6px; background: #0e2a2d; border: 1px solid #1f4245; animation: cap-in .35s ease-out; }
+.cap > span:nth-child(2) { flex: 1; font-size: 12.5px; line-height: 1.2; }
+.cap small { display: block; font-size: 10.5px; color: #8fb0a4; }
+.cap.s { border-color: #f5c45188; background: linear-gradient(90deg, #2d2a14, #0e2a2d); }
+.cap.escaped { opacity: .6; font-size: 12px; }
+@keyframes cap-in { from { opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .cap { animation: none; } }
+.field-panel h3 { margin: 0 0 4px; font: 17px Georgia, serif; color: #f2e7bf; }
+.field-fish { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.field-fish > span { display: grid; justify-items: center; padding: 3px; border-radius: 5px; background: #0b2226; border: 1px solid #23474a; }
+.field-fish small { font-size: 9.5px; color: #e8c57f; }
+.tiny { font-size: 10.5px; margin: 8px 0 0; }
+@media (min-width: 1201px) { main { grid-template-columns: 236px minmax(0, 1fr) 268px; } }
+@media (min-width: 1550px) { main { grid-template-columns: 250px minmax(0, 1fr) 290px; } }

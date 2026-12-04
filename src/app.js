@@ -21,6 +21,8 @@ import {
   offlineLimit,
   availableTechnique,
   buyBait,
+  autoStart,
+  quickConfigure,
 } from "./journey.js";
 import { contracts, expeditions, boats } from "./content.js";
 import {
@@ -36,6 +38,7 @@ import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
+import { automationPanel, capturesPanel, fieldPanel } from "./panels.js";
 import { analyzeArea } from "./analyser.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
@@ -154,6 +157,8 @@ function settle(now = Date.now()) {
   for (const c of delta.results) {
     if (delta.attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
     lastResult = { ...c, seq: ++resultSeq };
+    recent.unshift(c);
+    recent.length = Math.min(recent.length, 8);
     log(
       c.escaped
         ? c.name + " escapou."
@@ -179,10 +184,8 @@ function settle(now = Date.now()) {
   if (active && !state.auto) {
     sound.play("complete");
     log(reasons[state.run.report.reason] || "Rotina encerrada");
-    if (state.plan.returnOnStop && state.run.report.reason !== "manual") {
-      worldMode = "town";
-      tab = "afk";
-    }
+    // Estilo idle: ao parar, continua no mapa; o motivo aparece no painel de automações.
+    toast(reasons[state.run.report.reason] || "Rotina encerrada");
   }
   return delta;
 }
@@ -214,10 +217,25 @@ function button(text, action, disabled = false) {
   return `<button data-action="${action}" ${disabled ? "disabled" : ""}>${text}</button>`;
 }
 let analysisArea = null;
+const recent = [];
+let fieldCache = { key: "", value: null };
+function fieldAnalysis() {
+  const key = [state.area, JSON.stringify(state.gear), level(state), state.plan.technique, state.relics?.equipped, state.research.ranks?.[state.area]].join("|");
+  if (fieldCache.key !== key)
+    fieldCache = { key, value: analyzeArea(state, state.area, Math.max(Date.now(), state.last)) };
+  return fieldCache.value;
+}
 function navigate(to) {
   tab = to;
   if (to === "town" || buildings.some(([id]) => id === to)) worldMode = "town";
-  if (to === "fish") worldMode = "fish";
+  if (to === "fish") {
+    worldMode = "fish";
+    // Entrar no mapa de pesca já liga a rotina automática.
+    if (!state.auto && ownsSession()) {
+      settle();
+      if (autoStart(state, Date.now())) save();
+    }
+  }
   render();
   revealContent();
 }
@@ -248,7 +266,6 @@ function render() {
     ["map", "Mapa"],
     ["bag", "Mochila"],
     ["catalog", "Catálogo"],
-    ["afk", "Plano AFK"],
     ["activities", "Atividades"],
   ]
     .map(
@@ -257,7 +274,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><img src="assets/art/characters-atlas.png" alt="Personagem pescador com chapéu de palha"></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="stat"><span>${icon("coin")} Moedas</span><b class="coin">${fmt(state.coins)}</b></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/30</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section><section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><img src="assets/art/characters-atlas.png" alt="Personagem pescador com chapéu de palha"></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="stat"><span>${icon("coin")} Moedas</span><b class="coin">${fmt(state.coins)}</b></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/30</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
   $("location").textContent =
@@ -269,12 +286,10 @@ function render() {
         ? phases[phase]
         : "O rio espera por você.";
   $("controls").innerHTML =
-    `<button class="primary" data-action="toggle">${state.auto ? "Ⅱ Pausar pesca" : "▶ Iniciar pesca"}</button><div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Plano AFK", "afk")} ${button("Viajar", "map")}`;
+    `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
   $("content").innerHTML = content();
   updateEvent();
-  $("right").innerHTML =
-    sessionSidebar(state) +
-    `<section><div class="section-title">ÚLTIMOS ENCONTROS</div>${logs.length ? logs.map((x) => `<div class="log">${escape(x)}</div>`).join("") : '<p class="muted">Sua próxima história começa no rio.</p>'}</section>`;
+  $("right").innerHTML = automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
 }
 function updateEvent() {
   const el = $("event-banner");
@@ -400,6 +415,8 @@ document.addEventListener("click", (e) => {
           tick = 0;
           tab = "fish";
           worldMode = "fish";
+          if (autoStart(state, Date.now()))
+            toast("Pescando em " + areas[+id][0] + " · automático");
         }
         break;
       case "unlock":
@@ -585,6 +602,10 @@ document.addEventListener("click", (e) => {
       case "analyze":
         analysisArea = +id;
         break;
+      case "auto-dest":
+        if (!quickConfigure(state, { action: id }, Date.now()))
+          toast("Não foi possível aplicar agora.");
+        break;
       case "cup-claim":
         toast(
           claimCupTier(state, +id)
@@ -664,6 +685,21 @@ document.addEventListener("click", (e) => {
       default:
         navigate(a);
     }
+  });
+});
+// Painel de automações: selects e chaves aplicam ao vivo, sem pausar a sessão.
+document.addEventListener("change", (e) => {
+  const key = e.target.dataset?.auto;
+  if (!key) return;
+  const value =
+    e.target.type === "checkbox"
+      ? e.target.checked
+      : key === "target"
+        ? Number(e.target.value)
+        : e.target.value;
+  act(() => {
+    if (!quickConfigure(state, { [key]: value }, Date.now()))
+      toast("Opção indisponível agora.");
   });
 });
 document.addEventListener("submit", (e) => {
