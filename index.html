@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#122d29" />
+    <meta name="build" content="0.6.0-bb818ccd" />
+    <meta
+      name="description"
+      content="RPG idle de pesca amazônica no navegador: prepare a pescaria, automatize a rotina e evolua seu equipamento."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <title>Amazônia Idle • Entre rios e histórias</title>
+    <link rel="stylesheet" href="style.css?v=0.6.0-bb818ccd" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#"
+        ><svg
+          class="brand-leaf"
+          viewBox="0 0 40 40"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M33 5C16 1 3 12 7 25c4 13 23 13 26-5 1-6 0-10 0-15Z"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+          <path
+            d="m8 34 19-23M14 26l-2-9m9 2 8 2"
+            stroke="currentColor"
+            stroke-width="2"
+          /></svg
+        ><span>AMAZÔNIA<small>ENTRE RIOS E HISTÓRIAS</small></span
+        ><b>IDLE</b></a
+      >
+      <nav id="nav"></nav>
+      <span class="local">● Jornada local</span>
+    </header>
+    <main>
+      <aside id="profile"></aside>
+      <section class="center">
+        <div class="scene-heading">
+          <div>
+            <small id="eyebrow">VILA RIBEIRINHA</small>
+            <h1 id="location">Porto das Águas</h1>
+          </div>
+          <span id="weather">☀ 28° · Águas de verão</span>
+        </div>
+        <div class="world-toolbar">
+          <span id="world-instructions"
+            >Clique para caminhar · WASD / setas · E para visitar</span
+          >
+          <div>
+            <button id="visual-settings">Ambiente</button
+            ><button id="cinema" aria-pressed="false">Ampliar mundo</button>
+          </div>
+        </div>
+        <div class="world">
+          <canvas
+            id="world"
+            tabindex="0"
+            aria-describedby="world-instructions"
+            width="960"
+            height="560"
+            aria-label="Mapa interativo da vila e áreas de pesca"
+          ></canvas>
+          <div id="scene-label">Um rio de possibilidades.</div>
+          <div id="event-banner" role="status" aria-live="off"></div>
+        </div>
+        <div id="controls"></div>
+        <div id="content"></div>
+      </section>
+      <aside id="right"></aside>
+    </main>
+    <footer>
+      AMAZÔNIA IDLE · Beta 0.6 · <a href="sobre.html">Sobre e privacidade</a>
+      <span>Arte autoral • Economia fictícia • Salvamento automático</span
+      ><button id="settings">Salvar e opções</button>
+    </footer>
+    <dialog id="modal">
+      <div id="modal-content"></div>
+      <button id="close">Fechar</button>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <div id="update-bar" role="status" hidden>
+      Versão nova disponível. Seu progresso está salvo.
+      <button id="update-reload">Recarregar agora</button>
+    </div>
+    <script type="module" src="src/app.js?v=0.6.0-bb818ccd"></script>
+  </body>
+</html>

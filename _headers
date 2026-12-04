@@ -1,0 +1,15 @@
+# Cloudflare Pages / Netlify: HTML, JS, CSS e versão sempre revalidados; arte com cache longo.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'
+/index.html
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-store
+/src/*
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=604800

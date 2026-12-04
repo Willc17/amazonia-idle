@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "assets/art/lake-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-ae46df60-cfa7-441c-bb7b-9644b95c7436.png",
+      "prompt_section": "lake-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 3079228,
+      "sha256": "e0d083f268e1199b49f73329f456f73a1f7a55485da5b710e01547ffacce1c73",
+      "transparent_background": false,
+      "input_images": [
+        "assets/art/fishing-ground.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/stream-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-be2c3276-de3d-42df-81e7-7b37d559b775.png",
+      "prompt_section": "stream-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 2845663,
+      "sha256": "0ce79b1e968dcb9e01f998fb7c137ddc46454999b10ed0c9c6ecfb0dbeb36fec",
+      "transparent_background": false,
+      "input_images": [
+        "assets/art/fishing-ground.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/flood-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-cc1df537-86d7-46f1-9941-6041b78bccf2.png",
+      "prompt_section": "flood-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 2772495,
+      "sha256": "20667cdfa3df08be56b3e46fc01fab210894e1c70b9a1b7b49f8bf4e254f1dec",
+      "transparent_background": false,
+      "input_images": [
+        "assets/art/fishing-ground.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/channel-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-f590dddc-37b8-4407-92cf-14de62faad35.png",
+      "prompt_section": "channel-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 2945592,
+      "sha256": "342752d641336a153faa1ce222339bda0a862a30213cbc8e3aba6ab48e2e5b54",
+      "transparent_background": false,
+      "input_images": [
+        "assets/art/fishing-ground.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/expedition-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-f22ed6c8-3929-41c1-a6f4-8f2a70f8522f.png",
+      "prompt_section": "expedition-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 2968104,
+      "sha256": "4b46cc0ba7aee8090a48afc31fdcd4834823591ac07ea556a04a5d42731d0783",
+      "transparent_background": false,
+      "input_images": [
+        "assets/art/fishing-ground.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/boats-atlas.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-817d25c8-0004-462d-ba3d-68911cec73b4.png",
+      "prompt_section": "boats-atlas",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1028187,
+      "sha256": "74e93e7a07b9d78e5d951afa9d51ec86df720e7db7b525a7563b32b6bb161623",
+      "transparent_background": true,
+      "input_images": [
+        "assets/art/ribeirinha-atlas.png"
+      ],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/lake-bank.png",
+      "tool": "ComfyUI local · SDXL base 1.0 img2img (seed 44, denoise 0.48)",
+      "source_generated_filename": "ComfyUI local amazonia_lakebank_44_0.48_00001_.png",
+      "prompt_section": "lake-bank",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1536,
+      "height": 384,
+      "bytes": 1240779,
+      "sha256": "d8c571a34fc42fb4e5a3c4fb12034ad3d17e9ce1cfc615916d2af1ff7099a70a",
+      "transparent_background": false,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/ribeirinha-atlas.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-1cc99962-3590-4f82-9b69-b50c8c93d41d.png",
+      "prompt_section": "ribeirinha-atlas",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 2893833,
+      "sha256": "53d65b5348021cdb049fc1c7d60ccea3f5eb065f6a6b537d4cedf1eaf31f3a7a",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/characters-atlas.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-690337a4-a603-4d47-9202-95367fabe87f.png",
+      "prompt_section": "characters-atlas",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1221,
+      "height": 1289,
+      "bytes": 1589933,
+      "sha256": "946a53990694bae7b896f165903988209e1d9ff39252646342ffb3a0aaedf7a3",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/village-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-8ba4b212-5f0e-40e5-ba5b-142a7ba84bc4.png",
+      "prompt_section": "village-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 3467076,
+      "sha256": "9fdfe66438de4cd8d9317eb2535de9ebc6bcf010db8577e3c6b3defe22a67fcc",
+      "transparent_background": false,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/fishing-ground.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-8785aba9-e207-4da6-a2c5-a69ff49ca5ef.png",
+      "prompt_section": "fishing-ground",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1642,
+      "height": 958,
+      "bytes": 2780450,
+      "sha256": "71c87319f787849a109a47e52fb83c6eb4773cb72148d5c1d8faf3954b8a3c02",
+      "transparent_background": false,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/fish-atlas.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-e53b5ad6-45fa-4a82-87a5-7cea10b2714d.png",
+      "prompt_section": "fish-atlas",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1774,
+      "height": 887,
+      "bytes": 1577970,
+      "sha256": "141b8153e3f0e385611f690542153d5941d3f63a090c399d4874640e580b4dfa",
+      "transparent_background": true,
+      "input_images": [],
+      "modified_png": false
+    },
+    {
+      "file": "assets/art/fishing-poses.png",
+      "tool": "OpenAI image_gen built-in",
+      "source_generated_filename": "exec-7f090452-699f-484d-8273-431f044b54b7.png",
+      "prompt_section": "fishing-poses",
+      "prompt_file": "assets/ART_PROMPTS.md",
+      "width": 1774,
+      "height": 887,
+      "bytes": 1541937,
+      "sha256": "1564c5251ec5a36a070d2c84e19b85901f0cf97a8f9019a7e3dff45c46563279",
+      "transparent_background": true,
+      "input_images": [
+        "assets/art/characters-atlas.png"
+      ],
+      "modified_png": false
+    }
+  ]
+}

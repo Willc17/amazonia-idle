@@ -1,0 +1,227 @@
+import { areas, fish } from "./data.js";
+import {
+  techniques,
+  baitTypes,
+  modes,
+  contracts,
+  expeditions,
+  crafting,
+  improvements,
+  milestones,
+} from "./content.js";
+import {
+  availableTechnique,
+  baitCount,
+  estimatePlan,
+  milestoneValue,
+  tutorialSteps,
+  researchProgress,
+  offlineLimit,
+} from "./journey.js";
+import { capacity, cycleSeconds, level } from "./engine.js";
+import { fishThumb } from "./art.js";
+import { icon } from "./icons.js";
+import { rodTypes, equippedRod, BOX_COST, SANCTUARY, FRAGMENT_CHANCE } from "./relics.js";
+import { cupStatus, cupRewards, CUP_ATTEMPTS } from "./cup.js";
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const number = (n) => Math.floor(n).toLocaleString("pt-BR");
+const button = (text, action, disabled = false) =>
+  `<button data-action="${action}" ${disabled ? "disabled" : ""}>${text}</button>`;
+const selected = (a, b) => (a === b ? "selected" : "");
+const checked = (v) => (v ? "checked" : "");
+export const reasons = {
+  manual: "Pausada por você",
+  full: "Mochila cheia: organize as capturas",
+  limit: "Limite de tentativas concluído",
+  contract: "Encomenda pronta",
+  expedition: "Objetivo da expedição concluído",
+  "expedition-limit": "Expedição encerrada no limite de tentativas",
+  "cup-limit": "Tentativas da copa semanal esgotadas",
+  lease: "Outra aba assumiu a jornada",
+  budget: "Limite de gasto alcançado",
+};
+export function reportView(r, title = "Relatório da jornada") {
+  return `<section class="panel session-report"><div class="section-title">SEU TEMPO NO RIO</div><h2>${title}</h2><div class="metrics-grid">${[
+    ["Tempo", Math.floor(r.elapsed / 60) + " min"],
+    ["Tentativas", number(r.attempts)],
+    ["Capturas", number(r.captures)],
+    ["Fugas", number(r.escaped)],
+    ["XP", number(r.xp)],
+    ["Pesquisa", number(r.research || 0)],
+    ["Entradas", number(r.coinsIn) + " ◉"],
+    ["Gastos", number(r.coinsOut) + " ◉"],
+  ]
+    .map(
+      ([label, value]) => `<div><small>${label}</small><b>${value}</b></div>`,
+    )
+    .join(
+      "",
+    )}</div><p class="muted">Guardadas ${r.kept} · vendidas ${r.sold} · soltas ${r.released} · protegidas ${r.protected}. ${r.weight.toFixed(1)} kg registrados.</p><p class="muted">${r.newSpecies} espécies novas · ${r.records} recordes · componentes: madeira ${r.materials.madeira}, metal ${r.materials.metal}, fibra ${r.materials.fibra}.</p><p class="muted">Iscas consumidas: ceva ${r.baitUsed.ceva}, frutos ${r.baitUsed.fruit}, viva ${r.baitUsed.live}. Kits de preparo: ${r.kitsUsed || 0}.</p>${r.reason ? `<div class="notice">${reasons[r.reason] || esc(r.reason)}</div>` : ""}<div class="session-species">${
+    Object.entries(r.species)
+      .map(
+        ([id, count]) =>
+          `<span>${fishThumb(+id, "small")} ${fish[id].name} <b>×${count}</b></span>`,
+      )
+      .join("") || '<p class="muted">Ainda sem capturas nesta sessão.</p>'
+  }</div></section>`;
+}
+export function afkView(s) {
+  const p = s.plan,
+    estimate = estimatePlan(s),
+    disabled = s.auto ? "disabled" : "";
+  return `<section class="panel"><div class="view-heading"><div><span class="tag">PLANO DE PESCA</span><h2>Prepare sua jornada automática</h2></div>${button("Ver relatório", "report")}</div><p class="muted">Escolha o destino de cada captura e até onde a rotina pode ir. Sempre há pesca gratuita quando as iscas acabam.</p><div class="preset-row">${button("Comércio contínuo", "preset:trade", s.auto)} ${button("Coleção protegida", "preset:collection", s.auto)} ${button("Pesquisa e soltura", "preset:research", s.auto)}</div><form id="plan-form"><fieldset ${disabled}><div class="form-grid"><label>Ambiente<select id="plan-area">${areas.map((a, i) => `<option value="${i}" ${selected(i, s.area)} ${s.unlocked.includes(i) ? "" : "disabled"}>${a[0]}${s.unlocked.includes(i) ? "" : " · bloqueado"}</option>`).join("")}</select></label><label>Modalidade<select id="plan-mode">${modes.map(([id, name]) => `<option value="${id}" ${selected(id, p.mode)}>${name}</option>`).join("")}</select></label><label>Técnica<select id="plan-technique">${techniques.map((t) => `<option value="${t.id}" ${selected(t.id, p.technique)} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name} · ${availableTechnique(s, t.id) ? "disponível" : "nível " + t.level + ", conjunto " + t.power}</option>`).join("")}</select></label><label>Isca<select id="plan-bait">${baitTypes.map((b) => `<option value="${b.id}" ${selected(b.id, p.bait)}>${b.name} · ${b.id === "natural" ? "ilimitada" : baitCount(s, b.id) + " un."}</option>`).join("")}</select></label><label>Espécie preferida<select id="plan-target"><option value="-1">Qualquer espécie</option>${fish
+    .filter((f) => f.area === s.area)
+    .map(
+      (f) =>
+        `<option value="${f.id}" ${selected(f.id, p.target)}>${f.name}</option>`,
+    )
+    .join("")}</select></label><label>Destino padrão<select id="plan-action">${[
+    ["keep", "Guardar"],
+    ["sell", "Vender"],
+    ["release", "Soltar"],
+    ["smart", "Vender comuns, soltar demais"],
+  ]
+    .map(
+      ([id, name]) =>
+        `<option value="${id}" ${selected(id, p.action)}>${name}</option>`,
+    )
+    .join(
+      "",
+    )}</select></label></div><h3>Proteções e limites</h3><div class="check-grid">${[
+    ["protectNew", "Guardar espécies novas"],
+    ["protectRecords", "Guardar novos recordes"],
+    ["protectRare", "Guardar raros (grau5)"],
+    ["autoBuy", "Reabastecer iscas automaticamente"],
+    ["stopOnFull", "Parar quando a mochila lotar"],
+    ["returnOnStop", "Retornar à vila ao concluir"],
+    ["autoObjectives", "Entregar/receber objetivos automaticamente"],
+  ]
+    .map(
+      ([id, label]) =>
+        `<label><input id="plan-${id}" type="checkbox" ${checked(p[id])}> ${label}</label>`,
+    )
+    .join(
+      "",
+    )}</div><div class="form-grid"><label>Orçamento de iscas nesta sessão<input id="plan-spendLimit" type="number" min="0" max="100000" value="${p.spendLimit}"></label><label>Reserva mínima de moedas<input id="plan-reserveCoins" type="number" min="0" max="1000000" value="${p.reserveCoins}"></label><label>Parar após tentativas (0 = sem limite)<input id="plan-stopAfter" type="number" min="0" max="100000" value="${p.stopAfter}"></label></div><button type="submit" class="primary">Salvar plano</button></fieldset></form>${s.auto ? '<p class="notice">Pause a pesca para editar o plano. O orçamento e o relatório continuam ao retomar.</p>' : ""}<div class="estimate"><b>Estimativa: ${estimate.cycle}s por ciclo · até ${estimate.attemptsPerHour} tentativas/h</b><small>${estimate.note} Ausência limitada a ${offlineLimit(s)}h. Estoque, proteção e objetivos podem parar antes.</small></div><details><summary>Como técnicas e iscas mudam a pescaria</summary>${techniques.map((t) => `<p><b>${t.name}:</b> ${t.description}</p>`).join("")}${baitTypes.map((b) => `<p><b>${b.name}:</b> ${b.description}</p>`).join("")}<p>Preferência por espécie aumenta seu peso na seleção; não garante a captura. Proteções e reservas de encomenda têm prioridade sobre venda/soltura. Capturas protegidas nunca são descartadas automaticamente; a rotina para se não houver espaço.</p></details></section>${reportView(s.run.report)}`;
+}
+export function cupView(s, now = Date.now()) {
+  const st = cupStatus(s, now),
+    { cup, rule } = st,
+    tech = techniques.find((t) => t.id === rule.technique),
+    days = Math.max(0, Math.ceil((st.endsAt - now) / 86400000)),
+    next = rule.tiers.find((t) => cup.score < t),
+    pct = Math.min(100, (cup.score / rule.tiers[2]) * 100);
+  return `<section class="panel cup-panel"><div class="view-heading"><div><span class="tag">COPA SEMANAL · INDIVIDUAL LOCAL</span><h2>${rule.name}</h2></div><small class="muted">Nova regra em ${days} dia${days === 1 ? "" : "s"}</small></div><p>${rule.summary}</p><p class="muted">Ambientes válidos: ${rule.areas.map((a) => areas[a][0]).join(", ")}. Técnica favorecida: <b>${tech.name}</b>${availableTechnique(s, tech.id) ? "" : " (ainda bloqueada para você)"}. ${CUP_ATTEMPTS} tentativas por semana — prepare equipamento e isca antes de gastá-las. As faixas são metas fixas; não há outros jogadores nem ranking.</p><div class="cup-track" role="progressbar" aria-valuemin="0" aria-valuemax="${rule.tiers[2]}" aria-valuenow="${cup.score}" aria-label="Pontos da copa"><i style="width:${pct}%"></i>${rule.tiers.map((t) => `<b style="left:${(t / rule.tiers[2]) * 100}%" title="${t} pontos"></b>`).join("")}</div><div class="metrics-grid"><div><small>Pontos</small><b>${cup.score.toFixed(1)}</b></div><div><small>Tentativas restantes</small><b>${st.left}/${CUP_ATTEMPTS}</b></div><div><small>Espécies nesta copa</small><b>${cup.species.length}</b></div><div><small>Seu recorde nesta regra</small><b>${(cup.best[rule.id] || 0).toFixed(1)}</b></div></div><div class="grid cup-tiers">${cupRewards
+    .map(
+      (r, i) =>
+        `<div class="card cup-tier tier-${i}"><h3>${r.label} · ${rule.tiers[i]} pts</h3><small>${r.coins} moedas · ${r.research} pesquisa${r.parts ? " · " + r.parts + " peça" + (r.parts > 1 ? "s" : "") : ""}</small><br>${button(cup.claims.includes(i) ? "Recebido" : "Receber", "cup-claim:" + i, cup.claims.includes(i) || cup.score < rule.tiers[i])}</div>`,
+    )
+    .join("")}</div>${st.blocker ? `<p class="notice">${st.blocker}</p>` : st.left ? button(s.plan.mode === "cup" && s.plan.enabled ? "Ajustar plano da copa" : "Preparar copa", "prepare-cup", s.auto) + (s.auto ? ' <small class="muted">Pause a pesca para preparar a copa.</small>' : "") + (next ? ` <small class="muted">Faltam ${(next - cup.score).toFixed(1)} pontos para a próxima faixa.</small>` : "") : '<p class="notice">Tentativas desta semana encerradas. A próxima regra começa segunda-feira (UTC).</p>'}</section>`;
+}
+export function relicsView(s) {
+  const eq = equippedRod(s),
+    lv = level(s),
+    sc = s.sanctuary,
+    canSanctuary =
+      !s.auto &&
+      lv >= SANCTUARY.level &&
+      !sc.left &&
+      s.coins >= SANCTUARY.coins &&
+      s.supplies.kit >= SANCTUARY.kits &&
+      s.research.points >= SANCTUARY.research;
+  return `<section class="panel relics-panel"><span class="tag">FRAGMENTOS DO RIO</span><h2>Caixa de varas lendárias</h2><p class="muted">Cada captura tem ${Math.round(FRAGMENT_CHANCE * 100)}% de chance de trazer também um fragmento. ${BOX_COST} fragmentos abrem uma caixa com uma de ${rodTypes.length} varas. Repetida vira 1 peça. A vara equipada soma chance de captura e porte, inclusive no AFK.</p><p class="metric">${s.supplies.fragments} <small>fragmentos</small></p>${button("Abrir caixa · " + BOX_COST + " fragmentos", "open-box", s.supplies.fragments < BOX_COST)}<div class="grid rods-grid">${rodTypes
+    .map((r) => {
+      const owned = s.relics.rods.includes(r.id),
+        on = eq?.id === r.id;
+      return `<div class="card rod ${owned ? "owned" : "locked"} ${on ? "on" : ""}"><h3>${owned ? r.name : "???"}</h3><small>+${(r.chance * 100).toFixed(1)} pontos de chance · porte ×${r.size.toFixed(2)} · ${((r.weight / rodTypes.reduce((n, x) => n + x.weight, 0)) * 100).toFixed(0)}% na caixa</small><br>${owned ? button(on ? "Equipada" : "Equipar", "equip-rod:" + r.id, on || s.auto) : ""}</div>`;
+    })
+    .join("")}</div></section><section class="panel sanctuary-panel"><span class="tag">MAPA ESPECIAL</span><h2>Santuário das Águas</h2><p class="muted">Ingresso: ${SANCTUARY.coins} moedas + ${SANCTUARY.kits} kit + ${SANCTUARY.research} pesquisa (nível ${SANCTUARY.level}). Vale ${SANCTUARY.attempts} tentativas com <b>todas as 30 espécies</b> e exemplares ${Math.round((SANCTUARY.size - 1) * 100)}% maiores — boa chance de notas A/S e troféus. Pague, depois inicie no Plano AFK em modo Santuário.</p><p>Tentativas restantes: <b>${sc.left}</b> · ingressos usados: ${sc.passes}</p>${sc.left ? button("Preparar santuário", "prepare-sanctuary", s.auto) : button("Comprar ingresso", "buy-sanctuary", !canSanctuary)}${s.auto ? ' <small class="muted">Pause a pesca para preparar.</small>' : ""}</section>`;
+}
+export function activitiesView(s) {
+  const active = contracts.find((c) => c.id === s.activities.contract?.id),
+    e = s.activities.expedition;
+  return `${cupView(s)}${relicsView(s)}<section class="panel"><span class="tag">ASSOCIAÇÃO RIBEIRINHA</span><h2>Encomendas da comunidade</h2><p class="muted">Aceite uma entrega, reserve os peixes na mochila e volte para receber. Capturas reservadas ficam protegidas. Nova encomenda do mesmo tipo após30min da entrega.</p><div class="grid">${contracts
+    .map((c) => {
+      const count = s.bag.filter((f) => f.id === c.fish).length,
+        isActive = active?.id === c.id;
+      return `<div class="card"><h3>${c.name}</h3>${fishThumb(c.fish)}<p>${c.quantity} ${fish[c.fish].name} · ${areas[c.area][0]}</p><small>${c.reward} moedas +4 pesquisa · na mochila ${count}/${c.quantity}</small><br>${isActive ? button("Entregar", "deliver-contract", count < c.quantity) + button("Preparar pesca", "prepare-contract:" + c.id, s.auto) + button("Cancelar encomenda", "abandon-contract") : button("Aceitar", "accept-contract:" + c.id, !!active || !s.unlocked.includes(c.area))}</div>`;
+    })
+    .join(
+      "",
+    )}</div></section><section class="panel"><h2>Expedições de campo</h2><p class="muted">Uma jornada com objetivo e limite de tentativas. Cada saída consome os kits indicados, sem taxa de entrada. Você mantém as capturas e os registros, mesmo ao encerrar sem completar.</p><p>Kits prontos: <b>${s.supplies.kit}</b> · peças: ${s.supplies.parts}</p><div class="grid">${expeditions
+    .map((spec) => {
+      const current = e?.id === spec.id,
+        value = current
+          ? spec.kind === "count"
+            ? e.caught
+            : spec.kind === "weight"
+              ? e.weight
+              : e.species.length
+          : 0;
+      return `<div class="card"><h3>${spec.name}</h3><p>${spec.description}</p><small>Nível ${spec.level} · ${spec.limit} tentativas · ${spec.reward} moedas +${spec.research} pesquisa +1 peça</small>${current ? `<p>${value.toFixed(spec.kind === "weight" ? 1 : 0)}/${spec.goal} · ${e.attempts} tentativas · ${e.status === "active" ? "em andamento" : e.status === "complete" ? "objetivo concluído" : "encerrada"}</p>` : ""}<br>${current && e.status === "complete" ? button(e.claimed ? "Recompensa recebida" : "Receber recompensa", "claim-expedition", e.claimed) : button("Iniciar expedição", "expedition:" + spec.id, s.auto || s.supplies.kit < (spec.kits || 1) || s.boat < (spec.boat || 1) || level(s) < spec.level || !s.unlocked.includes(spec.area) || e?.status === "active")}${current && e.status === "active" ? button("Encerrar expedição", "abandon-expedition") : ""}</div>`;
+    })
+    .join(
+      "",
+    )}</div>${button("Fabricar kit", "workshop")}</section><section class="panel"><h2>Marcos da jornada</h2><div class="grid">${milestones.map((m) => `<div class="card"><h3>${m.name}</h3><p>${Math.min(m.goal, milestoneValue(s, m.kind))}/${m.goal} · ${m.coins} moedas +${m.research} pesquisa</p>${button(s.milestoneClaims.includes(m.id) ? "Recebido" : "Receber marco", "milestone:" + m.id, s.milestoneClaims.includes(m.id) || milestoneValue(s, m.kind) < m.goal)}</div>`).join("")}</div></section>`;
+}
+export function workshopExtras(s) {
+  return `<section class="panel"><h2>Bancada de fabricação</h2><p class="muted">Componentes de captura ou pacotes do mercado garantem todas as receitas. Pesquisa: ${s.research.points} · peças: ${s.supplies.parts} · kits: ${s.supplies.kit}</p><div class="grid">${crafting
+    .map(
+      (r) =>
+        `<div class="card"><h3>${r.name}</h3><p>${r.description}</p><small>${r.cost} moedas · ${Object.entries(
+          r.materials,
+        )
+          .map(([k, n]) => n + " " + k)
+          .join(
+            " + ",
+          )}</small><br>${button("Fabricar", "recipe:" + r.id, s.coins < r.cost || Object.entries(r.materials).some(([k, n]) => s.materials[k] < n))}</div>`,
+    )
+    .join(
+      "",
+    )}</div></section><section class="panel"><h2>Oficina de longo prazo</h2><div class="grid">${improvements
+    .map((u) => {
+      const n = s.improvements[u.id];
+      return `<div class="card"><h3>${u.name} · ${n}/${u.max}</h3><p>${u.description}</p><small>${u.cost * (n + 1)} moedas · ${u.parts * (n + 1)} peças · ${u.research * (n + 1)} pesquisa</small><br>${button(n === u.max ? "Máximo" : "Construir melhoria", "facility:" + u.id, n >= u.max || s.coins < u.cost * (n + 1) || s.supplies.parts < u.parts * (n + 1) || s.research.points < u.research * (n + 1) || (u.id === "hull" && !s.boat))}</div>`;
+    })
+    .join("")}</div></section>`;
+}
+export function researchView(s) {
+  return `<section class="panel"><span class="tag">CASA DA CIÊNCIA</span><h2>Conhecimento que volta ao rio</h2><p class="muted">Estudar um espécime da mochila o devolve ao rio: +15XP e3 pontos de pesquisa. O plano em modo Pesquisa estuda cada soltura automática e concede1 ponto. Cada ambiente tem5 patamares:1,5,15,40 e100 estudos por espécie. Cada patamar concede +2%XP e+0,5 ponto de chance nessa área.</p><p class="metric">${s.research.points} <small>pontos de pesquisa</small></p>${button("Abrir espécimes da mochila", "bag")} ${button("Preparar plano de pesquisa", "preset:research", s.auto)} ${button("Catálogo completo", "catalog")}<div class="grid">${areas
+    .map((a, area) => {
+      const progress = researchProgress(s, area);
+      return `<div class="card"><h3>${a[0]} · patamar ${progress.rank}/5</h3><p>${progress.done}/${progress.total} espécies com ${progress.threshold} estudos</p><small>Benefício atual: +${progress.rank * 2}%XP e +${(progress.rank * 0.5).toFixed(1)} ponto de chance.</small><br>${button(progress.rank === 5 ? "Conhecimento profundo" : "Registrar patamar " + (progress.rank + 1), "project:" + area, !progress.canClaim)}</div>`;
+    })
+    .join("")}</div></section>`;
+}
+export function guidanceView(s) {
+  const steps = tutorialSteps(s),
+    next = steps.find((x) => !x[1]);
+  return `<section class="panel guidance"><div><span class="section-title">PRÓXIMO PASSO</span><h3>${next ? next[0] : "Sua jornada está aberta"}</h3><small>${steps.filter((x) => x[1]).length}/${steps.length} etapas de iniciação</small></div>${next ? button("Continuar", next[2]) : button("Ver atividades", "activities")}</section>`;
+}
+export function sessionSidebar(s) {
+  const r = s.run.report;
+  return `<section><div class="section-title">${s.auto ? "ROTINA ATIVA" : "ROTINA PAUSADA"}</div><h2>${s.plan.enabled ? modes.find(([id]) => id === s.plan.mode)?.[1] : "Pesca livre"}</h2><div class="stat"><small>Ciclo / ausência</small><b>${cycleSeconds(s)}s / ${offlineLimit(s)}h</b></div><div class="stat"><small>Mochila</small><b>${s.bag.length}/${capacity(s)}</b></div><div class="stat"><small>Sessão</small><b>${r.captures} capturas</b></div><div class="stat"><small>Saldo da sessão</small><b>${number(r.coinsIn - r.coinsOut)} ◉</b></div><div class="notice">${reasons[r.reason] || "Proteções e limites do plano são respeitados também durante a ausência."}</div><p>${button("Plano AFK", "afk")} ${button("Relatório", "report")}</p></section>`;
+}
+export function featureView(tab, s) {
+  if (tab === "afk") return afkView(s);
+  if (tab === "activities") return activitiesView(s);
+  if (tab === "report")
+    return (
+      reportView(s.run.report) +
+      (s.run.lastReport ? reportView(s.run.lastReport, "Sessão anterior") : "")
+    );
+  if (tab === "research") return researchView(s);
+  return null;
+}
+
+export function boatView(s, boats) {
+  const next = boats.find((b) => b.level === s.boat + 1);
+  return `<section class="panel"><h2>Frota e navegação</h2><p>Seu barco: <b>${boats.find((b) => b.level === s.boat)?.name || "Nenhum"}</b></p><p class="muted">Voadeira e lancha reduzem o ciclo em2,5% por evolução e ampliam a ausência até o limite de10h. A lancha libera a expedição das cabeceiras.</p>${next && s.boat ? `<h3>${next.name}</h3><p>Nível ${next.minLevel} · ${next.cost} moedas · ${next.parts} peças · ${next.wood} madeira · ${next.metal} metal · ${next.research} pesquisa</p>${button("Construir " + next.name, "boat-up", s.auto || level(s) < next.minLevel || s.coins < next.cost || s.supplies.parts < next.parts || s.materials.madeira < next.wood || s.materials.metal < next.metal || s.research.points < next.research)}` : s.boat === 3 ? "<span class=tag>Frota de pesquisa completa</span>" : "<p>Construa primeiro a canoa na bancada do estaleiro.</p>"}</section>`;
+}

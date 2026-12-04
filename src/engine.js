@@ -1,0 +1,705 @@
+import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
+import { eventAt } from "./events.js";
+import { gradeOf } from "./quality.js";
+import { scoreCup, claimCupTier } from "./cup.js";
+import { environmentAt } from "./environment.js";
+import {
+  claimMilestone,
+  deliverContract,
+  claimExpedition,
+  completeProject,
+} from "./journey.js";
+import { expeditions, milestones } from "./content.js";
+import {
+  freshJourney,
+  validateJourney,
+  profile,
+  poolWeights,
+  prepareBait,
+  guardAttempt,
+  routeCapture,
+  updateActivities,
+  offlineLimit,
+  stopRun,
+} from "./journey.js";
+import { fish, areas, recipes } from "./data.js";
+
+export const fresh = () => ({
+  version: 2,
+  ...freshJourney(),
+  name: "Explorador",
+  coins: 120,
+  xp: 0,
+  area: 0,
+  unlocked: [0],
+  gear: { rod: 1, reel: 1, line: 1, hook: 1, bait: 1 },
+  materials: { madeira: 6, metal: 6, fibra: 6 },
+  bag: [],
+  records: {},
+  caught: 0,
+  released: 0,
+  sold: 0,
+  home: 0,
+  dock: 0,
+  boat: 0,
+  claims: [],
+  baitStock: 0,
+  useBait: false,
+  specialization: "explorer",
+  tutorial: false,
+  auto: false,
+  last: Date.now(),
+  tournament: {
+    day: "",
+    score: 0,
+    count: 0,
+    species: [],
+    claims: [],
+    claimed: false,
+  },
+  log: [],
+});
+export const level = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
+export const power = (s) =>
+  recipes.reduce((sum, r) => sum + s.gear[r.id], 0) / 5;
+export const capacity = (s) =>
+  200 + s.dock * 50 + (s.improvements?.hold || 0) * 50;
+export const cycleSeconds = (s) =>
+  Math.max(6, Math.round((12 - s.dock) * profile(s).time));
+const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
+export function syncDaily(s, now = Date.now()) {
+  const day = dayOf(now);
+  // Rewinding the clock must never reopen a previously completed day.
+  if (!s.tournament.day || day > s.tournament.day) {
+    s.tournament = {
+      day,
+      score: 0,
+      count: 0,
+      species: [],
+      claims: [],
+      claimed: false,
+    };
+  }
+  return s.tournament;
+}
+export function dailyEvent(now = Date.now()) {
+  return Math.floor(now / 86400000) % 2
+    ? {
+        id: "research",
+        name: "Dia de pesquisa",
+        text: "+20% de XP por captura registrada.",
+      }
+    : {
+        id: "supplies",
+        name: "Mutirão do porto",
+        text: "Um componente adicional a cada 5 capturas.",
+      };
+}
+export const categories = [
+  {
+    id: "weight",
+    name: "Peso acumulado",
+    goal: 25,
+    reward: 150,
+    unit: "kg",
+    value: (s) => s.tournament.score,
+  },
+  {
+    id: "count",
+    name: "Constância",
+    goal: 20,
+    reward: 120,
+    unit: "capturas",
+    value: (s) => s.tournament.count,
+  },
+  {
+    id: "species",
+    name: "Diversidade",
+    goal: 5,
+    reward: 180,
+    unit: "espécies",
+    value: (s) => s.tournament.species.length,
+  },
+];
+export function catchFish(s, rng = Math.random, options = {}) {
+  const now = options.now ?? Date.now();
+  const sanctuary = s.supplies ? inSanctuary(s) : false;
+  const pool = sanctuary ? sanctuaryPool() : fish.filter((f) => f.area === s.area);
+  const bait = prepareBait(s),
+    baited = bait.used;
+  const weights = sanctuary
+    ? pool.map(sanctuaryWeight)
+    : poolWeights(s, pool, bait);
+  let choice = rng() * weights.reduce((n, w) => n + w, 0),
+    f = pool.at(-1);
+  for (let i = 0; i < pool.length; i++) {
+    choice -= weights[i];
+    if (choice < 0) {
+      f = pool[i];
+      break;
+    }
+  }
+  const setup = profile(s),
+    world = eventAt(now);
+  const chance = Math.min(
+    0.97,
+    0.64 +
+      power(s) * 0.055 -
+      f.rarity * 0.035 +
+      bait.bonus +
+      rodChance(s) +
+      world.chance +
+      setup.chance +
+      environmentAt(now, s.area).chance +
+      (s.research.ranks?.[s.area] || 0) * 0.005,
+  );
+  if (rng() > chance)
+    return {
+      escaped: true,
+      name: f.name,
+      baited,
+      baitType: bait.id,
+      spent: bait.spent,
+      fallback: bait.fallback || false,
+    };
+  const weight = +(
+    f.max *
+    Math.min(
+      0.98,
+      (0.12 + rng() * 0.7) *
+        setup.size *
+        rodSize(s) *
+        (bait.used && bait.size ? bait.size : 1) *
+        (sanctuary ? 1.25 : 1) *
+        world.size,
+    )
+  ).toFixed(2);
+  const length = +(Math.cbrt(weight) * 26).toFixed(1);
+  const c = {
+    id: f.id,
+    weight,
+    length,
+    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult),
+    grade: gradeOf(f.id, weight).id,
+    uid: now + "-" + rng(),
+    area: s.area,
+    protected: false,
+    tag: "",
+  };
+  if (s.supplies && rng() < FRAGMENT_CHANCE * world.fragments) {
+    s.supplies.fragments = (s.supplies.fragments || 0) + 1;
+    c.fragment = true;
+  }
+  const event = dailyEvent(now);
+  s.caught++;
+  s.xp += Math.round(
+    (12 + f.rarity * 5) *
+      (s.specialization === "explorer" ? 1.15 : 1) *
+      (event.id === "research" ? 1.2 : 1) *
+      world.xp *
+      (1 +
+        (s.improvements?.lab || 0) * 0.08 +
+        (s.research.ranks?.[s.area] || 0) * 0.02),
+  );
+  // Offline catches are sold directly, so an existing full bag is never shifted/popped.
+  if (options.directSell) {
+    s.coins += c.value;
+    s.sold++;
+  } else if (options.store !== false) {
+    const { grade: _grade, fragment: _fragment, ...stored } = c;
+    s.bag.push(stored);
+    if (s.bag.length > capacity(s)) {
+      s.bag.shift();
+      s.coins += 5;
+    }
+  }
+  const newSpecies = !s.records[f.id],
+    record =
+      newSpecies ||
+      weight > s.records[f.id].weight ||
+      length > s.records[f.id].length;
+  const rec = s.records[f.id] || { count: 0, weight: 0, length: 0 };
+  rec.count++;
+  rec.weight = Math.max(weight, rec.weight);
+  rec.length = Math.max(length, rec.length);
+  s.records[f.id] = rec;
+  const material = ["madeira", "metal", "fibra"][Math.floor(rng() * 3)];
+  const amount =
+    1 +
+    (s.caught % 5 === 0
+      ? (event.id === "supplies" ? 1 : 0) +
+        (s.specialization === "artisan" ? 1 : 0)
+      : 0);
+  s.materials[material] += amount;
+  const daily = syncDaily(s, now);
+  // Older offline intervals never backfill the current day's competition.
+  if (daily.day === dayOf(now)) {
+    daily.score += weight;
+    daily.count++;
+    if (!daily.species.includes(f.id)) daily.species.push(f.id);
+  }
+  return {
+    ...c,
+    name: f.name,
+    material,
+    amount,
+    baited,
+    baitType: bait.id,
+    spent: bait.spent,
+    fallback: bait.fallback || false,
+    newSpecies,
+    record,
+  };
+}
+export function upgrade(s, id) {
+  const r = recipes.find((r) => r.id === id);
+  if (!r) return false;
+  const n = s.gear[id],
+    cost = r.base * n,
+    mat = n * 2;
+  if (n >= 10 || s.coins < cost || s.materials[r.mat] < mat) return false;
+  s.coins -= cost;
+  s.materials[r.mat] -= mat;
+  s.gear[id]++;
+  return true;
+}
+export function buy(s, id) {
+  if (id === "bait") {
+    if (s.coins < 20) return false;
+    s.coins -= 20;
+    s.baitStock += 10;
+    return true;
+  }
+  if (!["madeira", "metal", "fibra"].includes(id) || s.coins < 30) return false;
+  s.coins -= 30;
+  s.materials[id] += 5;
+  return true;
+}
+export function improveHome(s) {
+  const cost = 250 * (s.home + 1);
+  if (s.home >= 5 || s.coins < cost) return false;
+  s.coins -= cost;
+  s.home++;
+  return true;
+}
+export function improveDock(s) {
+  const cost = 180 * (s.dock + 1),
+    wood = 4 * (s.dock + 1);
+  if (s.dock >= 3 || s.coins < cost || s.materials.madeira < wood) return false;
+  s.coins -= cost;
+  s.materials.madeira -= wood;
+  s.dock++;
+  return true;
+}
+export function buildBoat(s) {
+  if (
+    s.boat ||
+    s.coins < 400 ||
+    s.materials.madeira < 12 ||
+    s.materials.fibra < 6
+  )
+    return false;
+  s.coins -= 400;
+  s.materials.madeira -= 12;
+  s.materials.fibra -= 6;
+  s.boat = 1;
+  return true;
+}
+export function unlock(s, id) {
+  const a = areas[id];
+  if (
+    !Number.isInteger(id) ||
+    !a ||
+    s.unlocked.includes(id) ||
+    level(s) < a[1] ||
+    s.coins < a[2] ||
+    (id >= 3 && !s.boat)
+  )
+    return false;
+  s.coins -= a[2];
+  s.unlocked.push(id);
+  return true;
+}
+export function travel(s, id) {
+  if (!Number.isInteger(id) || !s.unlocked.includes(id)) return false;
+  if (
+    s.activities.expedition?.status === "active" &&
+    id !== expeditions.find((e) => e.id === s.activities.expedition.id).area
+  )
+    return false;
+  s.area = id;
+  s.plan.area = id;
+  if (s.plan.target !== -1 && fish[s.plan.target]?.area !== id)
+    s.plan.target = -1;
+  return true;
+}
+export function sell(s, includeProtected = false) {
+  const items = s.bag.filter((c) => includeProtected || !c.protected),
+    total = items.reduce((n, c) => n + c.value, 0);
+  s.sold += items.length;
+  s.coins += total;
+  s.bag = s.bag.filter((c) => !includeProtected && c.protected);
+  return total;
+}
+export function release(s, includeProtected = false) {
+  const n = s.bag.filter((c) => includeProtected || !c.protected).length;
+  s.released += n;
+  s.xp += n * (s.specialization === "guardian" ? 15 : 10);
+  s.coins += n * (s.specialization === "guardian" ? 10 : 8);
+  s.bag = s.bag.filter((c) => !includeProtected && c.protected);
+  return n;
+}
+export function performAttempt(
+  s,
+  rng = Math.random,
+  now = Date.now(),
+  away = false,
+) {
+  if (!s.auto)
+    return { stopped: true, reason: s.run.report.reason || "manual" };
+  if (!guardAttempt(s, capacity(s)))
+    return { stopped: true, reason: s.run.report.reason };
+  const beforeXP = s.xp,
+    beforeResearch = s.research.points,
+    beforeCoins = s.coins,
+    c = catchFish(s, rng, { now, store: false });
+  const report = s.run.report;
+  if (!report.startedAt) report.startedAt = now;
+  report.attempts++;
+  report.lastAt = now;
+  s.run.status = "running";
+  let route = null;
+  if (c.escaped) report.escaped++;
+  else {
+    route = routeCapture(s, c, { capacity: capacity(s), offline: away });
+    report.captures++;
+    report.weight += c.weight;
+    report[
+      route.action === "keep"
+        ? "kept"
+        : route.action === "sell"
+          ? "sold"
+          : "released"
+    ]++;
+    if (route.protected) report.protected++;
+    report.species[c.id] = (report.species[c.id] || 0) + 1;
+    if (c.newSpecies) report.newSpecies++;
+    if (c.record) report.records++;
+    report.materials[c.material] += c.amount;
+    if (
+      s.plan.enabled &&
+      s.plan.mode === "research" &&
+      route.action === "release"
+    ) {
+      s.research.points++;
+      s.research.studies[c.id] = (s.research.studies[c.id] || 0) + 1;
+    }
+  }
+  if (c.baited) report.baitUsed[c.baitType]++;
+  report.coinsOut += c.spent;
+  updateActivities(s, c, now);
+  if (s.plan.enabled && s.plan.mode === "sanctuary" && s.sanctuary.left > 0) {
+    s.sanctuary.left--;
+    if (!s.sanctuary.left && s.auto) stopRun(s, "sanctuary-end", true);
+  }
+  if (scoreCup(s, c, route?.action, now) && s.auto)
+    stopRun(s, "cup-limit", true);
+  if (s.plan.enabled && s.plan.autoObjectives) {
+    if (s.plan.mode === "cup")
+      for (let i = 0; i < 3; i++) claimCupTier(s, i, now);
+    if (s.run.report.reason === "contract") deliverContract(s, now);
+    if (s.activities.expedition?.status === "complete") claimExpedition(s);
+    if (s.plan.mode === "tournament")
+      for (const item of categories) claimTournament(s, item.id, now);
+    for (let area = 0; area < 6; area++) completeProject(s, area);
+    for (const item of milestones) claimMilestone(s, item.id);
+  }
+  report.coinsIn += Math.max(0, s.coins - beforeCoins + c.spent);
+  report.xp += s.xp - beforeXP;
+  report.research += s.research.points - beforeResearch;
+  if (
+    s.auto &&
+    s.plan.enabled &&
+    s.bag.length >= capacity(s) &&
+    (s.plan.stopOnFull ||
+      s.plan.protectNew ||
+      s.plan.protectRecords ||
+      s.plan.protectRare)
+  )
+    stopRun(s, "full", true);
+  return { ...c, route: route?.action, protected: route?.protected || false };
+}
+export function advanceSimulation(
+  s,
+  now = Date.now(),
+  rng = Math.random,
+  { away = false } = {},
+) {
+  if (!Number.isFinite(now) || now < 0) now = s.last;
+  const end = Math.max(s.last, now),
+    raw = Math.max(0, end - s.last),
+    elapsed = Math.min(raw, offlineLimit(s) * 3600000);
+  s.last = end;
+  const before = { coins: s.coins, xp: s.xp, caught: s.caught },
+    results = [];
+  let attempts = 0,
+    credited = 0;
+  if (s.auto) {
+    const startingCarry = s.run.carryMs;
+    let remaining = startingCarry + elapsed,
+      cursor = end - remaining;
+    while (s.auto && remaining >= cycleSeconds(s) * 1000) {
+      const step = cycleSeconds(s) * 1000;
+      remaining -= step;
+      cursor += step;
+      const c = performAttempt(s, rng, cursor, away);
+      if (c.stopped) {
+        remaining = 0;
+        break;
+      }
+      attempts++;
+      credited += step;
+      results.push(c);
+      if (results.length > 8) results.shift();
+    }
+    if (s.auto) {
+      s.run.carryMs = remaining;
+      s.run.report.elapsed += elapsed / 1000;
+    } else {
+      s.run.carryMs = 0;
+      s.run.report.elapsed +=
+        Math.max(0, Math.min(elapsed, credited - startingCarry)) / 1000;
+    }
+  }
+  syncDaily(s, end);
+  return {
+    attempts,
+    coins: s.coins - before.coins,
+    xp: s.xp - before.xp,
+    captures: s.caught - before.caught,
+    seconds: elapsed / 1000,
+    ignoredSeconds: (raw - elapsed) / 1000,
+    results,
+    reason: s.run.report.reason,
+  };
+}
+export function offline(s, now = Date.now(), rng = Math.random) {
+  return advanceSimulation(s, now, rng, { away: true });
+}
+export const missions = [
+  {
+    id: "first",
+    name: "Primeiros passos",
+    text: "Registre 3 capturas",
+    goal: 3,
+    value: (s) => s.caught,
+    reward: 90,
+  },
+  {
+    id: "release",
+    name: "De volta ao rio",
+    text: "Solte 5 peixes",
+    goal: 5,
+    value: (s) => s.released,
+    reward: 120,
+  },
+  {
+    id: "catalog",
+    name: "Olhar de pesquisador",
+    text: "Conheça 5 espécies",
+    goal: 5,
+    value: (s) => Object.keys(s.records).length,
+    reward: 200,
+  },
+  {
+    id: "craft",
+    name: "Feito à mão",
+    text: "Eleve qualquer equipamento a nível 3",
+    goal: 3,
+    value: (s) => Math.max(...Object.values(s.gear)),
+    reward: 180,
+  },
+  {
+    id: "journey",
+    name: "Novos caminhos",
+    text: "Desbloqueie 3 ambientes",
+    goal: 3,
+    value: (s) => s.unlocked.length,
+    reward: 400,
+  },
+  {
+    id: "master",
+    name: "Guardião das águas",
+    text: "Solte 50 peixes",
+    goal: 50,
+    value: (s) => s.released,
+    reward: 1000,
+  },
+];
+export function claimMission(s, id) {
+  const m = missions.find((m) => m.id === id);
+  if (!m || m.value(s) < m.goal || s.claims.includes(id)) return false;
+  s.claims.push(id);
+  s.coins += m.reward;
+  return true;
+}
+export function claimTournament(s, id, now = Date.now()) {
+  syncDaily(s, now);
+  const c = categories.find((c) => c.id === id);
+  if (!c || c.value(s) < c.goal || s.tournament.claims.includes(id))
+    return false;
+  s.tournament.claims.push(id);
+  s.coins += c.reward;
+  s.tournament.claimed = s.tournament.claims.includes("weight");
+  return true;
+}
+export function specialize(s, id) {
+  if (!["explorer", "guardian", "artisan"].includes(id)) return false;
+  s.specialization = id;
+  return true;
+}
+
+// Whitelist and rebuild every nested object; never spread untrusted save fields.
+export function validate(o) {
+  if (
+    !o ||
+    typeof o !== "object" ||
+    Array.isArray(o) ||
+    ![1, 2].includes(o.version)
+  )
+    throw Error("Versão de save incompatível");
+  const fail = (field) => {
+    throw Error("Save inválido: " + field);
+  };
+  const integer = (v, max = 1e12) =>
+    Number.isSafeInteger(v) && v >= 0 && v <= max;
+  const number = (v, max = 1e12) => Number.isFinite(v) && v >= 0 && v <= max;
+  const object = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const s = fresh();
+  for (const k of ["coins", "xp", "caught", "released", "sold", "last"]) {
+    if (!integer(o[k], k === "last" ? 4102444800000 : 1e12)) fail(k);
+    s[k] = o[k];
+  }
+  for (const [k, max] of [
+    ["area", 5],
+    ["home", 5],
+    ["boat", 3],
+    ["dock", 3],
+    ["baitStock", 1e9],
+  ]) {
+    const value =
+      ["dock", "baitStock"].includes(k) && o[k] === undefined ? s[k] : o[k];
+    if (!integer(value, max)) fail(k);
+    s[k] = value;
+  }
+  if (typeof o.name !== "string" || o.name.length > 30) fail("nome");
+  s.name = o.name;
+  for (const k of ["auto", "useBait", "tutorial"]) {
+    if (o[k] !== undefined && typeof o[k] !== "boolean") fail(k);
+    s[k] = o[k] ?? s[k];
+  }
+  s.specialization = o.specialization ?? s.specialization;
+  if (!["explorer", "guardian", "artisan"].includes(s.specialization))
+    fail("especialização");
+  if (!object(o.gear) || !object(o.materials)) fail("equipamento/material");
+  for (const r of recipes) {
+    if (!integer(o.gear[r.id], 10) || o.gear[r.id] < 1) fail("equipamento");
+    s.gear[r.id] = o.gear[r.id];
+  }
+  for (const k of ["madeira", "metal", "fibra"]) {
+    if (!integer(o.materials[k], 1e9)) fail("material");
+    s.materials[k] = o.materials[k];
+  }
+  if (!Array.isArray(o.bag) || o.bag.length > 500) fail("inventário");
+  s.bag = o.bag.map((c) => {
+    if (
+      !object(c) ||
+      !integer(c.id, 29) ||
+      !integer(c.value, 1e6) ||
+      !number(c.weight, 1000) ||
+      !number(c.length, 2000) ||
+      typeof c.uid !== "string" ||
+      c.uid.length > 100 ||
+      (c.protected !== undefined && typeof c.protected !== "boolean") ||
+      (c.area !== undefined &&
+        (!Number.isInteger(c.area) || c.area < 0 || c.area > 5)) ||
+      (c.tag !== undefined && (typeof c.tag !== "string" || c.tag.length > 30))
+    )
+      fail("captura");
+    return {
+      id: c.id,
+      value: c.value,
+      weight: c.weight,
+      length: c.length,
+      uid: c.uid,
+      area: c.area ?? fish[c.id].area,
+      protected: c.protected ?? false,
+      tag: c.tag ?? "",
+    };
+  });
+  if (
+    !Array.isArray(o.unlocked) ||
+    !o.unlocked.includes(0) ||
+    !o.unlocked.includes(s.area) ||
+    o.unlocked.some((id) => !integer(id, 5)) ||
+    new Set(o.unlocked).size !== o.unlocked.length
+  )
+    fail("mapa");
+  s.unlocked = [...o.unlocked];
+  if (s.unlocked.some((id) => id >= 3) && !s.boat) fail("barco necessário");
+  if (
+    !Array.isArray(o.claims) ||
+    o.claims.some((id) => !missions.some((m) => m.id === id)) ||
+    new Set(o.claims).size !== o.claims.length
+  )
+    fail("missões");
+  s.claims = [...o.claims];
+  if (!object(o.records)) fail("registros");
+  for (const [id, r] of Object.entries(o.records)) {
+    if (
+      !/^(0|[1-9]\d*)$/.test(id) ||
+      !fish[id] ||
+      !object(r) ||
+      !integer(r.count) ||
+      !number(r.weight, 1000) ||
+      !number(r.length, 2000)
+    )
+      fail("recorde");
+    s.records[id] = { count: r.count, weight: r.weight, length: r.length };
+  }
+  const t = o.tournament;
+  if (
+    !object(t) ||
+    typeof t.day !== "string" ||
+    (t.day !== "" &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(t.day) ||
+        !Number.isFinite(Date.parse(t.day)) ||
+        new Date(t.day).toISOString().slice(0, 10) !== t.day)) ||
+    !number(t.score) ||
+    typeof t.claimed !== "boolean"
+  )
+    fail("torneio");
+  s.tournament = {
+    day: t.day,
+    score: t.score,
+    claimed: t.claimed,
+    count: t.count ?? 0,
+    species: t.species ?? [],
+    claims: t.claims ?? (t.claimed ? ["weight"] : []),
+  };
+  if (
+    !integer(s.tournament.count) ||
+    !Array.isArray(s.tournament.species) ||
+    s.tournament.species.some((id) => !integer(id, 29)) ||
+    new Set(s.tournament.species).size !== s.tournament.species.length ||
+    !Array.isArray(s.tournament.claims) ||
+    s.tournament.claims.some((id) => !categories.some((c) => c.id === id)) ||
+    new Set(s.tournament.claims).size !== s.tournament.claims.length
+  )
+    fail("categoria do torneio");
+  s.tournament.species = [...s.tournament.species];
+  s.tournament.claims = [...s.tournament.claims];
+  validateJourney(o, s);
+  if (s.bag.length > capacity(s)) fail("capacidade");
+  return s;
+}
