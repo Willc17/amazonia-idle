@@ -37,6 +37,7 @@ import {
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
+import { interiorScene } from "./interiors.js";
 import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
@@ -333,7 +334,7 @@ function render() {
   $("content").innerHTML =
     (win
       ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
-      : "") + content();
+      : "") + interiorScene(tab, pix) + content();
   placeWindow(win);
   updateEvent();
   updateWorldLog();
@@ -432,7 +433,7 @@ function content() {
     }
     case "workshop":
       return (
-        `<section class="panel"><h2>${icon("rod")} Equipamento</h2><p class="muted">Cada nível melhora a força do conjunto: mais capturas e peixes maiores.</p><div class="tile-grid">${recipes
+        `<section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><p class="muted">Cada nível melhora a força do conjunto: mais capturas e peixes maiores.</p><div class="tile-grid">${recipes
           .map((r) => {
             const n = state.gear[r.id],
               cost = { coins: r.base * n, [r.mat]: n * 2 },
@@ -445,10 +446,10 @@ function content() {
       return (
         sellCounter(state) +
         `<section class="panel gem-shop"><h2>${pix("fragment", "pearl big")} Loja de pérolas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Pérolas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "pearl")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section><section class="panel premium-shop"><h2>${pix("fragment", "blue big")} Gema azul <span class="tag">EM BREVE · PIX</span></h2><p class="muted">Bônus de XP e atalhos. Chega com a versão online (contas e pagamento seguro). Nada é cobrado nesta versão.</p><div class="chips">${blueUses.map((u) => `<span class="chip">${pix("energy")}${u}</span>`).join("")}</div><div class="tile-grid">${bluePacks.map((p) => `<div class="tile soon">${pix("fragment", "blue huge")}<h4>${p.gems} gemas azuis</h4><span class="lv">${p.price}</span><button disabled>Em breve</button></div>`).join("")}</div></section><section class="panel pink-shop"><h2>${pix("fragment", "pink big")} Gema rosa <span class="tag">EM ESTUDO</span></h2><p class="muted">Mercado de troca de peixes e itens entre jogadores. Depende de servidor, contas e análise jurídica antes de existir.</p></section>` +
-        `<section class="panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
+        `<section class="panel shop-panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
       );
     case "guild":
-      return `<div class="panel"><h2>Encontro das Águas · desafios do dia</h2><p>${button("Encomendas e expedições", "activities")}</p><span class="tag">INDIVIDUAL LOCAL · SEM ADVERSÁRIOS SIMULADOS</span><p class="muted">Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.</p><div class="grid">${categories.map((c) => `<div class="card"><h3>${c.name}</h3><p>${c.value(state).toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} ${c.unit}</p>${button(state.tournament.claims.includes(c.id) ? "Prêmio recebido" : "Receber " + c.reward + " ouro", "tournament:" + c.id, c.value(state) < c.goal || state.tournament.claims.includes(c.id))}</div>`).join("")}</div></div><div class="panel"><h2>Seu caminho</h2><p class="muted">Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.</p>${[
+      return `<div class="panel guild-panel"><h2>Encontro das Águas · desafios do dia</h2><p>${button("Encomendas e expedições", "activities")}</p><span class="tag">INDIVIDUAL LOCAL · SEM ADVERSÁRIOS SIMULADOS</span><p class="muted">Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.</p><div class="grid">${categories.map((c) => `<div class="card"><h3>${c.name}</h3><p>${c.value(state).toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} ${c.unit}</p>${button(state.tournament.claims.includes(c.id) ? "Prêmio recebido" : "Receber " + c.reward + " ouro", "tournament:" + c.id, c.value(state) < c.goal || state.tournament.claims.includes(c.id))}</div>`).join("")}</div></div><div class="panel"><h2>Seu caminho</h2><p class="muted">Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.</p>${[
         ["explorer", "Explorador · +15% XP de captura"],
         ["guardian", "Guardião · soltura: 15 XP e 10 ouro"],
         ["artisan", "Artesão · +1 componente a cada 5 capturas"],
@@ -491,7 +492,7 @@ function content() {
       return (
         (state.boat
           ? ""
-          : `<section class="panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
+          : `<section class="panel boat-panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
         boatView(state, boats)
       );
     default:
@@ -511,6 +512,13 @@ document.addEventListener("click", (e) => {
   sound.unlock();
   if (el.dataset.tab) return navigate(el.dataset.tab);
   let [a, id] = el.dataset.action.split(":");
+  if (a === "jump") {
+    const t = document.querySelector?.(id);
+    t?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    t?.classList?.add("flash-target");
+    setTimeout(() => t?.classList?.remove("flash-target"), 1200);
+    return;
+  }
   act(() => {
     switch (a) {
       case "toggle":

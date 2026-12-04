@@ -177,12 +177,12 @@ export function resourceBar(s) {
   return `<div class="res-bar">${costChips({ coins: s.coins, madeira: s.materials.madeira, metal: s.materials.metal, fibra: s.materials.fibra, parts: s.supplies.parts, kit: s.supplies.kit, research: s.research.points, fragments: s.supplies.fragments || 0 })}</div>`;
 }
 export function workshopExtras(s) {
-  return `<section class="panel"><h2>${icon("workshop")} Bancada</h2>${resourceBar(s)}<div class="tile-grid">${crafting
+  return `<section class="panel craft-panel"><h2>${icon("workshop")} Bancada</h2>${resourceBar(s)}<div class="tile-grid">${crafting
     .map((r) => {
       const ok = s.coins >= r.cost && Object.entries(r.materials).every(([k, n]) => s.materials[k] >= n);
       return `<div class="tile">${pix(CRAFT_ICON[r.id] || "parts", "big")}<h4>${r.name}</h4><p>${r.description}</p>${costChips({ coins: r.cost, ...r.materials }, s)}${button("Fabricar", "recipe:" + r.id, !ok)}</div>`;
     })
-    .join("")}</div></section><section class="panel"><h2>${icon("star")} Melhorias permanentes</h2><div class="tile-grid">${improvements
+    .join("")}</div></section><section class="panel improve-panel"><h2>${icon("star")} Melhorias permanentes</h2><div class="tile-grid">${improvements
     .map((u) => {
       const n = s.improvements[u.id],
         max = n === u.max,
@@ -193,7 +193,7 @@ export function workshopExtras(s) {
     .join("")}</div></section>`;
 }
 export function researchView(s) {
-  return `<section class="panel"><span class="tag">CASA DA CIÊNCIA</span><h2>Conhecimento que volta ao rio</h2><p class="muted">Estudar um espécime da mochila o devolve ao rio: +15XP e3 pontos de pesquisa. O plano em modo Pesquisa estuda cada soltura automática e concede1 ponto. Cada ambiente tem5 patamares:1,5,15,40 e100 estudos por espécie. Cada patamar concede +2%XP e+0,5 ponto de chance nessa área.</p><p class="metric">${s.research.points} <small>pontos de pesquisa</small></p>${button("Abrir espécimes da mochila", "bag")} ${button("Preparar plano de pesquisa", "preset:research", s.auto)} ${button("Catálogo completo", "catalog")}<div class="grid">${areas
+  return `<section class="panel research-panel"><span class="tag">CASA DA CIÊNCIA</span><h2>Conhecimento que volta ao rio</h2><p class="muted">Estudar um espécime da mochila o devolve ao rio: +15XP e3 pontos de pesquisa. O plano em modo Pesquisa estuda cada soltura automática e concede1 ponto. Cada ambiente tem5 patamares:1,5,15,40 e100 estudos por espécie. Cada patamar concede +2%XP e+0,5 ponto de chance nessa área.</p><p class="metric">${s.research.points} <small>pontos de pesquisa</small></p>${button("Abrir espécimes da mochila", "bag")} ${button("Preparar plano de pesquisa", "preset:research", s.auto)} ${button("Catálogo completo", "catalog")}<div class="grid">${areas
     .map((a, area) => {
       const progress = researchProgress(s, area);
       return `<div class="card"><h3>${a[0]} · patamar ${progress.rank}/5</h3><p>${progress.done}/${progress.total} espécies com ${progress.threshold} estudos</p><small>Benefício atual: +${progress.rank * 2}%XP e +${(progress.rank * 0.5).toFixed(1)} ponto de chance.</small><br>${button(progress.rank === 5 ? "Conhecimento profundo" : "Registrar patamar " + (progress.rank + 1), "project:" + area, !progress.canClaim)}</div>`;
@@ -223,5 +223,5 @@ export function featureView(tab, s) {
 
 export function boatView(s, boats) {
   const next = boats.find((b) => b.level === s.boat + 1);
-  return `<section class="panel"><h2>Frota e navegação</h2><p>Seu barco: <b>${boats.find((b) => b.level === s.boat)?.name || "Nenhum"}</b></p><p class="muted">Voadeira e lancha reduzem o ciclo em2,5% por evolução e ampliam a ausência até o limite de10h. A lancha libera a expedição das cabeceiras.</p>${next && s.boat ? `<h3>${next.name}</h3><p>Nível ${next.minLevel} · ${next.cost} ouro · ${next.parts} peças · ${next.wood} madeira · ${next.metal} metal · ${next.research} pesquisa</p>${button("Construir " + next.name, "boat-up", s.auto || level(s) < next.minLevel || s.coins < next.cost || s.supplies.parts < next.parts || s.materials.madeira < next.wood || s.materials.metal < next.metal || s.research.points < next.research)}` : s.boat === 3 ? "<span class=tag>Frota de pesquisa completa</span>" : "<p>Construa primeiro a canoa na bancada do estaleiro.</p>"}</section>`;
+  return `<section class="panel boat-panel"><h2>Frota e navegação</h2><p>Seu barco: <b>${boats.find((b) => b.level === s.boat)?.name || "Nenhum"}</b></p><p class="muted">Voadeira e lancha reduzem o ciclo em2,5% por evolução e ampliam a ausência até o limite de10h. A lancha libera a expedição das cabeceiras.</p>${next && s.boat ? `<h3>${next.name}</h3><p>Nível ${next.minLevel} · ${next.cost} ouro · ${next.parts} peças · ${next.wood} madeira · ${next.metal} metal · ${next.research} pesquisa</p>${button("Construir " + next.name, "boat-up", s.auto || level(s) < next.minLevel || s.coins < next.cost || s.supplies.parts < next.parts || s.materials.madeira < next.wood || s.materials.metal < next.metal || s.research.points < next.research)}` : s.boat === 3 ? "<span class=tag>Frota de pesquisa completa</span>" : "<p>Construa primeiro a canoa na bancada do estaleiro.</p>"}</section>`;
 }
