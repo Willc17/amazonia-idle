@@ -35,16 +35,20 @@ import {
   boatView,
 } from "./views.js";
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
-import { icon } from "./icons.js";
+import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge, gradeOf } from "./quality.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
-import { automationPanel, capturesPanel, fieldPanel, worldMapView } from "./panels.js";
+import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
+import { fishEn } from "./fish-en.js";
+import { feedbackForm, sendFeedback } from "./feedback.js";
+import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter } from "./panels.js";
+import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, premiumPacks } from "./market.js";
 import { analyzeArea } from "./analyser.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
 import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
 import { preloadArt, fishThumb } from "./art.js";
-import { areas, fish, recipes, buildings } from "./data.js";
+import { areas, fish, recipes, buildings, regions, regionOf } from "./data.js";
 import {
   level,
   power,
@@ -131,7 +135,7 @@ const escape = (s) =>
       ],
   );
 function toast(s) {
-  $("toast").textContent = s;
+  $("toast").textContent = t(s);
   $("toast").style.display = "block";
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => ($("toast").style.display = "none"), 3500);
@@ -157,6 +161,11 @@ function settle(now = Date.now()) {
   for (const c of delta.results) {
     if (delta.attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
     lastResult = { ...c, seq: ++resultSeq };
+    const lvNow = level(state);
+    if (lvNow > shownLevel) {
+      shownLevel = lvNow;
+      levelUp(lvNow);
+    }
     recent.unshift(c);
     recent.length = Math.min(recent.length, 8);
     log(
@@ -178,7 +187,7 @@ function settle(now = Date.now()) {
         delta.attempts +
         " tentativas · " +
         delta.coins +
-        " moedas",
+        " ouro",
     );
   runtimeLast = Math.max(runtimeLast, now);
   if (active && !state.auto) {
@@ -197,6 +206,7 @@ function save() {
 }
 function modal(html) {
   $("modal-content").innerHTML = html;
+  translateTree($("modal-content"));
   $("modal").showModal();
 }
 function log(s) {
@@ -217,6 +227,37 @@ function button(text, action, disabled = false) {
   return `<button data-action="${action}" ${disabled ? "disabled" : ""}>${text}</button>`;
 }
 let analysisArea = null;
+let catalogRegion = null;
+let shownLevel = 0;
+function levelUp(lv) {
+  const el = $("levelup");
+  if (!el || !el.classList) return;
+  el.innerHTML = `<small>SUBIU DE NÍVEL</small><b>${lv}</b><span>Novos locais e técnicas podem ter sido liberados</span>`;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  sound.play?.("capture");
+}
+const windowTitles = {
+  map: "MAPA DA BACIA", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
+  afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
+  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO",
+};
+// Janelas de menu flutuam sobre o mundo (como na referência); vila e pesca ficam abaixo dele.
+function placeWindow(win) {
+  const el = $("content"),
+    center = el?.closest?.(".center"),
+    world = document.querySelector?.(".world");
+  if (!el || !center) return;
+  center.classList.toggle("window-open", win);
+  if (win && world && innerWidth > 760) {
+    el.style.top = world.offsetTop + "px";
+    el.style.height = world.offsetHeight + "px";
+  } else {
+    el.style.top = "";
+    el.style.height = "";
+  }
+}
 const recent = [];
 let fieldCache = { key: "", value: null };
 function fieldAnalysis() {
@@ -245,7 +286,7 @@ function revealContent() {
   if (!el || tab === "town" || tab === "fish" || typeof el.scrollIntoView !== "function") return;
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   el.setAttribute("tabindex", "-1");
-  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  (document.querySelector?.(".world") || el).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
   el.focus?.({ preventScroll: true });
   el.classList.remove("flash");
   void el.offsetWidth;
@@ -274,7 +315,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="stat"><span>${icon("coin")} Moedas</span><b class="coin">${fmt(state.coins)}</b></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["activities", "Missões", "guild"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Gemas (ganhas jogando)">${pix("fragment", "gem")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gemas premium (loja em breve)">${pix("star", "premium")}<b>${fmt(state.wallet?.premium || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : "BACIA AMAZÔNICA";
   $("location").textContent =
@@ -287,22 +328,32 @@ function render() {
         : "O rio espera por você.";
   $("controls").innerHTML =
     `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
-  $("content").innerHTML = content();
+  const win = !["town", "fish"].includes(tab);
+  $("content").innerHTML =
+    (win
+      ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
+      : "") + content();
+  placeWindow(win);
   updateEvent();
   updateWorldLog();
   $("right").innerHTML = automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
+  for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather"]) translateTree($(id));
+  translateTree(document.querySelector?.("header"));
+  translateTree(document.querySelector?.("footer"));
+  document.querySelectorAll?.("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
 }
 // Registro curto sobre o mundo (como o log de combate da referência): últimas 4 tentativas.
 function updateWorldLog() {
   const el = $("world-log");
   if (!el) return;
+  queueMicrotask?.(() => translateTree(el));
   el.innerHTML = recent
     .slice(0, 4)
     .reverse()
     .map((c) =>
       c.escaped
         ? `<div class="miss">${escape(c.name)} escapou e sumiu na água</div>`
-        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"}${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}</div>`,
+        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"} · +${c.xpGain || 0} XP${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}${c.gems ? " · +" + c.gems + " gema" + (c.gems > 1 ? "s" : "") : ""}</div>`,
     )
     .join("");
 }
@@ -312,13 +363,13 @@ function updateEvent() {
   const now = Math.max(Date.now(), state.last),
     ev = eventAt(now);
   el.className = ev.active ? "active" : "";
-  el.textContent = ev.active
+  el.textContent = t(ev.active
     ? "EVENTO · " + ev.name + " · " + ev.text + " · " + clock(ev.endsAt - now)
-    : "Próximo evento: " + ev.next.name + " em " + clock(ev.startsAt - now);
+    : "Próximo evento: " + ev.next.name + " em " + clock(ev.startsAt - now)).replace(" em ", lang === "en" ? " in " : " em ");
 }
 function updateProgress() {
   updateEvent();
-  $("cycle-status").textContent = phases[phase];
+  $("cycle-status").textContent = t(phases[phase]);
   $("cycle-bar").style.width = (tick / cycleSeconds(state)) * 100 + "%";
   if (worldMode !== "town") $("scene-label").textContent = phases[phase];
 }
@@ -349,36 +400,56 @@ function content() {
           bagFilter === "all" ||
           (bagFilter === "protected" ? c.protected : !c.protected),
       );
-      return `<section class="panel"><div class="view-heading"><h2>Mochila · ${state.bag.length}/${capacity(state)}</h2>${button("Plano AFK", "afk")}</div><p class="muted">Madeira ${state.materials.madeira} · metal ${state.materials.metal} · fibra ${state.materials.fibra} · pesquisa ${state.research.points}</p><div class="preset-row">${button("Todas", "bag-filter:all")} ${button("Protegidas", "bag-filter:protected")} ${button("Comuns", "bag-filter:ordinary")}</div><p>${button("Vender não protegidas", "sell", !state.bag.some((c) => !c.protected))} ${button("Soltar não protegidas", "release", !state.bag.some((c) => !c.protected))}</p><details><summary>Gerenciar todas, incluindo protegidas</summary><p class="muted">Estas ações incluem seus exemplares novos, recordes e reservas de encomenda.</p>${button("Vender todas, incluindo protegidas", "sell-all", !state.bag.length)} ${button("Soltar todas, incluindo protegidas", "release-all", !state.bag.length)}</details></section><div class="grid inventory-grid">${
+      return `<section class="panel"><div class="view-heading"><h2>Mochila · ${state.bag.length}/${capacity(state)}</h2>${button("Plano AFK", "afk")}</div><p class="muted">Madeira ${state.materials.madeira} · metal ${state.materials.metal} · fibra ${state.materials.fibra} · pesquisa ${state.research.points}</p><div class="preset-row">${button("Todas", "bag-filter:all")} ${button("Protegidas", "bag-filter:protected")} ${button("Comuns", "bag-filter:ordinary")}</div><p>${button("Vender não protegidas", "sell", !state.bag.some((c) => !c.protected))} ${button("Soltar não protegidas", "release", !state.bag.some((c) => !c.protected))}</p><details><summary>Gerenciar todas, incluindo protegidas</summary><p class="muted">Estas ações incluem seus exemplares novos, recordes e reservas de encomenda.</p>${button("Vender todas, incluindo protegidas", "sell-all", !state.bag.length)} ${button("Soltar todas, incluindo protegidas", "release-all", !state.bag.length)}</details></section><div class="bag-grid">${
         items
           .slice()
           .reverse()
           .map(
             (c) =>
-              `<article class="card"><h3>${fishThumb(c.id)}${fish[c.id].name} ${gradeBadge(c.id, c.weight)}</h3><p>${c.weight}kg · ${c.length}cm · ${c.value} moedas</p><span class="tag">${c.protected ? "Protegida · " : ""}${escape(c.tag || "registro comum")}</span><div class="item-actions">${button(c.protected ? "Desproteger" : "Proteger", "item-protect:" + encodeURIComponent(c.uid))} ${button("Estudar +3 pesquisa", "item-study:" + encodeURIComponent(c.uid))} ${button("Pendurar na parede", "trophy:" + encodeURIComponent(c.uid), state.activities.trophies.length >= trophySlots(state))} ${button("Vender", "item-sell:" + encodeURIComponent(c.uid))} ${button("Soltar", "item-release:" + encodeURIComponent(c.uid))}</div></article>`,
+              `<article class="bag-tile ${c.protected ? "locked" : ""}">${gradeBadge(c.id, c.weight)}${c.protected ? '<span class="lock" title="Protegido">🔒</span>' : ""}${fishThumb(c.id)}<b>${fish[c.id].name}</b><small>${c.weight} kg${c.tag ? " · " + escape(c.tag) : ""}</small>${costChips({ coins: c.value })}<div class="mini-actions"><button data-action="item-sell:${encodeURIComponent(c.uid)}" title="Vender">${pix("coin")}</button><button data-action="item-study:${encodeURIComponent(c.uid)}" title="Estudar (+3 pesquisa)">${pix("researchbook")}</button><button data-action="trophy:${encodeURIComponent(c.uid)}" title="Pendurar na parede" ${state.activities.trophies.length >= trophySlots(state) ? "disabled" : ""}>${pix("trophy")}</button><button data-action="item-protect:${encodeURIComponent(c.uid)}" title="${c.protected ? "Desproteger" : "Proteger"}">${pix("chest")}</button><button data-action="item-release:${encodeURIComponent(c.uid)}" title="Soltar no rio">${pix("net")}</button></div></article>`,
           )
           .join("") || '<div class="empty">Nenhum exemplar neste filtro.</div>'
       }</div>`;
     }
     case "catalog":
-    case "research":
-      return `<div class="panel"><h2>Atlas das águas</h2><p class="muted">${Object.keys(state.records).length} de ${fish.length} espécies registradas. Nomes científicos de referência; pesos, comprimentos e distribuição por ambiente são aproximações de gameplay, sem valor de orientação de pesca real.</p><a class="source" href="https://museudaamazonia.org.br/peixes/" target="_blank" rel="noreferrer">Conheça os peixes no Museu da Amazônia</a></div><div class="grid">${fish
+    case "research": {
+      const reg = catalogRegion ?? regionOf(state.area),
+        list = fish.filter((f) => regionOf(f.area) === reg),
+        got = list.filter((f) => state.records[f.id]).length;
+      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length}</h2><p class="muted">Espécies reais (chaves GBIF). Pesos, raridade e ponto de pesca são aproximações de jogo, sem valor de orientação de pesca real. ${fish.filter((f) => f.nameLang === "en").length} nomes populares estão em inglês por falta de nome em português na base.</p><div class="region-tabs">${regions
+        .map((r, ri) => {
+          const all = fish.filter((f) => regionOf(f.area) === ri),
+            n = all.filter((f) => state.records[f.id]).length;
+          return `<button data-action="catalog-region:${ri}" class="${ri === reg ? "on" : ""}">${r.name}<small>${n}/${all.length}</small></button>`;
+        })
+        .join("")}</div></div><h3 class="region-title">${regions[reg].name} · ${got}/${list.length}</h3><div class="catalog-grid">${list
         .map((f) => {
-          let r = state.records[f.id];
-          return `<div class="card">${r ? fishThumb(f.id) : '<span class="unknown-fish">?</span>'}<h3>${r ? f.name : "Ainda não registrada"}</h3><p><i>${r ? f.scientific : "Explore novos ambientes"}</i></p>${r ? `<small>${r.count} registros · recorde ${r.weight} kg / ${r.length} cm</small><br><a class="source" href="${taxonomy[f.id]?.sourceLink || f.source}" target="_blank" rel="noreferrer">Nomenclatura · GBIF${taxonomy[f.id]?.status === "SYNONYM" ? " (sinônimo; revisar)" : ""}</a>` : ""}</div>`;
+          const r = state.records[f.id];
+          return `<div class="cat-cell ${r ? "" : "unknown"}" title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}</div>`;
         })
         .join("")}</div>`;
+    }
     case "workshop":
       return (
-        workshopExtras(state) +
-        `<div class="panel"><h2>Oficina do Bento</h2><p class="muted">Cada captura bem-sucedida entrega um componente. No mercado, há uma rota garantida para comprar madeira, metal e fibra. Equipamentos não quebram. O conjunto de isca é permanente; a ceva opcional do mercado é consumível.</p><p>Madeira ${state.materials.madeira} · Metal ${state.materials.metal} · Fibra ${state.materials.fibra}</p><small>A força usa a média dos cinco itens: melhore o conjunto.</small></div><div class="grid">${recipes.map((r) => `<div class="card"><h3>${icon(r.id)} ${r.name} · Nv. ${state.gear[r.id]}</h3><p>Próximo nível: ${r.base * state.gear[r.id]} ◉ + ${state.gear[r.id] * 2} ${r.mat}</p>${button(state.gear[r.id] === 10 ? "Nível máximo" : "Fabricar melhoria", `craft:${r.id}`, state.gear[r.id] >= 10 || state.coins < r.base * state.gear[r.id] || state.materials[r.mat] < state.gear[r.id] * 2)}</div>`).join("")}</div>`
+        `<section class="panel"><h2>${icon("rod")} Equipamento</h2><p class="muted">Cada nível melhora a força do conjunto: mais capturas e peixes maiores.</p><div class="tile-grid">${recipes
+          .map((r) => {
+            const n = state.gear[r.id],
+              cost = { coins: r.base * n, [r.mat]: n * 2 },
+              ok = n < 10 && state.coins >= cost.coins && state.materials[r.mat] >= cost[r.mat];
+            return `<div class="tile">${pix(r.id, "big")}<span class="lv">Nv ${n}/10</span><h4>${r.name}</h4><div class="gear-bar"><i style="width:${n * 10}%"></i></div>${n >= 10 ? '<span class="tag">Máximo</span>' : costChips(cost, state) + button("Melhorar", "craft:" + r.id, !ok)}</div>`;
+          })
+          .join("")}</div></section>` + workshopExtras(state)
       );
     case "market":
-      return `<div class="panel"><h2>Mercado da Rosa</h2><p class="muted">Trocas simples com moeda interna. Sem compras reais.</p>${button("Vender todas as capturas", "sell", !state.bag.length)} ${button("Abrir mochila", "bag")}<h3>Iscas e suprimentos</h3><p>Ceva: ${state.baitStock} unidades. Aumenta a chance de captura em 8 pontos percentuais; consome uma por tentativa. Sem estoque, a pesca gratuita continua automaticamente.</p>${button("Comprar 10 cevas · 20 moedas", "buy:bait", state.coins < 20)} ${button(state.useBait ? "Ceva ativa · desativar" : "Ativar ceva", "bait-toggle")}<p><b>Ração de engorda</b>: +10 pontos de chance e exemplares 20% maiores. Estoque: ${state.supplies.racao}. Use pelo Plano AFK (campo Isca).</p>${button("Comprar 10 rações · 60 moedas", "buy-bait:racao", state.coins < 60)}<h3>Componentes · pacote com 5 por 30 moedas</h3>${["madeira", "metal", "fibra"].map((m) => button("Comprar " + m, `buy:${m}`, state.coins < 30)).join(" ")}</div>`;
+      return (
+        sellCounter(state) +
+        `<section class="panel gem-shop"><h2>${pix("fragment", "gem big")} Loja de gemas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Gemas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "gem")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section><section class="panel premium-shop"><h2>${pix("star", "premium big")} Gemas premium <span class="tag">EM BREVE</span></h2><p class="muted">Compra com dinheiro real chega com a versão online (contas e pagamento seguro). Nada é cobrado nesta versão.</p><div class="tile-grid">${premiumPacks.map((p) => `<div class="tile soon">${pix("star", "premium huge")}<h4>${p.gems} gemas premium</h4><span class="lv">${p.price}</span><button disabled>Em breve</button></div>`).join("")}</div></section>` +
+        `<section class="panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
+      );
     case "guild":
-      return `<div class="panel"><h2>Encontro das Águas · desafios do dia</h2><p>${button("Encomendas e expedições", "activities")}</p><span class="tag">INDIVIDUAL LOCAL · SEM ADVERSÁRIOS SIMULADOS</span><p class="muted">Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.</p><div class="grid">${categories.map((c) => `<div class="card"><h3>${c.name}</h3><p>${c.value(state).toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} ${c.unit}</p>${button(state.tournament.claims.includes(c.id) ? "Prêmio recebido" : "Receber " + c.reward + " moedas", "tournament:" + c.id, c.value(state) < c.goal || state.tournament.claims.includes(c.id))}</div>`).join("")}</div></div><div class="panel"><h2>Seu caminho</h2><p class="muted">Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.</p>${[
+      return `<div class="panel"><h2>Encontro das Águas · desafios do dia</h2><p>${button("Encomendas e expedições", "activities")}</p><span class="tag">INDIVIDUAL LOCAL · SEM ADVERSÁRIOS SIMULADOS</span><p class="muted">Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.</p><div class="grid">${categories.map((c) => `<div class="card"><h3>${c.name}</h3><p>${c.value(state).toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} ${c.unit}</p>${button(state.tournament.claims.includes(c.id) ? "Prêmio recebido" : "Receber " + c.reward + " ouro", "tournament:" + c.id, c.value(state) < c.goal || state.tournament.claims.includes(c.id))}</div>`).join("")}</div></div><div class="panel"><h2>Seu caminho</h2><p class="muted">Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.</p>${[
         ["explorer", "Explorador · +15% XP de captura"],
-        ["guardian", "Guardião · soltura: 15 XP e 10 moedas"],
+        ["guardian", "Guardião · soltura: 15 XP e 10 ouro"],
         ["artisan", "Artesão · +1 componente a cada 5 capturas"],
       ]
         .map(([id, label]) =>
@@ -389,19 +460,28 @@ function content() {
         )
         .join(
           " ",
-        )}</div><div class="grid">${missions.map((m) => `<div class="card"><h3>${m.name}</h3><p>${m.text}</p><small>${Math.min(m.goal, m.value(state))}/${m.goal} · ${m.reward} moedas</small><br>${button(state.claims.includes(m.id) ? "Concluída" : "Receber recompensa", "mission:" + m.id, m.value(state) < m.goal || state.claims.includes(m.id))}</div>`).join("")}</div>`;
+        )}</div><div class="grid">${missions.map((m) => `<div class="card"><h3>${m.name}</h3><p>${m.text}</p><small>${Math.min(m.goal, m.value(state))}/${m.goal} · ${m.reward} ouro</small><br>${button(state.claims.includes(m.id) ? "Concluída" : "Receber recompensa", "mission:" + m.id, m.value(state) < m.goal || state.claims.includes(m.id))}</div>`).join("")}</div>`;
     case "home":
-      return `<section class="panel trophy-wall"><span class="tag">PAREDE DE TROFÉUS · ${state.activities.trophies.length}/${trophySlots(state)}</span><h2>Seus maiores encontros</h2><p class="muted">Pendure exemplares da mochila (botão "Pendurar na parede"). A estrela marca o seu recorde pessoal da espécie. Cada nível da casa abre 2 espaços. Troféus saem da mochila e não são vendidos.</p><div class="grid cup-tiers">${state.activities.trophies.map((t, i) => `<div class="card trophy ${isRecordTrophy(state, t) ? "record" : ""}"><div class="plaque">${fishThumb(t.id)}</div><h3>${isRecordTrophy(state, t) ? "★ " : ""}${fish[t.id].name} ${gradeBadge(t.id, t.weight)}</h3><small>${t.weight} kg · ${t.length} cm</small><br>${button("Retirar", "trophy-remove:" + i)}</div>`).join("") || '<div class="empty">Parede vazia. Que tal começar pelo seu maior peixe?</div>'}</div></section><div class="panel"><h2>Uma casa à beira do rio</h2><p class="muted">Nível ${state.home} de 5. Cada melhoria aumenta em uma hora o limite de progresso ausente e amplia a casa na vila.</p>${button("Ampliar · " + 250 * (state.home + 1) + " moedas", "home-up", state.home >= 5 || state.coins < 250 * (state.home + 1))}<h3>Seu cais · nível ${state.dock}/3</h3><p>Cada melhoria adiciona 50 espaços à mochila e reduz o ciclo em 1 segundo. Atual: ${capacity(state)} espaços e ${cycleSeconds(state)} segundos por tentativa.</p>${button("Ampliar cais · " + 180 * (state.dock + 1) + " moedas + " + 4 * (state.dock + 1) + " madeira", "dock-up", state.dock >= 3 || state.coins < 180 * (state.dock + 1) || state.materials.madeira < 4 * (state.dock + 1))}</div>`;
+      return `<section class="panel trophy-wall"><span class="tag">PAREDE DE TROFÉUS · ${state.activities.trophies.length}/${trophySlots(state)}</span><h2>Seus maiores encontros</h2><p class="muted">Pendure exemplares da mochila (botão "Pendurar na parede"). A estrela marca o seu recorde pessoal da espécie. Cada nível da casa abre 2 espaços. Troféus saem da mochila e não são vendidos.</p><div class="grid cup-tiers">${state.activities.trophies.map((t, i) => `<div class="card trophy ${isRecordTrophy(state, t) ? "record" : ""}"><div class="plaque">${fishThumb(t.id)}</div><h3>${isRecordTrophy(state, t) ? "★ " : ""}${fish[t.id].name} ${gradeBadge(t.id, t.weight)}</h3><small>${t.weight} kg · ${t.length} cm</small><br>${button("Retirar", "trophy-remove:" + i)}</div>`).join("") || '<div class="empty">Parede vazia. Que tal começar pelo seu maior peixe?</div>'}</div></section><section class="panel"><h2>${icon("home")} Casa e cais</h2><div class="tile-grid"><div class="tile">${pix("house", "huge")}<span class="lv">${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><h4>Casa</h4><p>+1h de ausência por nível.</p>${state.home >= 5 ? '<span class="tag">Máximo</span>' : costChips({ coins: 250 * (state.home + 1) }, state) + button("Ampliar", "home-up", state.coins < 250 * (state.home + 1))}</div><div class="tile">${pix("dock", "huge")}<span class="lv">${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span><h4>Cais</h4><p>+50 mochila · ciclo −1s. Agora: ${capacity(state)} · ${cycleSeconds(state)}s.</p>${state.dock >= 3 ? '<span class="tag">Máximo</span>' : costChips({ coins: 180 * (state.dock + 1), madeira: 4 * (state.dock + 1) }, state) + button("Ampliar", "dock-up", state.coins < 180 * (state.dock + 1) || state.materials.madeira < 4 * (state.dock + 1))}</div></div></section>`;
     case "shipyard":
       return (
-        boatView(state, boats) +
-        `<div class="panel"><h2>Estaleiro do seu Joaquim</h2><p class="muted">Uma canoa abre o caminho para a floresta inundada, o canal e as expedições.</p><p>400 moedas + 12 madeira + 6 fibra</p>${button(state.boat ? "Canoa construída" : "Construir canoa", "boat", !!state.boat || state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div>`
+        (state.boat
+          ? ""
+          : `<section class="panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
+        boatView(state, boats)
       );
     default:
       return "";
   }
 }
 document.addEventListener("click", (e) => {
+  const lb = e.target.closest("[data-lang]");
+  if (lb?.dataset?.lang && typeof location !== "undefined") {
+    save();
+    setLang(lb.dataset.lang);
+    location.reload();
+    return;
+  }
   let el = e.target.closest("[data-tab],[data-action]");
   if (!el || el.disabled) return;
   sound.unlock();
@@ -439,7 +519,7 @@ document.addEventListener("click", (e) => {
         if (upgrade(state, id)) toast("Equipamento melhorado");
         break;
       case "sell":
-        toast(sell(state) + " moedas recebidas");
+        toast(sell(state) + " ouro recebidas");
         break;
       case "release":
         toast(release(state) + " peixes devolvidos ao rio");
@@ -482,7 +562,7 @@ document.addEventListener("click", (e) => {
         specialize(state, id);
         break;
       case "sell-all":
-        toast(sell(state, true) + " moedas recebidas");
+        toast(sell(state, true) + " ouro recebidas");
         break;
       case "release-all":
         toast(release(state, true) + " peixes devolvidos");
@@ -501,7 +581,7 @@ document.addEventListener("click", (e) => {
         toast(
           craftItem(state, id)
             ? "Receita fabricada."
-            : "Faltam moedas ou componentes.",
+            : "Faltam ouro ou componentes.",
         );
         break;
       case "facility":
@@ -610,7 +690,7 @@ document.addEventListener("click", (e) => {
         } else toast("Pause a rotina antes de preparar.");
         break;
       case "buy-bait":
-        toast(buyBait(state, id) ? "Isca comprada." : "Moedas insuficientes.");
+        toast(buyBait(state, id) ? "Isca comprada." : "Ouro insuficientes.");
         break;
       case "analyze":
         analysisArea = +id;
@@ -618,6 +698,29 @@ document.addEventListener("click", (e) => {
       case "auto-dest":
         if (!quickConfigure(state, { action: id }, Date.now()))
           toast("Não foi possível aplicar agora.");
+        break;
+      case "sell-species": {
+        const r = sellSpecies(state, +id);
+        toast(r.count ? `${r.count} vendidos · +${r.gold} ouro` : "Nada para vender.");
+        sound.play?.("capture");
+        break;
+      }
+      case "sell-grade": {
+        const r = sellUpToGrade(state, id);
+        toast(r.count ? `${r.count} peixes até nota ${id} · +${r.gold} ouro` : "Nenhum peixe dessa nota.");
+        break;
+      }
+      case "trade-fragment":
+        toast(tradeForFragment(state) ? "Troca feita: +1 fragmento do rio." : "Faltam peixes nota D.");
+        break;
+      case "catalog-region":
+        catalogRegion = +id;
+        break;
+      case "gem-buy":
+        toast(buyWithGems(state, id) ? "Troca feita com gemas." : "Gemas insuficientes.");
+        break;
+      case "close-window":
+        tab = worldMode === "town" ? "town" : "fish";
         break;
       case "cup-claim":
         toast(
@@ -761,6 +864,19 @@ document.addEventListener("change", (e) => {
     $("plan-target").value = "-1";
   }
 });
+setFishNames(new Map(Object.entries(fishEn)));
+setLang(lang);
+if ($("feedback"))
+  $("feedback").onclick = () => {
+    modal(feedbackForm(lang));
+    $("feedback-form").onsubmit = async (e) => {
+      e.preventDefault();
+      $("feedback-status").textContent = lang === "en" ? "Sending…" : "Enviando…";
+      const r = await sendFeedback(e.target, { version: document.querySelector?.('meta[name="build"]')?.content || "dev", lang });
+      $("feedback-status").textContent = r.ok ? (lang === "en" ? "Thank you! Sent." : "Obrigado! Enviado.") : lang === "en" ? "Could not send. Try again later." : "Não foi possível enviar. Tente mais tarde.";
+      if (r.ok) e.target.reset();
+    };
+  };
 $("close").onclick = () => {
   state.tutorial = true;
   save();
@@ -883,6 +999,7 @@ $("cinema").onclick = () => {
   $("cinema").textContent = active ? "Mostrar painéis" : "Ampliar mundo";
   $("cinema").setAttribute("aria-pressed", String(active));
 };
+shownLevel = level(state);
 render();
 setInterval(() => {
   if (!ownsSession()) return;

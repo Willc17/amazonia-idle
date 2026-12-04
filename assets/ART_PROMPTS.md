@@ -87,3 +87,10 @@ Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 
 - species-atlas.png ampliado para 50 espécies (ids 30–49, mesmo método img2img, denoise 0.66, seeds 130–149). Fracos: acará-bandeira (não ficou alto), arraia-motoro (virou peixe comum), poraquê.
 - Limpeza de halos (Python/scipy): ribeirinha-atlas, boats-atlas, fish-atlas, characters-atlas e fishing-poses tiveram a cor das bordas semitransparentes substituída pela do pixel sólido mais próximo e poeira de alfa <40 removida. Originais intactos em assets/originals/.
 - Tentativas descartadas: img2img da vila (village-ground) e dos barcos com denoise 0.32–0.42 quase não mudaram a imagem; mantidos os originais.
+
+## 1.0 — cenários, peixes do mundo, globo e ícones
+
+- spots/spot-10..49.jpg: ComfyUI local, SDXL img2img (denoise 0.74, seeds 710–749) a partir das placas próprias (fishing/stream/flood/channel/expedition-ground) com prompt por região/ponto (tools: scratchpad spots.py, registrado no CHANGELOG); cais da placa original recolado com máscara suave para manter alinhamento do pescador.
+- fish/sheet-0..9.png: 950 espécies, ComfyUI SDXL img2img (denoise 0.68; 0.82 para raias; 22 passos; seeds 1000+id) a partir da família visual de fish-atlas; prompt com nome popular, científico e família. Fidelidade biológica NÃO validada; várias espécies de corpo semelhante ficaram parecidas.
+- world-globe.png: Grok Imagine (conta do usuário), capturado da tela 1086×1086 (originals/world-globe-grok.png).
+- icons.png: Grok Imagine, grade 6×6 de 36 ícones, recortados com alfa (originals/icons-grok.png).

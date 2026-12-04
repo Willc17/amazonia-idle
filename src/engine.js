@@ -192,6 +192,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
   }
   const event = dailyEvent(now);
   s.caught++;
+  const xpBefore = s.xp;
   s.xp += Math.round(
     (12 + f.rarity * 5) *
       (s.specialization === "explorer" ? 1.15 : 1) *
@@ -201,12 +202,19 @@ export function catchFish(s, rng = Math.random, options = {}) {
         (s.improvements?.lab || 0) * 0.08 +
         (s.research.ranks?.[s.area] || 0) * 0.02),
   );
+  c.xpGain = s.xp - xpBefore;
+  // Gemas: 2 por nível alcançado e 1 por exemplar nota S.
+  if (s.wallet) {
+    const up = level(s) - (1 + Math.floor(Math.sqrt(xpBefore / 35)));
+    c.gems = Math.max(0, up) * 2 + (c.grade === "S" ? 1 : 0);
+    s.wallet.gems += c.gems;
+  }
   // Offline catches are sold directly, so an existing full bag is never shifted/popped.
   if (options.directSell) {
     s.coins += c.value;
     s.sold++;
   } else if (options.store !== false) {
-    const { grade: _grade, fragment: _fragment, ...stored } = c;
+    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, ...stored } = c;
     s.bag.push(stored);
     if (s.bag.length > capacity(s)) {
       s.bag.shift();

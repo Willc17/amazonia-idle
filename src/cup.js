@@ -156,6 +156,7 @@ export function claimCupTier(s, index, now = Date.now()) {
   s.coins += reward.coins;
   s.research.points += reward.research;
   s.supplies.parts += reward.parts;
+  if (s.wallet) s.wallet.gems += [5, 10, 20][index];
   return true;
 }
 
@@ -170,7 +171,7 @@ export function validateCup(c) {
     !int(c.attempts, CUP_ATTEMPTS) ||
     !num(c.biggest, 1e4) ||
     !Array.isArray(c.species) ||
-    c.species.some((id) => !int(id, 49)) ||
+    c.species.some((id) => !int(id, 999)) ||
     new Set(c.species).size !== c.species.length ||
     !Array.isArray(c.claims) ||
     c.claims.some((i) => !int(i, 2)) ||

@@ -1,3 +1,4 @@
+import { worldFish } from "./world-fish.js";
 export const areas = [
   ["Margem do Sol", 1, 0, "Águas tranquilas, o início da jornada."],
   ["Lago da Várzea", 3, 100, "Um espelho de água entre vitórias-régias."],
@@ -9,7 +10,62 @@ export const areas = [
   ["Encontro das Águas", 26, 4000, "Onde o rio negro e o barrento correm lado a lado."],
   ["Arquipélago das Ilhas", 33, 6000, "Centenas de ilhas, canais e lagos escondidos."],
   ["Corredeiras do Xingu", 40, 9000, "Pedras, quedas d'água e espécies que só existem ali."],
+  // 1.0: 8 regiões do mundo × 5 pontos. Quinto campo = índice da região.
+  ["Baía do Pantanal", 42, 9600, "Pântano aberto com aguapés flutuando.", 2],
+  ["Corixo das Garças", 44, 10200, "Canal estreito com garças na margem.", 2],
+  ["Salto do Rio Paraná", 46, 10900, "Rio de pedras com uma pequena cachoeira.", 2],
+  ["Delta do Prata", 48, 11600, "Estuário largo e barrento entre juncos.", 2],
+  ["Lagoa dos Dourados", 50, 12300, "Lagoa dourada e clara com bancos de areia.", 2],
+  ["Lago dos Pinheiros", 50, 13100, "Lago calmo cercado de pinheiros.", 3],
+  ["Rio das Trutas", 52, 14000, "Riacho rápido e cristalino sobre seixos.", 3],
+  ["Pântano dos Ciprestes", 54, 14900, "Pântano de ciprestes com barba-de-velho.", 3],
+  ["Corredeira do Norte", 56, 15900, "Corredeiras brancas entre rochas.", 3],
+  ["Grandes Lagos", 58, 16900, "Margem enorme com dunas e bétulas.", 3],
+  ["Manguezal Turquesa", 58, 18000, "Raízes de mangue em água turquesa.", 4],
+  ["Cenote Azul", 60, 19200, "Poço de calcário com água azul profunda.", 4],
+  ["Laguna Rosada", 62, 20400, "Lagoa rosada de sal, flamingos ao longe.", 4],
+  ["Recife Raso", 64, 21700, "Recife raso de água transparente.", 4],
+  ["Foz do Usumacinta", 66, 23100, "Foz de rio na selva com ruínas maias.", 4],
+  ["Moinho do Vale", 66, 24700, "Rio com um velho moinho de pedra.", 5],
+  ["Lago Alpino", 68, 26300, "Lago alpino entre rochas nevadas e abetos.", 5],
+  ["Canal das Pontes", 70, 28000, "Canal tranquilo com ruínas de pontes de pedra.", 5],
+  ["Fiorde Frio", 72, 29800, "Fiorde frio de margens musgosas.", 5],
+  ["Delta do Danúbio", 74, 31700, "Delta de juncos com nenúfares e pelicanos.", 5],
+  ["Margem do Nilo", 74, 33800, "Rio largo com papiros e palmeiras.", 6],
+  ["Lago das Ciclídeas", 76, 36000, "Lago rochoso e claro de pedras coloridas.", 6],
+  ["Delta do Okavango", 78, 38300, "Campos alagados com canais e nenúfares.", 6],
+  ["Cataratas Rugientes", 80, 40800, "Rio enevoado perto de uma grande cachoeira.", 6],
+  ["Lago Vitória", 82, 43400, "Lago imenso com canoas na areia.", 6],
+  ["Ghats do Ganges", 82, 46300, "Escadarias de pedra no rio, com flores de calêndula.", 7],
+  ["Lagoa dos Lótus", 84, 49300, "Lago coberto de lótus cor-de-rosa.", 7],
+  ["Mangue de Sundarbans", 86, 52500, "Mangue denso de raízes lamacentas.", 7],
+  ["Rio do Templo", 88, 55900, "Rio entre pedras de templos antigos.", 7],
+  ["Arrozais Alagados", 90, 59500, "Arrozais alagados entre palmeiras.", 7],
+  ["Riacho dos Bambus", 90, 63400, "Riacho em meio a um bambuzal denso.", 8],
+  ["Lago das Carpas", 92, 67500, "Lago de jardim com lanternas de pedra.", 8],
+  ["Garganta Nebulosa", 94, 71900, "Garganta cárstica enevoada.", 8],
+  ["Rio Amarelo", 96, 76600, "Rio largo e barrento de margens de loess.", 8],
+  ["Baía do Mekong", 98, 81600, "Delta com casas flutuantes de madeira.", 8],
+  ["Billabong Dourado", 98, 86900, "Billabong tranquilo entre eucaliptos.", 9],
+  ["Rio dos Crocodilos", 100, 92500, "Rio tropical com mangues e falésias vermelhas.", 9],
+  ["Lago Kauri", 102, 98500, "Lago com kauris gigantes e samambaias.", 9],
+  ["Recife de Coral", 104, 104900, "Lagoa de recife de coral turquesa.", 9],
+  ["Gargantas de Arenito", 106, 111700, "Rio em garganta de arenito com poços fundos.", 9],
 ];
+// Regiões do mapa-múndi; áreas 0–4 e 5–9 são as duas regiões amazônicas originais.
+export const regions = [
+  { id: "amazon-1", name: "Amazônia · Rio Principal", base: "fishing-ground" },
+  { id: "amazon-2", name: "Amazônia · Rios Distantes", base: "flood-ground" },
+  { id: "r2", name: "Pantanal e Prata", base: "fishing-ground" },
+  { id: "r3", name: "América do Norte", base: "stream-ground" },
+  { id: "r4", name: "México e Caribe", base: "fishing-ground" },
+  { id: "r5", name: "Europa", base: "stream-ground" },
+  { id: "r6", name: "África", base: "channel-ground" },
+  { id: "r7", name: "Sul da Ásia", base: "flood-ground" },
+  { id: "r8", name: "Ásia Oriental", base: "stream-ground" },
+  { id: "r9", name: "Oceania", base: "expedition-ground" },
+];
+export const regionOf = (area) => areas[area]?.[4] ?? (area < 5 ? 0 : 1);
 export const AREA_MAX = areas.length - 1;
 const raw = [
   ["Jaraqui", "Semaprochilodus insignis", 0, 1, 2],
@@ -63,15 +119,20 @@ const raw = [
   ["Cachorra-facão", "Rhaphiodon vulpinus", 9, 2, 2],
   ["Tucunaré-do-xingu", "Cichla melaniae", 9, 4, 6],
 ];
-export const fish = raw.map(([name, scientific, area, rarity, max], id) => ({
+const worldRows = worldFish.map(([name, scientific, area, rarity, max, gbif, family, lang]) => [name, scientific, area, rarity, max, gbif, family, lang]);
+export const fish = [...raw, ...worldRows].map(([name, scientific, area, rarity, max, gbif, family, lang], id) => ({
   id,
   name,
   scientific,
   area,
   rarity,
   max,
-  source:
-    id === 27
+  family: family || "",
+  nameLang: lang || "pt",
+  gbif: gbif || null,
+  source: gbif
+    ? "https://www.gbif.org/species/" + gbif
+    : id === 27
       ? "https://www.gov.br/ibama/pt-br/phocadownload/biodiversidade/biodiversidade-aquatica/gestao-pesqueira/publicacoes/2009-guia-de-recordes-peixes-de-agua-doce-2009-parte2.pdf"
       : "https://www.fishbase.se/summary/" +
         scientific.replace(" ", "-") +

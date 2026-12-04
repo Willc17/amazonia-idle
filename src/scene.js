@@ -2,6 +2,7 @@ import { environmentAt } from "./environment.js";
 import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX } from "./art.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
+import { t as tr } from "./i18n.js";
 
 export const defaultVisuals = () => ({
   effects: true,
@@ -96,6 +97,7 @@ export function startScene(
     c.fill();
   }
   function text(str, x, y, size = 14, color = "#f4e7bd", align = "center") {
+    str = tr(String(str));
     c.fillStyle = color;
     c.font = `600 ${size}px "Trebuchet MS", sans-serif`;
     c.textAlign = align;
@@ -880,7 +882,7 @@ export function startScene(
     return pool[(s.caught || 0) % pool.length].id;
   }
   function fishSprite(x, y, size, style = 0, angle = 0, silhouette = false) {
-    if (art.images["species-atlas"] && style >= 0 && style <= 49) {
+    if (art.images["species-atlas"] && style >= 0 && style <= 999) {
       c.save();
       c.translate(x, y);
       c.rotate(angle + (prefs.reduced ? 0 : Math.sin(time * 8 + x) * 0.035));
@@ -1183,6 +1185,32 @@ export function startScene(
       "left",
     );
   }
+  const floaters = [];
+  let lastDt = 0;
+  // Números flutuantes de XP/ouro sobre o pescador.
+  function drawFloaters(dt) {
+    const a = sim.player;
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.age += dt;
+      if (f.age > 1.8) {
+        floaters.splice(i, 1);
+        continue;
+      }
+      if (f.age < 0) continue;
+      const rise = prefs.reduced ? 0 : f.age * 34;
+      c.save();
+      c.globalAlpha = Math.min(1, (1.8 - f.age) / 0.5);
+      c.font = "700 18px Georgia, serif";
+      c.textAlign = "center";
+      c.lineWidth = 4;
+      c.strokeStyle = "#0b1d1f";
+      c.strokeText(f.text, a.x + 46, a.y - 150 - rise);
+      c.fillStyle = f.color;
+      c.fillText(f.text, a.x + 46, a.y - 150 - rise);
+      c.restore();
+    }
+  }
   function captureCard() {
     if (!result || resultAge > 2.7) return;
     const enter = clamp(resultAge / 0.24, 0, 1),
@@ -1336,7 +1364,10 @@ export function startScene(
     }
     atmosphere(view);
     drawParticles();
-    if (!town) captureCard();
+    if (!town) {
+      drawFloaters(lastDt);
+      captureCard();
+    }
     if (town) {
       rect(20, 20, 276, 30, "#133336db");
       text(
@@ -1417,6 +1448,10 @@ export function startScene(
           lastTick = view.tick;
           sinceTick = 0;
         } else if (view.state.auto) sinceTick = Math.min(sinceTick + dt, 1);
+        if (view.result && view.result.seq !== lastSeq && !view.result.escaped && view.result.xpGain)
+          floaters.push({ text: "+" + view.result.xpGain + " XP", age: 0, color: "#9fe0a8" });
+        if (view.result && view.result.seq !== lastSeq && view.result.route === "sell")
+          floaters.push({ text: "+" + view.result.value + " ouro", age: -0.35, color: "#f5d98f" });
         if (view.result && view.result.seq !== lastSeq) {
           lastSeq = view.result.seq;
           result = view.result;
@@ -1425,6 +1460,7 @@ export function startScene(
             burst(535, 315, 24, result.escaped ? "water" : "gold");
         }
         resultAge += dt;
+        lastDt = dt;
         transition = Math.max(0, transition - dt);
         time += prefs.reduced ? dt * 0.35 : dt;
         sim.update(dt, keys);

@@ -58,7 +58,7 @@ export const baitTypes = [
   {
     id: "ceva",
     name: "Ceva",
-    description: "+8 pontos de chance; pacote10 por20 moedas.",
+    description: "+8 pontos de chance; pacote10 por20 ouro.",
     cost: 20,
     bonus: 0.08,
     affinity: "all",
@@ -66,7 +66,7 @@ export const baitTypes = [
   {
     id: "fruit",
     name: "Frutos",
-    description: "+5 pontos; favorece frugívoros; pacote10 por16 moedas.",
+    description: "+5 pontos; favorece frugívoros; pacote10 por16 ouro.",
     cost: 16,
     bonus: 0.05,
     affinity: "fruit",
@@ -74,7 +74,7 @@ export const baitTypes = [
   {
     id: "live",
     name: "Isca viva",
-    description: "+6 pontos; favorece predadores; pacote10 por25 moedas.",
+    description: "+6 pontos; favorece predadores; pacote10 por25 ouro.",
     cost: 25,
     bonus: 0.06,
     affinity: "predator",
@@ -83,7 +83,7 @@ export const baitTypes = [
     id: "racao",
     name: "Ração de engorda",
     description:
-      "+10 pontos e exemplares 20% maiores; atrai peixes grandes. Pacote10 por60 moedas.",
+      "+10 pontos e exemplares 20% maiores; atrai peixes grandes. Pacote10 por60 ouro.",
     cost: 60,
     bonus: 0.1,
     size: 1.2,
@@ -101,7 +101,7 @@ export const crafting = [
   {
     id: "kit",
     name: "Kit de expedição",
-    description: "Preparo para uma expedição; não exige compra real.",
+    description: "Necessário para expedições.",
     cost: 60,
     materials: { madeira: 3, fibra: 3 },
     result: 1,
@@ -109,7 +109,7 @@ export const crafting = [
   {
     id: "parts",
     name: "Peças de precisão",
-    description: "Componente garantido para melhorias avançadas.",
+    description: "Para melhorias e barcos.",
     cost: 35,
     materials: { metal: 3, fibra: 1 },
     result: 1,
@@ -117,7 +117,7 @@ export const crafting = [
   {
     id: "fruit",
     name: "Preparar frutos",
-    description: "Converte fibra em10 iscas de frutos.",
+    description: "10 iscas · atrai frugívoros.",
     cost: 0,
     materials: { fibra: 3 },
     result: 10,
@@ -125,7 +125,7 @@ export const crafting = [
   {
     id: "live",
     name: "Preparar isca viva",
-    description: "Converte componentes em10 iscas.",
+    description: "10 iscas · atrai predadores.",
     cost: 5,
     materials: { fibra: 2, madeira: 1 },
     result: 10,
@@ -157,7 +157,7 @@ export const improvements = [
     cost: 450,
     parts: 2,
     research: 0,
-    description: "-4% no ciclo por nível; requer canoa.",
+    description: "Ciclo 4% mais rápido por nível.",
   },
   {
     id: "compass",
@@ -166,7 +166,7 @@ export const improvements = [
     cost: 220,
     parts: 1,
     research: 10,
-    description: "+1 hora de ausência por nível, até10h.",
+    description: "+1h de ausência por nível.",
   },
 ];
 export const expeditions = [

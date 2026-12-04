@@ -78,6 +78,8 @@ export const freshJourney = () => ({
     trophies: [],
   },
   milestoneClaims: [],
+  // 1.0: ouro = s.coins; gemas = ganhas jogando; premium = reservado à loja online (sempre 0 localmente).
+  wallet: { gems: 0, premium: 0 },
   run: {
     status: "idle",
     spent: 0,
@@ -610,6 +612,7 @@ export function claimMilestone(s, id) {
     return false;
   s.milestoneClaims.push(id);
   s.coins += m.coins;
+  if (s.wallet) s.wallet.gems += 3;
   s.research.points += m.research;
   return true;
 }
@@ -840,6 +843,10 @@ export function validateJourney(input, base) {
   )
     fail("marcos");
   base.milestoneClaims = [...claims];
+  const w = input.wallet ?? { gems: 0, premium: 0 };
+  if (!obj(w) || !int(w.gems ?? 0, 1e9)) fail("carteira");
+  // Premium só pode existir com servidor/pagamento: save local nunca carrega saldo premium.
+  base.wallet = { gems: w.gems ?? 0, premium: 0 };
   try {
     Object.assign(base, validateRelics(input.relics, input.sanctuary));
   } catch (e) {

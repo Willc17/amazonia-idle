@@ -17,6 +17,32 @@ const paths = {
   home: "m3 11 9-8 9 8M5 10v11h14V10M9 21v-8h6v8",
   coin: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 7v10m3-8c-5-3-8 3-3 3s2 6-3 3",
 };
+// 1.0: atlas de ícones pintados (assets/art/icons.png, base Grok, grade 6×6).
+const ATLAS = ["coin","wood","metal","fiber","researchbook","parts","kit","fruit","live","racao","fragment","rodpix",
+  "reelpix","linepix","hookpix","house","dock","canoe","speedboat","launch","chest","lab","compass","hull",
+  "trophy","star","mappix","bagpix","heart","energy","time","search","bones","quest","anchor","net"];
+const ALIAS = { town: "house", rod: "rodpix", map: "mappix", bag: "bagpix", book: "researchbook", reel: "reelpix",
+  line: "linepix", hook: "hookpix", bait: "live", market: "chest", workshop: "parts", guild: "trophy", research: "lab",
+  shipyard: "canoe", home: "house", catalog: "search", activities: "quest", afk: "time", madeira: "wood", metal: "metal",
+  fibra: "fiber", pesquisa: "researchbook", pecas: "parts", ouro: "coin", ceva: "racao", fragments: "fragment",
+  hold: "chest", hull: "hull", compass: "compass", lab: "lab", dock: "dock", boat: "canoe" };
+export function pix(name, extra = "") {
+  const i = ATLAS.indexOf(ALIAS[name] || name);
+  if (i < 0) return "";
+  return `<span class="icon pi ${extra}" style="background-position:${(i % 6) * 20}% ${Math.floor(i / 6) * 20}%" aria-hidden="true"></span>`;
+}
+const RES = { coins: ["coin", "ouro"], madeira: ["wood", "madeira"], metal: ["metal", "metal"], fibra: ["fiber", "fibra"],
+  parts: ["parts", "peças"], research: ["researchbook", "pesquisa"], kit: ["kit", "kits"], fragments: ["fragment", "fragmentos"] };
+const have = (s, k) => (k === "coins" ? s.coins : k === "research" ? s.research.points : ["parts", "kit", "fragments"].includes(k) ? s.supplies[k] || 0 : s.materials?.[k] || 0);
+// Etiquetas de custo com ícone; ficam vermelhas quando falta recurso.
+export function costChips(cost, s) {
+  return `<span class="chips">${Object.entries(cost)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `<span class="chip ${s && have(s, k) < v ? "short" : ""}" title="${RES[k]?.[1] || k}">${pix(RES[k]?.[0] || k)}${Math.round(v).toLocaleString("pt-BR")}</span>`)
+    .join("")}</span>`;
+}
 export function icon(name) {
+  const p = pix(name);
+  if (p) return p;
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.leaf}"/></svg>`;
 }

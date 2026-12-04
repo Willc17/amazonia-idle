@@ -1,4 +1,5 @@
 import { regions } from "./art-regions.js";
+import { regions as worldRegions, regionOf } from "./data.js";
 export const art = { images: {}, version: 0, ready: false, loading: false };
 const files = [
   "ribeirinha-atlas",
@@ -98,12 +99,29 @@ export function sprite(ctx, name, index, x, y, width, height, flip = false) {
   ctx.restore();
   return true;
 }
+// 1.0: cenários exclusivos dos pontos 10–49 (JPEG), carregados sob demanda.
+const spotLoading = new Set();
+export function requestSpot(area) {
+  const key = "spot-" + area;
+  if (area < 10 || art.images[key] || spotLoading.has(key) || typeof globalThis.Image !== "function") return;
+  spotLoading.add(key);
+  const image = new Image();
+  image.onload = () => {
+    art.images[key] = image;
+    for (const k of [...cache.keys()]) if (k.includes(":terrain:" + area)) cache.delete(k);
+  };
+  image.src = new URL("../assets/art/spots/" + key + ".jpg", import.meta.url).href;
+}
 export function terrain(ctx, town, area = 0) {
+  if (!town && area >= 10) requestSpot(area);
+  const fallback = area >= 10 ? worldRegions[regionOf(area)]?.base : areaArt[area];
   const name = town
       ? "village-ground"
-      : art.images[areaArt[area]]
-        ? areaArt[area]
-        : "fishing-ground",
+      : art.images["spot-" + area]
+        ? "spot-" + area
+        : art.images[fallback]
+          ? fallback
+          : "fishing-ground",
     image = art.images[name];
   if (!image) return false;
   const key = name + ":terrain:" + (town ? 0 : area);
@@ -146,7 +164,7 @@ export function terrain(ctx, town, area = 0) {
       if (!town && area > 0) {
         c.save();
         c.globalCompositeOperation = "soft-light";
-        c.globalAlpha = area >= 6 ? 0.42 : 0.19;
+        c.globalAlpha = area >= 10 ? 0 : area >= 6 ? 0.42 : 0.19;
         c.fillStyle = [
           "#255c57",
           "#548b70",
@@ -158,11 +176,11 @@ export function terrain(ctx, town, area = 0) {
           "#6b5a3a",
           "#2f6b5a",
           "#3d6a7a",
-        ][area];
+        ][area] || "#000000";
         c.fillRect(0, 175, 960, 385);
         c.restore();
       }
-      if (town || area !== 1 || art.images["lake-bank"])
+      if ((town || area !== 1 || art.images["lake-bank"]) && (area < 10 || art.images["spot-" + area]))
         cache.set(key, cached);
     }
   }
@@ -184,10 +202,38 @@ export function fishArtIndex(id) {
   return 0;
 }
 // 0.8: uma ilustração por espécie (species-atlas, grade 10×5 de 256×128).
+// 1.0: espécies 50–999 em folhas de 100 (10×10 células de 160×80) em assets/art/fish/sheet-K.png.
+const SHEET_CELL = [160, 80];
+const sheetOf = (id) => [Math.floor((id - 50) / 100), (id - 50) % 100];
+function requestSheet(k) {
+  const key = "fish-sheet-" + k;
+  if (art.images[key] || spotLoading.has(key) || typeof globalThis.Image !== "function") return;
+  spotLoading.add(key);
+  const image = new Image();
+  image.onload = () => (art.images[key] = image);
+  image.src = new URL("../assets/art/fish/sheet-" + k + ".png", import.meta.url).href;
+}
 export function fishThumb(id, extra = "") {
+  if (id >= 50) {
+    const [k, c] = sheetOf(id);
+    return `<span class="fish-thumb sheet ${extra}" style="background-image:url('assets/art/fish/sheet-${k}.png');background-position:${((c % 10) * 100) / 9}% ${(Math.floor(c / 10) * 100) / 9}%" aria-hidden="true"></span>`;
+  }
   return `<span class="fish-thumb species ${extra}" style="background-position:${((id % 10) * 100) / 9}% ${Math.floor(id / 10) * 25}%" aria-hidden="true"></span>`;
 }
 export function drawSpecies(ctx, id, x, y, width) {
+  if (id >= 50) {
+    const [k, cell] = sheetOf(id),
+      image = art.images["fish-sheet-" + k];
+    if (!image) {
+      requestSheet(k);
+      return false;
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image, (cell % 10) * SHEET_CELL[0], Math.floor(cell / 10) * SHEET_CELL[1], SHEET_CELL[0], SHEET_CELL[1], x - width / 2, y - width / 4, width, width / 2);
+    ctx.restore();
+    return true;
+  }
   const image = art.images["species-atlas"];
   if (!image || id < 0 || id > 49) return false;
   ctx.save();

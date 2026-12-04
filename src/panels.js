@@ -1,12 +1,13 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
-import { areas, fish } from "./data.js";
+import { areas, fish, regions, regionOf } from "./data.js";
 import { techniques, baitTypes, modes } from "./content.js";
 import { availableTechnique, baitCount, offlineLimit } from "./journey.js";
 import { capacity, cycleSeconds } from "./engine.js";
 import { fishThumb } from "./art.js";
 import { gradeBadge } from "./quality.js";
 import { equippedRod } from "./relics.js";
+import { bagSummary, gradeLetter, TRADE_COST, gradeRank } from "./market.js";
 import { reasons } from "./views.js";
 
 const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
@@ -41,7 +42,7 @@ ${!s.auto && r.reason && reasons[r.reason] ? `<p class="auto-stop">Parou: ${reas
 export function capturesPanel(s, recent, notes = []) {
   const r = s.run.report;
   return `<section class="captures-panel"><div class="panel-head"><span class="section-title">CAPTURAS</span><small>${r.captures} nesta sessão</small></div>
-<div class="mini-stats"><div><b>${fmt(r.xp)}</b><small>XP</small></div><div><b>${fmt(r.coinsIn - r.coinsOut)}</b><small>moedas</small></div><div><b>${s.bag.length}/${capacity(s)}</b><small>mochila</small></div></div>
+<div class="mini-stats"><div><b>${fmt(r.xp)}</b><small>XP</small></div><div><b>${fmt(r.coinsIn - r.coinsOut)}</b><small>ouro</small></div><div><b>${s.bag.length}/${capacity(s)}</b><small>mochila</small></div></div>
 <div class="cap-list">${
     recent.length
       ? recent
@@ -58,7 +59,7 @@ export function capturesPanel(s, recent, notes = []) {
 export function fieldPanel(s, an) {
   const rod = equippedRod(s);
   return `<section class="field-panel"><div class="panel-head"><span class="section-title">EM CAMPO</span><small>nível ${areas[s.area][1]}</small></div><h3>${areas[s.area][0]}</h3>
-<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>moedas/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
+<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>ouro/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
 <div class="field-fish">${an.species
     .slice(0, 6)
     .map((x) => `<span title="${s.records[x.id] ? fish[x.id].name : "Desconhecida"} · ${x.pct.toFixed(0)}%">${fishThumb(x.id, "small")}<small>${x.pct.toFixed(0)}%</small></span>`)
@@ -66,33 +67,45 @@ export function fieldPanel(s, an) {
 <small class="muted">Vara: ${rod ? rod.name : "sem vara lendária"} · <button class="link" data-action="map">Trocar de mapa</button></small></section>`;
 }
 
-// Mapa-múndi: posições (em %) de cada ambiente sobre assets/art/world-map.png (base Grok).
-export const mapNodes = [
-  [13, 52], [74, 76], [15, 17], [33, 63], [30, 27], [78, 9], [58, 62], [62, 45], [45, 37], [76, 33],
+// Mapa-múndi 1.0: globo com 10 regiões (assets/art/world-globe.png) e 5 pontos por região.
+export const regionPins = [
+  [29, 53], [24, 58], [28, 67], [17, 28], [13, 41], [48, 27], [53, 56], [71, 44], [83, 33], [85, 69],
 ];
-export const VILLAGE_NODE = [17, 38];
+const plateFor = (i) =>
+  i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.png`;
 export function worldMapView(s, selected, lv, an) {
   const sel = selected ?? s.area,
+    reg = regionOf(sel),
     a = areas[sel],
     open = s.unlocked.includes(sel),
     needBoat = sel >= 3 && !s.boat,
-    pool = fish.filter((f) => f.area === sel);
-  const nodes = areas
-    .map((ar, i) => {
-      const [x, y] = mapNodes[i],
-        st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked";
-      return `<button class="map-node ${st} ${sel === i ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${i}" aria-label="${ar[0]}, nível ${ar[1]}"><b>${st === "locked" ? "🔒" : i + 1}</b><span>${ar[0]}<small>Nv ${ar[1]}</small></span></button>`;
+    pool = fish.filter((f) => f.area === sel),
+    spots = areas.map((ar, i) => [ar, i]).filter(([, i]) => regionOf(i) === reg);
+  const pins = regions
+    .map((r, ri) => {
+      const ids = areas.map((_, i) => i).filter((i) => regionOf(i) === ri),
+        opened = ids.filter((i) => s.unlocked.includes(i)).length,
+        minLv = Math.min(...ids.map((i) => areas[i][1])),
+        here = ids.includes(s.area),
+        [x, y] = regionPins[ri];
+      const st = here ? "here" : opened ? "open" : lv >= minLv ? "ready" : "locked";
+      return `<button class="map-node ${st} ${ri === reg ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${ids.find((i) => s.unlocked.includes(i)) ?? ids[0]}" aria-label="${r.name}, a partir do nível ${minLv}"><b>${st === "locked" ? "🔒" : opened + "/5"}</b><span>${r.name}<small>Nv ${minLv}+</small></span></button>`;
     })
     .join("");
-  const route = mapNodes
-    .map(([x, y], i) => (s.unlocked.includes(i) ? `${x},${y}` : null))
-    .filter(Boolean)
-    .join(" ");
-  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA DA BACIA</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} locais abertos · clique num local</small></div>
-<div class="world-map-wrap"><div class="world-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${VILLAGE_NODE.join(",")} ${route}" /></svg><span class="map-village" style="left:${VILLAGE_NODE[0]}%;top:${VILLAGE_NODE[1]}%">🏠 Porto das Águas</span>${nodes}</div>
+  const cards = spots
+    .map(([ar, i]) => {
+      const st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked",
+        known = fish.filter((f) => f.area === i && s.records[f.id]).length,
+        total = fish.filter((f) => f.area === i).length;
+      return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>`;
+    })
+    .join("");
+  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA-MÚNDI</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} pontos abertos · ${fish.length} espécies no mundo</small></div>
+<div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${pins}</div>
+<h3 class="region-title">${regions[reg].name}</h3><div class="spot-row">${cards}</div></div>
 <aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="muted">${a[3]}</p>
-<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>moedas/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
-<small class="auto-group-title">PEIXES DESTE LOCAL</small><div class="map-fish">${pool
+<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>ouro/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
+<small class="auto-group-title">PEIXES DESTE PONTO (${pool.length})</small><div class="map-fish">${pool
     .map((f) => {
       const pct = an.species.find((x) => x.id === f.id)?.pct || 0;
       return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · até ${f.max} kg</small></span><b>${pct.toFixed(0)}%</b></div>`;
@@ -100,4 +113,20 @@ export function worldMapView(s, selected, lv, an) {
     .join("")}</div>
 ${open ? (s.area === sel ? `<button class="primary wide" data-action="fish">Pescando aqui</button>` : `<button class="primary wide" data-action="travel:${sel}">Ir pescar aqui ▶</button>`) : `<button class="primary wide" data-action="unlock:${sel}" ${lv < a[1] || s.coins < a[2] || needBoat ? "disabled" : ""}>Desbloquear · ${fmt(a[2])} ◉</button><small class="muted">${lv < a[1] ? "Requer nível " + a[1] + ". " : ""}${needBoat ? "Requer canoa (Estaleiro). " : ""}</small>`}
 </aside></div></section>`;
+}
+// Balcão de venda (Mercado): grade de espécies com quantidade, melhor nota e valor em ouro.
+export function sellCounter(s) {
+  const groups = bagSummary(s),
+    total = groups.reduce((n, g) => n + g.gold, 0),
+    dCount = s.bag.filter((c) => !c.protected && gradeRank(c) === 0).length;
+  return `<section class="panel sell-counter"><div class="view-heading"><div><span class="tag">BALCÃO DE VENDA</span><h2>Converter peixes em ouro</h2></div><b class="gold-total">${fmt(total)} ◉ à venda</b></div>
+<p class="muted">Peixes protegidos (novos, recordes, raros, encomendas) não entram nas vendas em lote. Nota maior = mais ouro.</p>
+<div class="preset-row"><button data-action="sell-grade:D" ${total ? "" : "disabled"}>Vender notas D</button><button data-action="sell-grade:C" ${total ? "" : "disabled"}>Vender até C</button><button data-action="sell-grade:B" ${total ? "" : "disabled"}>Vender até B</button><button class="primary" data-action="sell" ${total ? "" : "disabled"}>Vender tudo · ${fmt(total)} ◉</button><button data-action="trade-fragment" ${dCount >= TRADE_COST ? "" : "disabled"} title="10 peixes nota D viram 1 fragmento">Trocar ${TRADE_COST} nota D → 1 fragmento (${dCount}/${TRADE_COST})</button></div>
+<div class="sell-grid">${
+    groups
+      .map(
+        (g) => `<div class="sell-cell">${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} · melhor ${gradeLetter(g.best)}</small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
+      )
+      .join("") || '<p class="muted">Mochila vazia. Pesque para ter o que vender.</p>'
+  }</div></section>`;
 }

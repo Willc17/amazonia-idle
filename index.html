@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#122d29" />
-    <meta name="build" content="0.9.0-321be2a2" />
+    <meta name="build" content="1.0.0-845ac094" />
     <meta
       name="description"
       content="RPG idle de pesca amazônica no navegador: prepare a pescaria, automatize a rotina e evolua seu equipamento."
@@ -13,7 +13,7 @@
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <title>Amazônia Idle • Entre rios e histórias</title>
-    <link rel="stylesheet" href="style.css?v=0.9.0-321be2a2" />
+    <link rel="stylesheet" href="style.css?v=1.0.0-845ac094" />
   </head>
   <body>
     <header>
@@ -37,12 +37,13 @@
         ><span>AMAZÔNIA<small>ENTRE RIOS E HISTÓRIAS</small></span
         ><b>IDLE</b></a
       >
-      <nav id="nav"></nav>
       <span class="local">● Jornada local</span>
+      <div class="lang-switch" role="group" aria-label="Idioma / Language"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
     </header>
     <main>
       <aside id="profile"></aside>
       <section class="center">
+        <nav id="nav"></nav>
         <div class="scene-heading">
           <div>
             <small id="eyebrow">VILA RIBEIRINHA</small>
@@ -71,6 +72,7 @@
           <div id="scene-label">Um rio de possibilidades.</div>
           <div id="event-banner" role="status" aria-live="off"></div>
           <div id="world-log" aria-hidden="true"></div>
+          <div id="levelup" role="status"></div>
         </div>
         <div id="controls"></div>
         <div id="content"></div>
@@ -78,9 +80,9 @@
       <aside id="right"></aside>
     </main>
     <footer>
-      AMAZÔNIA IDLE · Beta 0.9 · <a href="sobre.html">Sobre e privacidade</a>
+      AMAZÔNIA IDLE · Beta 1.0 · <a href="sobre.html">Sobre e privacidade</a>
       <span>Arte autoral • Economia fictícia • Salvamento automático</span
-      ><button id="settings">Salvar e opções</button>
+      ><button id="feedback">💬 Sugestões</button><button id="settings">Salvar e opções</button>
     </footer>
     <dialog id="modal">
       <div id="modal-content"></div>
@@ -91,6 +93,6 @@
       Versão nova disponível. Seu progresso está salvo.
       <button id="update-reload">Recarregar agora</button>
     </div>
-    <script type="module" src="src/app.js?v=0.9.0-321be2a2"></script>
+    <script type="module" src="src/app.js?v=1.0.0-845ac094"></script>
   </body>
 </html>
