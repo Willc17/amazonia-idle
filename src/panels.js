@@ -1,6 +1,10 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
 import { pix } from "./icons.js";
+import { gi } from "./gameicons.js";
+const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 20)}<span class="sr">${t.toUpperCase()}</span></span>`;
+const M = (ic, t) => `<small title="${t}">${gi(ic, 16)}<span class="sr">${t}</span></small>`;
+const G = (ic, t) => `<small class="ico-lbl" title="${t}">${gi(ic, 16)} <span class="sr">${t}</span></small>`;
 import { countryBadge } from "./hud.js";
 import { areas, fish, regions, regionOf, continents, geo, continentOf } from "./data.js";
 import { techniques, baitTypes, modes } from "./content.js";
@@ -27,14 +31,14 @@ export function automationPanel(s) {
       ["release", "Soltar"],
       ["smart", "Auto"],
     ];
-  return `<section class="auto-panel"><div class="panel-head"><span class="section-title">AUTOMAÇÕES</span><span class="live ${s.auto ? "on" : ""}">${s.auto ? "● ATIVO" : "○ PARADO"}</span></div>
+  return `<section class="auto-panel"><div class="panel-head">${H("target","Automações")}<span class="live ${s.auto ? "on" : ""}">${s.auto ? "● ATIVO" : "○ PARADO"}</span></div>
 <button class="primary wide" data-action="toggle">${s.auto ? "Ⅱ Pausar pesca" : "▶ Pescar automático"}</button>
 <p class="auto-where">${areas[s.area][0]} · ${modes.find(([id]) => id === p.mode)?.[1] || "Pesca livre"} · ${cycleSeconds(s)}s/ciclo</p>
 ${!s.auto && r.reason && reasons[r.reason] ? `<p class="auto-stop">Parou: ${reasons[r.reason]}${recover[r.reason] ? ` <button class="link" data-action="${recover[r.reason][1]}">${recover[r.reason][0]} →</button>` : ""}</p>` : ""}${!s.auto ? (() => { const pv = planPreview(s, capacity(s)); return `<p class="auto-where" title="${pv.note}">${pv.firstStop ? "Prévia: " + pv.firstStop.text : "Prévia: sem parada prevista."}</p>`; })() : ""}
-<div class="auto-group"><small>Destino das capturas</small><div class="seg">${dest.map(([id, n]) => `<button data-action="auto-dest:${id}" class="${action === id ? "on" : ""}" title="${id === "smart" ? "Vende comuns (◆◆), solta raros" : ""}">${n}</button>`).join("")}</div></div>
-<div class="auto-group"><small>Técnica</small><select data-auto="technique" aria-label="Técnica">${techniques.map((t) => `<option value="${t.id}" ${p.technique === t.id ? "selected" : ""} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name}${availableTechnique(s, t.id) ? "" : (level(s) < t.level ? " · Requer nível " + t.level : " · Requer equipamento médio " + t.power)}</option>`).join("")}</select></div>
-<div class="auto-group"><small>Isca</small><select data-auto="bait" aria-label="Isca">${baitTypes.map((b) => `<option value="${b.id}" ${p.bait === b.id ? "selected" : ""}>${b.name} · ${b.id === "natural" ? "∞" : baitCount(s, b.id)}</option>`).join("")}</select></div>
-<div class="auto-group"><small>Espécie preferida</small><select data-auto="target" aria-label="Espécie preferida"><option value="-1">Qualquer</option>${fish
+<div class="auto-group">${G("box","Destino das capturas")}<div class="seg">${dest.map(([id, n]) => `<button data-action="auto-dest:${id}" class="${action === id ? "on" : ""}" title="${id === "smart" ? "Vende comuns (◆◆), solta raros" : ""}">${n}</button>`).join("")}</div></div>
+<div class="auto-group">${G("hook","Técnica")}<select data-auto="technique" aria-label="Técnica">${techniques.map((t) => `<option value="${t.id}" ${p.technique === t.id ? "selected" : ""} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name}${availableTechnique(s, t.id) ? "" : (level(s) < t.level ? " · Requer nível " + t.level : " · Requer equipamento médio " + t.power)}</option>`).join("")}</select></div>
+<div class="auto-group">${G("bait","Isca")}<select data-auto="bait" aria-label="Isca">${baitTypes.map((b) => `<option value="${b.id}" ${p.bait === b.id ? "selected" : ""}>${b.name} · ${b.id === "natural" ? "∞" : baitCount(s, b.id)}</option>`).join("")}</select></div>
+<div class="auto-group">${G("fish","Espécie preferida")}<select data-auto="target" aria-label="Espécie preferida"><option value="-1">Qualquer</option>${fish
     .filter((f) => f.area === s.area)
     .map((f) => `<option value="${f.id}" ${p.target === f.id ? "selected" : ""}>${s.records[f.id] ? f.name : "Desconhecida " + "◆".repeat(f.rarity)}</option>`)
     .join("")}</select></div>
@@ -60,8 +64,8 @@ export function groupRecent(list) {
 }
 export function capturesPanel(s, recent, notes = []) {
   const r = s.run.report;
-  return `<section class="captures-panel"><div class="panel-head"><span class="section-title">CAPTURAS</span><small>${r.captures} nesta sessão</small></div>
-<div class="mini-stats"><div><b>${fmt(r.xp)}</b><small>XP</small></div><div><b>${fmt(r.coinsIn - r.coinsOut)}</b><small>ouro</small></div><div><b>${s.bag.length}/${capacity(s)}</b><small>mochila</small></div></div>
+  return `<section class="captures-panel"><div class="panel-head">${H("hook","Capturas")}<small title="Capturas nesta sessão">${gi("fish",14)} ${r.captures}<span class="sr"> nesta sessão</span></small></div>
+<div class="mini-stats"><div><b>${fmt(r.xp)}</b>${M("xp","XP")}</div><div><b>${fmt(r.coinsIn - r.coinsOut)}</b>${M("coin","ouro")}</div><div><b>${s.bag.length}/${capacity(s)}</b>${M("backpack","mochila")}</div></div>
 <div class="cap-list">${
     recent.length
       ? groupRecent(recent)
@@ -79,8 +83,8 @@ export function capturesPanel(s, recent, notes = []) {
 
 export function fieldPanel(s, an) {
   const rod = equippedRod(s);
-  return `<section class="field-panel"><div class="panel-head"><span class="section-title">EM CAMPO</span><small>nível ${areas[s.area][1]}</small></div><h3>${areas[s.area][0]}</h3>
-<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>ouro/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
+  return `<section class="field-panel"><div class="panel-head">${H("wave","Em campo")}<small title="Nível da área">${gi("medal",14)} ${areas[s.area][1]}<span class="sr">nível ${areas[s.area][1]}</span></small></div><h3>${areas[s.area][0]}</h3>
+<div class="mini-stats"><div><b>${fmt(an.xpH)}</b>${M("xp","XP/h")}</div><div><b>${fmt(an.coinsH)}</b>${M("coin","ouro/h")}</div><div><b>${Math.round(an.captureRate * 100)}%</b>${M("target","captura")}</div></div>
 <div class="field-fish">${an.species
     .slice(0, 6)
     .map((x) => `<span title="${s.records[x.id] ? fish[x.id].name : "Desconhecida"} · ${x.pct.toFixed(0)}%">${fishThumb(x.id, "small")}<small>${x.pct.toFixed(0)}%</small></span>`)
@@ -133,7 +137,7 @@ export function worldMapView(s, selected, lv, an) {
 <div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${pins}</div>
 <h3 class="region-title">${continents[cont].name} · ${countries.length} países</h3>${cards}</div>
 <aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${countryBadge(geo[sel])} ${geo[sel].country} · ${geo[sel].biome}</p><p class="muted">${a[3]}</p>
-<div class="mini-stats"><div><b>${fmt(an.xpH)}</b><small>XP/h</small></div><div><b>${fmt(an.coinsH)}</b><small>ouro/h</small></div><div><b>${Math.round(an.captureRate * 100)}%</b><small>captura</small></div></div>
+<div class="mini-stats"><div><b>${fmt(an.xpH)}</b>${M("xp","XP/h")}</div><div><b>${fmt(an.coinsH)}</b>${M("coin","ouro/h")}</div><div><b>${Math.round(an.captureRate * 100)}%</b>${M("target","captura")}</div></div>
 <small class="auto-group-title">PEIXES DESTE PONTO (${pool.length})</small><div class="map-fish">${pool
     .map((f) => {
       const pct = an.species.find((x) => x.id === f.id)?.pct || 0;
@@ -168,7 +172,7 @@ export function questBoard(s, now = Date.now()) {
     left = 86400000 - (now % 86400000),
     h = Math.floor(left / 3600000),
     m = Math.floor((left % 3600000) / 60000);
-  return `<section class="quest-board"><div class="panel-head"><span class="section-title">MISSÕES DO DIA</span><small>renova em ${h}h${String(m).padStart(2, "0")}</small></div>${q.items
+  return `<section class="quest-board"><div class="panel-head">${H("pass","Missões do dia")}<small title="Renova">⟳<span class="sr">renova em</span> ${h}h${String(m).padStart(2, "0")}</small></div>${q.items
     .map((it, i) => {
       const v = questView(s, it);
       return `<div class="quest ${v.done ? "done" : ""} ${it.claimed ? "claimed" : ""}">${pix(v.icon)}<div class="q-body"><b>${v.text}</b><div class="q-bar"><i style="width:${(v.progress / v.goal) * 100}%"></i><span>${fmt(v.progress)}/${fmt(v.goal)}</span></div></div>${it.claimed ? '<span class="q-ok">✓</span>' : `<button class="q-claim" data-action="quest:${i}" ${v.done ? "" : "disabled"} title="+${v.reward.coins} ouro · +${v.reward.gems} pérola">${v.done ? "Coletar" : `${pix("coin")}${fmt(v.reward.coins)}`}</button>`}</div>`;

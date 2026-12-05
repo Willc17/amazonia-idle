@@ -30,6 +30,15 @@ import {
 } from "./journey.js";
 import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 
+// Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
+// Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
+export const CATCH_BASE = [0.3, 0.3, 0.15, 0.06, 0.025, 0.01],
+  CATCH_CAP = [0.65, 0.65, 0.4, 0.2, 0.1, 0.04],
+  ESCAPE_FLOOR = 0.005, ESCAPE_XP = 0.6, XP_MULT = 3;
+export const catchChance = (rarity, bonus) => {
+  const r = Math.max(1, Math.min(5, rarity | 0)), base = CATCH_BASE[r];
+  return Math.max(ESCAPE_FLOOR, Math.min(CATCH_CAP[r], base * (1 + 2.5 * Math.max(-0.5, bonus))));
+};
 export const fresh = () => ({
   version: 2,
   ...freshJourney(),
@@ -149,11 +158,10 @@ export function catchFish(s, rng = Math.random, options = {}) {
     world = eventAt(now),
     season = seasonAt(now),
     pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
-  const chance = Math.min(
-    0.97,
-    0.64 +
-      power(s) * 0.055 -
-      f.rarity * 0.035 +
+  // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
+  const chance = catchChance(
+    f.rarity,
+    power(s) * 0.055 +
       bait.bonus +
       rodChance(s) +
       world.chance +
@@ -162,16 +170,33 @@ export function catchFish(s, rng = Math.random, options = {}) {
       environmentAt(now, s.area).chance +
       (s.research.ranks?.[s.area] || 0) * 0.005,
   );
-  if (rng() > chance)
+  const prem = premiumMult(now);
+  const xpFull = () =>
+    (12 + f.rarity * 5) * XP_MULT *
+    (s.specialization === "explorer" ? 1.15 : 1) *
+    (dailyEvent(now).id === "research" ? 1.2 : 1) *
+    world.xp *
+    (season?.xp || 1) *
+    pet.xp *
+    prem.xp *
+    (1 + (s.improvements?.lab || 0) * 0.08 + (s.research.ranks?.[s.area] || 0) * 0.02);
+  if (rng() > chance) {
+    // Consolação: a briga ensina algo — 60% do XP que o peixe daria (gemas de nível continuam valendo).
+    const before = s.xp;
+    s.xp += Math.round(xpFull() * ESCAPE_XP);
+    const up = s.wallet ? level(s) - (1 + Math.floor(Math.sqrt(before / 35))) : 0;
+    if (up > 0) s.wallet.gems += up * 2;
     return {
       escaped: true,
+      xpGain: s.xp - before,
+      gems: up > 0 ? up * 2 : 0,
       name: f.name,
       baited,
       baitType: bait.id,
       spent: bait.spent,
       fallback: bait.fallback || false,
     };
-  const prem = premiumMult(now);
+  }
   const weight = +(
     f.max *
     Math.min(
@@ -205,18 +230,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
   const event = dailyEvent(now);
   s.caught++;
   const xpBefore = s.xp;
-  s.xp += Math.round(
-    (12 + f.rarity * 5) *
-      (s.specialization === "explorer" ? 1.15 : 1) *
-      (event.id === "research" ? 1.2 : 1) *
-      world.xp *
-      (season?.xp || 1) *
-      pet.xp *
-      prem.xp *
-      (1 +
-        (s.improvements?.lab || 0) * 0.08 +
-        (s.research.ranks?.[s.area] || 0) * 0.02),
-  );
+  s.xp += Math.round(xpFull());
   c.xpGain = s.xp - xpBefore;
   // Peixe dourado: variante colecionável rara (mais comum em evento sazonal), vale 3× mais.
   // Sem consumir o RNG (não altera a sequência das demais capturas): hash estável da própria captura.

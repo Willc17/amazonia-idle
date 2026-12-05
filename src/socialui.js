@@ -1,3 +1,5 @@
+import { gi } from "./gameicons.js";
+import { sceneBanner } from "./scenes.js";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
 import { fish } from "./data.js";
@@ -12,6 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
 const when = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const left = (ms) => (ms <= 0 ? "agora" : Math.floor(ms / 3600000) + "h " + Math.floor((ms % 3600000) / 60000) + "m");
+const SOC_IC = { passe: "pass", votar: "vote", ranking: "ranking", perfil: "profile", amigos: "friends", chat: "chat", guilda: "guild", torneios: "medal", itens: "box" };
 export const SUBS = [
   ["passe", "Passe"], ["votar", "Vote & Ganhe"], ["ranking", "Ranking"], ["perfil", "Ficha"], ["amigos", "Amigos"],
   ["chat", "Chat"], ["guilda", "Guilda"], ["torneios", "Torneios"], ["itens", "Mercado de itens"],
@@ -119,6 +122,6 @@ export function socialScreen(s, { online, vip, me }) {
     : soc.sub === "torneios" ? tourneyTab(d.tourney)
     : soc.sub === "itens" ? itemsTab(s, d.items)
     : passTab(s, vip);
-  return `<nav class="aq-tabs soc-tabs">${SUBS.map(([id, n]) => `<button data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}">${n}</button>`).join("")}</nav>${body}`;
+  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${sceneBanner(soc.sub)}${body}</div>`;
 }
 export { cosmetic };

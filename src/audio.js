@@ -14,46 +14,56 @@ export function createSound({ enabled = false, volume = 0.35 } = {}) {
       return false;
     }
   }
+  // Cada nota: [frequência, início, duração, forma, volume relativo]. Sons sintetizados, sem amostras.
+  const SONGS = {
+    capture: [[523, 0, 0.1], [659, 0.1, 0.12], [784, 0.22, 0.18]],
+    escape: [[330, 0, 0.12], [220, 0.12, 0.2]],
+    complete: [[392, 0, 0.12], [523, 0.12, 0.12], [659, 0.24, 0.25]],
+    // Raro (◆◆◆): sininho brilhante.
+    rare: [[784, 0, 0.12, "sine"], [988, 0.08, 0.14, "sine"], [1319, 0.16, 0.3, "sine", 0.8]],
+    // Épico (◆◆◆◆): arpejo ascendente + brilho.
+    epic: [[523, 0, 0.12], [659, 0.09, 0.12], [784, 0.18, 0.12], [1047, 0.27, 0.32, "square", 0.55], [1568, 0.3, 0.5, "sine", 0.5], [2093, 0.42, 0.45, "sine", 0.35]],
+    // Lendário/dourado (◆◆◆◆◆): fanfarra com acorde, grave e cintilado.
+    legendary: [[98, 0, 0.7, "sine", 1.4], [392, 0, 0.16, "sawtooth", 0.5], [523, 0.14, 0.16, "sawtooth", 0.5], [659, 0.28, 0.16, "sawtooth", 0.5], [784, 0.42, 0.7, "square", 0.6], [988, 0.42, 0.7, "square", 0.45], [1175, 0.42, 0.7, "triangle", 0.6], [1568, 0.6, 0.35, "sine", 0.45], [2093, 0.72, 0.35, "sine", 0.4], [2637, 0.84, 0.5, "sine", 0.35]],
+    // Nova espécie: "descoberta" curta.
+    discover: [[659, 0, 0.1, "sine"], [880, 0.1, 0.1, "sine"], [1175, 0.2, 0.28, "triangle"]],
+    // Item raro (ficha, pérola, fragmento, ovo, gemas): moedinha + sino.
+    drop: [[1319, 0, 0.07, "square", 0.45], [1976, 0.07, 0.22, "sine", 0.8], [2637, 0.16, 0.3, "sine", 0.5]],
+    // Vitória em chefe/arena.
+    victory: [[392, 0, 0.12, "square", 0.6], [392, 0.13, 0.12, "square", 0.6], [392, 0.26, 0.12, "square", 0.6], [523, 0.4, 0.5, "square", 0.7], [659, 0.4, 0.5, "triangle", 0.6], [784, 0.4, 0.5, "triangle", 0.6]],
+    defeat: [[392, 0, 0.2], [330, 0.2, 0.2], [262, 0.4, 0.45]],
+    message: [[880, 0, 0.08, "sine"], [1175, 0.09, 0.14, "sine"]],
+  };
+  function sparkle(start, len) {
+    // Chiado curto filtrado (brilho) para épicos e lendários.
+    const n = Math.floor(context.sampleRate * len), buf = context.createBuffer(1, n, context.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = context.createBufferSource(), f = context.createBiquadFilter(), g = context.createGain();
+    src.buffer = buf; f.type = "highpass"; f.frequency.value = 6000;
+    g.gain.setValueAtTime(0.03 * settings.volume, start);
+    src.connect(f); f.connect(g); g.connect(context.destination);
+    src.start(start);
+  }
   function play(kind = "capture") {
     if (!settings.enabled || !context || context.state !== "running")
       return false;
-    const notes =
-      kind === "capture"
-        ? [
-            [523, 0, 0.1],
-            [659, 0.1, 0.12],
-            [784, 0.22, 0.18],
-          ]
-        : kind === "escape"
-          ? [
-              [330, 0, 0.12],
-              [220, 0.12, 0.2],
-            ]
-          : kind === "complete"
-            ? [
-                [392, 0, 0.12],
-                [523, 0.12, 0.12],
-                [659, 0.24, 0.25],
-              ]
-            : [[440, 0, 0.06]];
+    const notes = SONGS[kind] || [[440, 0, 0.06]];
     try {
-      for (const [freq, offset, duration] of notes) {
+      for (const [freq, offset, duration, type = "triangle", vol = 1] of notes) {
         const oscillator = context.createOscillator(),
           gain = context.createGain(),
           start = context.currentTime + offset;
-        oscillator.type = "triangle";
+        oscillator.type = type;
         oscillator.frequency.setValueAtTime(freq, start);
         gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(
-          0.065 * settings.volume,
-          start + 0.012,
-        );
+        gain.gain.linearRampToValueAtTime(0.065 * vol * settings.volume, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         oscillator.connect(gain);
         gain.connect(context.destination);
         oscillator.start(start);
         oscillator.stop(start + duration + 0.02);
       }
+      if (kind === "epic" || kind === "legendary") sparkle(context.currentTime + 0.3, kind === "legendary" ? 0.9 : 0.5);
       return true;
     } catch {
       return false;

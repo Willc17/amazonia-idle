@@ -57,6 +57,7 @@ import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
 import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
+import { mountChatDock } from "./chatdock.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
@@ -64,6 +65,7 @@ import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./looku
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
 import { aquaScreen, aqUi } from "./aquaui.js";
+import { gi } from "./gameicons.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, shopItems } from "./premium.js";
 import { bagUi, filteredBag } from "./bagview.js";
@@ -194,10 +196,36 @@ function settle(now = Date.now()) {
   handleResults(delta.results, delta.attempts, active, now);
   return delta;
 }
+// Brilho rápido na tela para épicos/lendários (some sozinho; respeita "reduzir movimento" via CSS).
+function celebrate(kind, name) {
+  if (typeof document === "undefined" || state.prefs?.lowFx) return;
+  const el = document.createElement("div");
+  el.className = "celebrate " + kind;
+  el.setAttribute?.("aria-hidden", "true");
+  el.innerHTML = `<b>${kind === "legendary" ? "★ LENDÁRIO ★" : "◆ ÉPICO ◆"}</b><span>${escape(name)}</span>`;
+  if (!document.body?.appendChild) return;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+// Itens raros que chegaram da caça do aquário (servidor): sino de drop + aviso.
+function aquaDropSound(before, after) {
+  if (!before || !after) return;
+  const got = ["ficha", "perola", "fragmento", "ovo"].filter((k) => (after.items?.[k] || 0) > (before.items?.[k] || 0));
+  const caught = (after.list?.length || 0) > (before.list?.length || 0) && (after.stats?.captured || 0) > (before.stats?.captured || 0);
+  if (!got.length && !caught) return;
+  if (state.prefs?.sndSpecial !== false) sound.play(caught ? "epic" : "drop");
+  toast(caught ? "🎣 Seu peixe capturou um novo companheiro!" : "✨ Item raro: " + got.map((k) => ({ ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume" })[k]).join(", "));
+}
 function handleResults(results, attempts, active, now) {
   for (const c of results) {
     const pf = state.prefs || {};
-    if (attempts <= 2 && (c.golden ? pf.sndSpecial !== false : pf.sndCatch !== false)) sound.play(c.escaped ? "escape" : "capture");
+    if (attempts <= 2) {
+      const rar = c.escaped ? 0 : fish[c.id]?.rarity || 1;
+      const kind = c.escaped ? "escape" : c.golden || rar >= 5 ? "legendary" : rar >= 4 ? "epic" : c.newSpecies ? "discover" : c.gems || c.fragment ? "drop" : rar >= 3 ? "rare" : "capture";
+      const special = !["capture", "escape"].includes(kind);
+      if (special ? pf.sndSpecial !== false : pf.sndCatch !== false) sound.play(kind);
+      if (special && !c.escaped && (rar >= 4 || c.golden)) celebrate(rar >= 5 || c.golden ? "legendary" : "epic", fish[c.id]?.name || "");
+    }
     lastResult = { ...c, seq: ++resultSeq };
     if (c.boss?.defeated) {
       const el = $("levelup");
@@ -269,6 +297,7 @@ const online = { on: startOnline, ready: false, syncAt: 0, carry: 0, busy: false
 function applyServer(view) {
   if (!view?.state) return;
   const wasAuto = state.auto;
+  aquaDropSound(state.aqua, view.state.aqua);
   state = view.state;
   online.ready = true;
   online.syncAt = Date.now();
@@ -424,6 +453,8 @@ async function battleCmd(sub, args) {
   const out = r.json.outcomes?.[0];
   if (out?.msg) toast(out.msg);
   aqUi.battle = out?.battle || null;
+  // Toca o resultado quando a animação da batalha termina (0,45 s por golpe, como no aquaui).
+  if (aqUi.battle && state.prefs?.sndBoss !== false) setTimeout(() => sound.play(aqUi.battle?.won ? "victory" : "defeat"), Math.min(40, aqUi.battle.log.length) * 450);
   contentDirty = true;
   render();
 }
@@ -436,6 +467,7 @@ function aquaAction(op, id) {
       aqUi.sub = id;
       if (id === "arena") arenaCall("");
       break;
+    case "zone": aqUi.zone = Number(id); break;
     case "focus": aqUi.focus = aqUi.focus === id ? null : id; break;
     case "adopt": cmd("adopt", { uid: id }); break;
     case "team-add": {
@@ -649,15 +681,15 @@ function render() {
     ["catalog", "Catálogo"],
     ["activities", "Atividades"],
     ["aqua", "Aquário"],
-    ["social", "Comunidade"],
+    ["social", "Comunidade", "Social"],
   ]
     .map(
-      ([id, name]) =>
-        `<button data-tab="${id}" class="${tab === id ? "active" : ""}">${icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span>${name}</span></button>`,
+      ([id, name, short]) =>
+        `<button data-tab="${id}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("fish", 24) : id === "social" ? gi("friends", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["pockets", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas><button class="mini" data-action="look">Visual</button></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<div class="rail">${[["pockets", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}" aria-label="${label}">${icon(ic)}<span class="sr">${label}</span></button>`).join("")}</div><section><div class="section-title sr">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas><button class="mini" data-action="look">Visual</button></div><div class="name">${escape(state.name)}</div><center class="lv-chip" title="Nível ${lv}">${gi("medal",20)}<b>${lv}</b><span class="sr">Pescador · nível ${lv}</span></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small class="xp-line" title="XP · próximo nível em ${fmt(35 * lv ** 2)}">${gi("xp",16)} ${fmt(state.xp)} / ${fmt(35 * lv ** 2)}<span class="sr"> XP · próximo ${35 * lv ** 2}</span></small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat-icons"><span class="stat" title="Espécies">${gi("book",20)}<span class="sr">Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></span><span class="stat" title="Capturas">${gi("hook",20)}<span class="sr">Capturas</span><b>${state.caught}</b></span></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title" title="Equipamento ativo">${gi("hook",18)} <span class="sr">EQUIPAMENTO ATIVO</span></div>${recipes.map((r) => `<div class="gear-row" title="${r.name} · nível ${state.gear[r.id]} · ${r.mat}"><span>${icon(r.id)}</span><b class="gear-lv">${state.gear[r.id]}</b><div class="sr"><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat" title="Poder do conjunto">${gi("sword",18)}<small class="sr">Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div><button data-action="workshop" class="icon-btn" title="Abrir oficina" aria-label="Abrir oficina">${gi("calc",20)}<span class="sr">Abrir oficina</span></button></section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : `${countryCode(geo[state.area].flag)} · ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =
@@ -669,7 +701,13 @@ function render() {
         ? phases[phase]
         : "O rio espera por você.";
   $("controls").innerHTML =
-    `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
+    `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div><button data-action="map" class="icon-btn" title="Trocar de mapa" aria-label="Trocar de mapa">${icon("map")}<span class="sr">Trocar de mapa</span></button>`;
+  const fab = $("fab-auto");
+  if (fab) {
+    fab.textContent = state.auto ? "Ⅱ" : "▶";
+    fab.classList?.toggle?.("on", !!state.auto);
+    fab.setAttribute?.("aria-label", state.auto ? "Pausar pesca" : "Pescar automático");
+  }
   const win = !["town", "fish"].includes(tab);
   // Janelas abertas não são redesenhadas a cada captura (evita botões "pulando" e perda de rolagem).
   const sameWindow = win && lastWindowTab === tab;
@@ -680,10 +718,20 @@ function render() {
   const contentUi = sameWindow && !keep ? captureUi($("content")) : null;
   lastWindowTab = tab;
   contentDirty = false;
+  const oldStage = !keep && sameWindow ? document.querySelector?.("#content .aq-stage") : null;
   if (!keep) $("content").innerHTML =
     (win
       ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
+  if (oldStage) {
+    // Mantém o palco animado da caça vivo entre atualizações (a animação não reinicia).
+    const fresh = document.querySelector?.("#content .aq-stage");
+    if (fresh && fresh.dataset.stage === oldStage.dataset.stage) {
+      const hp = fresh.querySelector(".aq-hero .aq-hp"), oldHp = oldStage.querySelector(".aq-hero .aq-hp");
+      if (hp && oldHp) oldHp.replaceWith(hp);
+      fresh.replaceWith(oldStage);
+    }
+  }
   if (!keep) {
     for (const old of scrollState) {
       const el = document.querySelector?.("#content ." + old.className.split(" ")[0]);
@@ -717,14 +765,15 @@ function updateWorldLog() {
   const el = $("world-log");
   if (!el) return;
   queueMicrotask?.(() => translateTree(el));
+  // Registro compacto: 3 linhas curtas, as mais antigas somem aos poucos (detalhes completos ficam no painel de capturas).
   el.innerHTML = recent
-    .slice(0, 4)
-    .reverse()
-    .map((c) =>
+    .slice(0, 3)
+    .map((c, i) =>
       c.escaped
-        ? `<div class="miss">${escape(c.name)} escapou e sumiu na água</div>`
-        : `<div class="${c.grade === "S" ? "s" : ""}">${escape(fish[c.id].name)} ${c.weight} kg · nota ${c.grade || "?"} · +${c.xpGain || 0} XP${c.golden ? " · ✦ DOURADO!" : ""}${c.boss ? " · ⚔ " + c.boss.dmg : ""}${c.route === "sell" ? " · vendido" : c.route === "release" ? " · solto" : " · guardado"}${c.fragment ? " · ◆ fragmento" : ""}${c.gems ? " · +" + c.gems + " gema" + (c.gems > 1 ? "s" : "") : ""}</div>`,
+        ? `<div class="miss" style="--o:${1 - i * 0.28}">↩ ${escape(c.name)} escapou${c.xpGain ? " · +" + c.xpGain + " XP" : ""}</div>`
+        : `<div class="${c.grade === "S" || c.golden ? "s" : ""}" style="--o:${1 - i * 0.28}">${c.golden ? "✦ " : "🐟 "}${escape(fish[c.id].name)} · ${c.weight} kg${c.grade ? " · " + c.grade : ""} · +${c.xpGain || 0} XP${c.gems ? " · +" + c.gems + "💎" : ""}${c.fragment ? " · ◆" : ""}</div>`,
     )
+    .reverse()
     .join("");
 }
 function updateBossBar() {
@@ -963,7 +1012,33 @@ addEventListener("pageshow", e => {
   if (e.persisted && typeof location !== "undefined") location.reload();
 });
 function accountForms() {
-  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button></form></div>`;
+  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
+}
+// Mostra a resposta logo abaixo do botão, com "carregando" e aviso de servidor acordando (Render gratuito leva até ~1 min).
+function withBusy(btn, msgId, fn) {
+  return async () => {
+    if (!btn || btn.disabled) return;
+    const msg = $(msgId), label = btn.textContent;
+    const say = (t, kind = "") => {
+      if (!msg) return;
+      msg.textContent = t;
+      msg.className = "acct-msg " + kind;
+      msg.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    };
+    btn.disabled = true;
+    btn.classList.add("loading");
+    btn.textContent = "Aguarde…";
+    say("Conectando ao servidor…", "info");
+    const slow = setTimeout(() => say("O servidor está acordando (pode levar até 1 minuto na primeira vez). Não feche a página…", "info"), 4000);
+    try {
+      await fn(say);
+    } finally {
+      clearTimeout(slow);
+      btn.disabled = false;
+      btn.classList.remove("loading");
+      btn.textContent = label;
+    }
+  };
 }
 function bindAccountForms(cs) {
   const enter = () => {
@@ -971,20 +1046,27 @@ function bindAccountForms(cs) {
     location.reload();
   };
   if ($("cloud-login"))
-    $("cloud-login").onclick = async () => {
-      const r = await cloudAuth("login", { login: $("login-id").value.trim(), password: $("login-pass").value });
-      cs(r.status === 200 ? "Conectado. Entrando no jogo online…" : r.json.error || "Falha na conexão.");
-      if (r.status === 200) enter();
-    };
+    $("cloud-login").onclick = withBusy($("cloud-login"), "login-msg", async (say) => {
+      const id = $("login-id").value.trim(), pw = $("login-pass").value;
+      if (!id || !pw) return say("Preencha o e-mail (ou usuário) e a senha.", "err");
+      const r = await cloudAuth("login", { login: id, password: pw });
+      if (r.status === 200) {
+        say("Conectado! Entrando no jogo online…", "ok");
+        cs("");
+        return enter();
+      }
+      say(r.status === 401 ? "E-mail/usuário ou senha incorretos. Confira maiúsculas e o teclado do celular, ou toque em Esqueci a senha." : r.status === 0 ? "Sem conexão com o servidor. Verifique a internet e tente de novo." : r.json.error || "Falha na conexão.", "err");
+    });
   if ($("cloud-forgot"))
-    $("cloud-forgot").onclick = async () => {
+    $("cloud-forgot").onclick = withBusy($("cloud-forgot"), "login-msg", async (say) => {
       const id = $("login-id").value.trim();
-      if (!id) return cs("Digite seu e-mail ou usuário no campo acima e toque de novo em Esqueci a senha.");
+      if (!id) return say("Digite seu e-mail ou usuário no campo acima e toque de novo em Esqueci a senha.", "err");
       const r = await cloudForgot(id);
-      cs(r.status === 200 ? "Se houver conta com esses dados, enviamos um link para o e-mail cadastrado (veja também o spam)." : r.json.error || "Falha ao pedir o link.");
-    };
+      say(r.status === 200 ? "Se houver conta com esses dados, enviamos um link para o e-mail cadastrado (veja também o spam)." : r.json.error || "Falha ao pedir o link.", r.status === 200 ? "ok" : "err");
+    });
   if ($("cloud-register"))
-    $("cloud-register").onclick = async () => {
+    $("cloud-register").onclick = withBusy($("cloud-register"), "reg-msg", async (say) => {
+      const cs = (m) => say(m, /^Conta criada/.test(m) ? "ok" : "err");
       const v = (id) => $(id).value;
       const pw = v("reg-pass"),
         err = !validEmail(v("reg-email")) ? "E-mail inválido."
@@ -998,7 +1080,7 @@ function bindAccountForms(cs) {
       const r = await cloudAuth("register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
       cs(r.status === 200 ? "Conta criada. Bem-vindo, " + r.json.profile.username + "!" : r.json.error || "Falha ao criar conta.");
       if (r.status === 200) enter();
-    };
+    });
 }
 $("settings").onclick = () => {
   save();
@@ -1342,3 +1424,6 @@ setInterval(() => refreshWallet(), 5 * 60000);
 setInterval(() => {
   if (typeof document !== "undefined" && !document.hidden) paintLooks(document);
 }, 120);
+
+// Chat global flutuante (Mundo/Comércio/Dúvidas/Guilda), visível só no modo online.
+if (typeof document !== "undefined" && document.body && !globalThis.__noChatDock) mountChatDock({ isOnline: () => online.on, toast, sound: (k) => sound.play(k) });

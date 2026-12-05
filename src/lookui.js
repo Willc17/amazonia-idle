@@ -1,3 +1,4 @@
+import { sceneBanner } from "./scenes.js";
 // Loja de visuais + provador. Só desenha; compra/equipar passam pelo servidor (app.js).
 import { COSMETICS, SLOTS, cosmetic } from "./cosmetics.js";
 import { drawFisher } from "./art.js";
@@ -15,7 +16,7 @@ export const shownLook = () => lookUi.trying || equippedLook();
 export function lookScreen({ logged }) {
   const owned = ownedLooks(), eq = equippedLook(), cur = shownLook(), w = walletView();
   const items = COSMETICS.filter((c) => c.slot === lookUi.slot);
-  return `<section class="panel look-shop"><h2>Visual do pescador <small class="muted">${logged && w.diamonds !== null ? "você tem " + w.diamonds + " diamantes" : ""}</small></h2>
+  return `${sceneBanner("look")}<section class="panel look-shop"><h2>Visual do pescador <small class="muted">${logged && w.diamonds !== null ? "você tem " + w.diamonds + " diamantes" : ""}</small></h2>
   <p class="muted">Só aparência: nenhum visual dá vantagem na pesca, na caça ou na arena. Prove de graça antes de comprar.${SHOP_OPEN ? "" : " A compra de diamantes abre em breve; quem já tem diamantes pode comprar visuais."}</p>
   <div class="look-wrap"><div class="look-stage"><canvas class="look-canvas" data-look-big width="200" height="240"></canvas>
     <div>${SLOTS.map(([s, n]) => `<small>${n}: <b>${esc(cosmetic(cur[s])?.name || "—")}</b></small>`).join("<br>")}</div>

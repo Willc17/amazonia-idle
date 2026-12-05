@@ -1,3 +1,6 @@
+import { gi } from "./gameicons.js";
+import { sceneBanner } from "./scenes.js";
+import { ITEM_IC } from "./aquaui.js";
 // Mochila com bolsos: visão geral de tudo o que o jogador carrega (peixes, consumíveis, raros, escamas, chocadeira, banco).
 import * as A from "./aquarium.js";
 import * as C from "./companions.js";
@@ -8,6 +11,7 @@ const sum = (o, keys) => keys.reduce((t, k) => t + (o[k] || 0), 0);
 const CONSUMABLES = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente", "pocao", "pocao-forte", "reanimar"];
 const RARES = ["perola", "fragmento", "ficha", "ovo"];
 
+const POCKET_IC = { fish: "fish", equip: "hook", rare: "fragment", scales: "scale", egg: "egg", collection: "chest", materials: "wood", bank: "bank", look: "hat" };
 export function pocketsScreen(s, { online }) {
   const a = s.aqua || A.freshAqua(), prot = s.bag.filter((c) => c.protected).length;
   const cards = [
@@ -22,14 +26,14 @@ export function pocketsScreen(s, { online }) {
     ["look", "Visuais", "Chapéus, óculos, roupas, auras e mascotes.", "Provador", "look"],
   ];
   const open = pockets.open;
-  const list = (keys) => `<div class="aq-grid">${keys.map((k) => `<div class="aq-card"><b>${A.ITEM_NAMES[k] || k}</b><small>${fmt(a.items[k])}</small></div>`).join("")}</div>`;
+  const list = (keys) => `<div class="aq-grid">${keys.map((k) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ITEM_IC[k] || "box", 36)}</span><b>${A.ITEM_NAMES[k] || k}</b><small>${fmt(a.items[k])}</small></div>`).join("")}</div>`;
   const detail =
     open === "equip" ? list(CONSUMABLES) + `<p><button data-action="aqua">Comprar na loja do Aquário</button></p>`
     : open === "rare" ? list(RARES)
-    : open === "scales" ? `<div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card"><b style="color:${e.color}">${e.icon} ${e.name}</b><small>${fmt(a.scales[i])}</small></div>`).join("")}</div>`
+    : open === "scales" ? `<div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${gi("scale", 36, e.color)}</span><b style="color:${e.color}">${e.name}</b><small>${fmt(a.scales[i])}</small></div>`).join("")}</div>`
     : open === "egg" ? `<p>${a.egg ? `Ovo chocando: ${Math.floor((100 * a.egg.prog) / a.egg.need)}% (avança só com o jogo aberto e logado).` : "Chocadeira vazia."} Ovos: ${a.items.ovo}.</p><p><button data-action="aq-incubate" ${!online || a.egg || !a.items.ovo ? "disabled" : ""}>Colocar ovo</button> <button data-action="aq-hatch" ${!online || !a.egg || a.egg.prog < a.egg.need ? "disabled" : ""}>Chocar</button></p>`
     : open === "materials" ? `<p>Madeira ${fmt(s.materials.madeira)} · Metal ${fmt(s.materials.metal)} · Fibra ${fmt(s.materials.fibra)}</p>`
     : open === "bank" ? (online ? `<p>Para: <input id="bank-to" maxlength="20" placeholder="nome do pescador"> Valor: <input id="bank-amount" type="number" min="100" value="1000" class="qty"> <button data-action="bank-send">Enviar</button></p><p class="muted"><small>Contas com 3+ dias. Taxa de 2% sai de circulação. Transferências entre contas do mesmo aparelho/rede são revisadas.</small></p>` : "<p>Entre na conta para usar o banco.</p>")
     : "";
-  return `<section class="pockets"><div class="aq-grid pocket-grid">${cards.map(([id, n, d, badge, go]) => `<button class="aq-card pocket${open === id ? " sel" : ""}" data-action="${go || "pocket:" + id}"><b>${n}</b><small>${d}</small><em>${badge}</em></button>`).join("")}</div>${detail ? `<div class="pocket-detail">${detail}</div>` : ""}</section>`;
+  return `${sceneBanner("pockets")}<section class="pockets"><div class="aq-grid pocket-grid">${cards.map(([id, n, d, badge, go]) => `<button class="aq-card pocket${open === id ? " sel" : ""}" data-action="${go || "pocket:" + id}"><span class="pocket-ic">${gi(POCKET_IC[id], 46)}</span><b>${n}</b><small>${d}</small><em>${badge}</em></button>`).join("")}</div>${detail ? `<div class="pocket-detail">${detail}</div>` : ""}</section>`;
 }

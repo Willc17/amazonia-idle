@@ -1271,44 +1271,28 @@ export function startScene(
     const enter = clamp(resultAge / 0.24, 0, 1),
       leave = clamp((2.7 - resultAge) / 0.4, 0, 1),
       alpha = prefs.reduced ? 1 : Math.min(enter, leave),
-      y = 412 + (prefs.reduced ? 0 : (1 - smooth(enter)) * 25);
+      y = 12 - (prefs.reduced ? 0 : (1 - smooth(enter)) * 24);
+    // Aviso compacto no canto superior direito: não cobre o registro (inferior esquerdo), a barra de chefe (topo central) nem o pescador.
     c.save();
     c.globalAlpha = alpha;
-    rect(260, y, 440, 93, "#102f35ed");
-    rect(260, y, 4, 93, result.escaped ? "#8db6af" : "#e8c57f");
     if (!result.escaped) {
-      fishSprite(320, y + 47, 1.4, result.id, -0.12);
-      const headline = result.golden ? "EXEMPLAR DOURADO" : result.newSpecies ? "NOVA ESPÉCIE" : result.record ? "NOVO RECORDE" : "CAPTURA REGISTRADA";
-      text(headline, 377, y + 24, 12, result.golden ? "#ffe18a" : "#dec38a", "left", 260);
-      text(result.name, 377, y + 48, 18, "#f2e7bf", "left", 260);
+      const rare = result.golden || result.newSpecies || result.record || result.grade === "S";
+      const accent = result.golden ? "#ffe18a" : rare ? "#f5c451" : "#e8c57f";
+      rect(586, y, 362, 62, "#0d2a30e6");
+      rect(586, y + 60, 362, 2, accent);
+      fishSprite(624, y + 32, 0.95, result.id, -0.1);
+      const headline = result.golden ? "✦ EXEMPLAR DOURADO" : result.newSpecies ? "NOVA ESPÉCIE!" : result.record ? "NOVO RECORDE!" : "CAPTURA";
+      text(headline, 666, y + 19, 10, accent, "left", 200);
+      text(result.name, 666, y + 38, 15, "#f2e7bf", "left", 220);
+      text(result.weight + " kg · " + result.length + " cm", 666, y + 54, 11, "#a5c4b7", "left", 200);
       if (result.grade) {
         const gc = { S: "#f5c451", A: "#9fe0a8", B: "#8fc7e8", C: "#c9d3c6", D: "#a3a39a" }[result.grade] || "#c9d3c6";
-        rect(650, y + 22, 34, 34, "#0a2226");
-        rect(650, y + 22, 34, 2, gc);
-        text(result.grade, 667, y + 46, 20, gc);
+        rect(904, y + 14, 32, 32, "#0a2226");
+        rect(904, y + 44, 32, 2, gc);
+        text(result.grade, 920, y + 37, 19, gc);
       }
-      text(
-        result.weight +
-          " kg  ·  " +
-          result.length +
-          " cm" +
-          (result.grade ? "  ·  nota " + result.grade : ""),
-        377,
-        y + 71,
-        13,
-        "#a5c4b7",
-        "left",
-      );
-    } else {
-      text("O peixe escapou", 480, y + 38, 21, "#bdd9c9");
-      text(
-        "A linha volta à água. A jornada continua.",
-        480,
-        y + 65,
-        13,
-        "#9bb9ad",
-      );
     }
+    // Escape: o quadro de fase (canto superior esquerdo) já avisa; não repetimos aqui.
     c.restore();
   }
   function draw(view) {
