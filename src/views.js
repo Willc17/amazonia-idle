@@ -13,6 +13,7 @@ import {
   availableTechnique,
   baitCount,
   estimatePlan,
+  planPreview,
   milestoneValue,
   tutorialSteps,
   researchProgress,
@@ -43,10 +44,28 @@ export const reasons = {
   contract: "Encomenda pronta",
   expedition: "Objetivo da expedição concluído",
   "expedition-limit": "Expedição encerrada no limite de tentativas",
+  "sanctuary-end": "Visita ao santuário concluída",
   "cup-limit": "Tentativas da copa semanal esgotadas",
   lease: "Outra aba assumiu a jornada",
   budget: "Limite de gasto alcançado",
 };
+// O03: rascunho efêmero vindo do catálogo (área + espécie). Só entra no plano ao salvar (configurePlan revalida).
+let draft = null;
+export const setPlanDraft = (d) => (draft = d);
+// O05: próxima ação sugerida para cada parada (rótulo, ação existente).
+export const recover = {
+  full: ["Abrir mochila", "bag"],
+  limit: ["Ajustar limites", "afk"],
+  budget: ["Ajustar orçamento", "afk"],
+  manual: ["Retomar", "toggle"],
+  contract: ["Ver encomenda", "market"],
+};
+export function previewView(pv) {
+  const first = pv.firstStop
+    ? `Primeira parada provável: <b>${pv.firstStop.text}</b> ${Number.isFinite(pv.firstStop.minutes) ? `(no mínimo ~${pv.firstStop.minutes} min se tudo ocupar a vaga/tentativa)` : ""}`
+    : "Sem parada prevista: a rotina segue até você pausar ou o limite de ausência.";
+  return `<div class="plan-preview"><b>Prévia: ${pv.cycle}s por ciclo · até ${pv.attemptsPerHour} tentativas/h · chance média ~${Math.round(pv.chance * 100)}%</b><p>${first}</p><p>Gasto máximo em iscas nesta sessão: ${pv.spendMax} ◉ (orçamento restante ${pv.budgetLeft} ◉). O saldo não muda até a isca ser usada.</p><p>${pv.policy.join(" ")}</p><ul>${pv.stops.map((x) => `<li>${x.text}</li>`).join("")}</ul><details><summary>De onde vêm os bônus</summary><ul>${pv.bonuses.map((b) => `<li><b>${b.from}:</b> ${b.text}</li>`).join("")}</ul></details><small>${pv.note}</small></div>`;
+}
 export function reportView(r, title = "Relatório da jornada") {
   return `<section class="panel session-report"><div class="section-title">SEU TEMPO NO RIO</div><h2>${title}</h2><div class="metrics-grid">${[
     ["Tempo", Math.floor(r.elapsed / 60) + " min"],
@@ -63,7 +82,7 @@ export function reportView(r, title = "Relatório da jornada") {
     )
     .join(
       "",
-    )}</div><p class="muted">Guardadas ${r.kept} · vendidas ${r.sold} · soltas ${r.released} · protegidas ${r.protected}. ${r.weight.toFixed(1)} kg registrados.</p><p class="muted">${r.newSpecies} espécies novas · ${r.records} recordes · componentes: madeira ${r.materials.madeira}, metal ${r.materials.metal}, fibra ${r.materials.fibra}.</p><p class="muted">Iscas consumidas: ceva ${r.baitUsed.ceva}, frutos ${r.baitUsed.fruit}, viva ${r.baitUsed.live}. Kits de preparo: ${r.kitsUsed || 0}.</p>${r.reason ? `<div class="notice">${reasons[r.reason] || esc(r.reason)}</div>` : ""}<div class="session-species">${
+    )}</div><p class="muted">Guardadas ${r.kept} · vendidas ${r.sold} · soltas ${r.released} · protegidas ${r.protected}${r.reserved ? ` (${r.reserved} para encomenda)` : ""}.${r.overflow ? ` <b>${r.overflow} soltas por mochila cheia</b> (nenhuma protegida).` : ""} ${r.weight.toFixed(1)} kg registrados.</p><p class="muted">${r.newSpecies} espécies novas · ${r.records} recordes · componentes: madeira ${r.materials.madeira}, metal ${r.materials.metal}, fibra ${r.materials.fibra}.</p><p class="muted">Iscas consumidas: ceva ${r.baitUsed.ceva}, frutos ${r.baitUsed.fruit}, viva ${r.baitUsed.live}. Kits de preparo: ${r.kitsUsed || 0}.</p>${r.limited ? `<p class="muted">Ausência além do limite: ${Math.round(r.limited / 60)} min não foram simulados (o limite de ausência cresce com melhorias).</p>` : ""}${r.reason ? `<div class="notice">${reasons[r.reason] || esc(r.reason)}${recover[r.reason] ? ` <button class="link" data-action="${recover[r.reason][1]}">${recover[r.reason][0]} →</button>` : ""}</div>` : ""}<div class="session-species">${
     Object.entries(r.species)
       .map(
         ([id, count]) =>
@@ -73,11 +92,12 @@ export function reportView(r, title = "Relatório da jornada") {
   }</div></section>`;
 }
 export function afkView(s) {
-  const p = s.plan,
-    estimate = estimatePlan(s),
+  const d = draft && !s.auto && s.unlocked.includes(draft.area) ? draft : null,
+    p = d ? { ...s.plan, area: d.area, target: d.target } : s.plan,
+    area = d ? d.area : s.area,
     disabled = s.auto ? "disabled" : "";
-  return `<section class="panel"><div class="view-heading"><div><span class="tag">PLANO DE PESCA</span><h2>Prepare sua jornada automática</h2></div>${button("Ver relatório", "report")}</div><p class="muted">Escolha o destino de cada captura e até onde a rotina pode ir. Sempre há pesca gratuita quando as iscas acabam.</p><div class="preset-row">${button("Comércio contínuo", "preset:trade", s.auto)} ${button("Coleção protegida", "preset:collection", s.auto)} ${button("Pesquisa e soltura", "preset:research", s.auto)}</div><form id="plan-form"><fieldset ${disabled}><div class="form-grid"><label>Ambiente<select id="plan-area">${areas.map((a, i) => `<option value="${i}" ${selected(i, s.area)} ${s.unlocked.includes(i) ? "" : "disabled"}>${a[0]}${s.unlocked.includes(i) ? "" : " · bloqueado"}</option>`).join("")}</select></label><label>Modalidade<select id="plan-mode">${modes.map(([id, name]) => `<option value="${id}" ${selected(id, p.mode)}>${name}</option>`).join("")}</select></label><label>Técnica<select id="plan-technique">${techniques.map((t) => `<option value="${t.id}" ${selected(t.id, p.technique)} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name} · ${availableTechnique(s, t.id) ? "disponível" : "nível " + t.level + ", conjunto " + t.power}</option>`).join("")}</select></label><label>Isca<select id="plan-bait">${baitTypes.map((b) => `<option value="${b.id}" ${selected(b.id, p.bait)}>${b.name} · ${b.id === "natural" ? "ilimitada" : baitCount(s, b.id) + " un."}</option>`).join("")}</select></label><label>Espécie preferida<select id="plan-target"><option value="-1">Qualquer espécie</option>${fish
-    .filter((f) => f.area === s.area)
+  return `<section class="panel"><div class="view-heading"><div><span class="tag">PLANO DE PESCA</span><h2>Prepare sua jornada automática</h2></div>${button("Ver relatório", "report")}</div>${d ? `<p class="notice">Rascunho do catálogo: ${areas[d.area][0]} · alvo ${s.records[d.target] ? fish[d.target].name : "espécie ainda não registrada"}. Nada foi aplicado: revise e salve o plano. A preferência aumenta a chance da espécie, não garante a captura. <button class="link" data-action="catalog-back">← Voltar ao catálogo</button></p>` : ""}<p class="muted">Escolha o destino de cada captura e até onde a rotina pode ir. Sempre há pesca gratuita quando as iscas acabam.</p><div class="preset-row">${button("Comércio contínuo", "preset:trade", s.auto)} ${button("Coleção protegida", "preset:collection", s.auto)} ${button("Pesquisa e soltura", "preset:research", s.auto)}</div><form id="plan-form"><fieldset ${disabled}><div class="form-grid"><label>Ambiente<select id="plan-area">${areas.map((a, i) => `<option value="${i}" ${selected(i, area)} ${s.unlocked.includes(i) ? "" : "disabled"}>${a[0]}${s.unlocked.includes(i) ? "" : " · bloqueado"}</option>`).join("")}</select></label><label>Modalidade<select id="plan-mode">${modes.map(([id, name]) => `<option value="${id}" ${selected(id, p.mode)}>${name}</option>`).join("")}</select></label><label>Técnica<select id="plan-technique">${techniques.map((t) => `<option value="${t.id}" ${selected(t.id, p.technique)} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name} · ${availableTechnique(s, t.id) ? "disponível" : "nível " + t.level + ", conjunto " + t.power}</option>`).join("")}</select></label><label>Isca<select id="plan-bait">${baitTypes.map((b) => `<option value="${b.id}" ${selected(b.id, p.bait)}>${b.name} · ${b.id === "natural" ? "ilimitada" : baitCount(s, b.id) + " un."}</option>`).join("")}</select></label><label>Espécie preferida<select id="plan-target"><option value="-1">Qualquer espécie</option>${fish
+    .filter((f) => f.area === area)
     .map(
       (f) =>
         `<option value="${f.id}" ${selected(f.id, p.target)}>${f.name}</option>`,
@@ -109,7 +129,7 @@ export function afkView(s) {
     )
     .join(
       "",
-    )}</div><div class="form-grid"><label>Orçamento de iscas nesta sessão<input id="plan-spendLimit" type="number" min="0" max="100000" value="${p.spendLimit}"></label><label>Reserva mínima de ouro<input id="plan-reserveCoins" type="number" min="0" max="1000000" value="${p.reserveCoins}"></label><label>Parar após tentativas (0 = sem limite)<input id="plan-stopAfter" type="number" min="0" max="100000" value="${p.stopAfter}"></label></div><button type="submit" class="primary">Salvar plano</button></fieldset></form>${s.auto ? '<p class="notice">Pause a pesca para editar o plano. O orçamento e o relatório continuam ao retomar.</p>' : ""}<div class="estimate"><b>Estimativa: ${estimate.cycle}s por ciclo · até ${estimate.attemptsPerHour} tentativas/h</b><small>${estimate.note} Ausência limitada a ${offlineLimit(s)}h. Estoque, proteção e objetivos podem parar antes.</small></div><details><summary>Como técnicas e iscas mudam a pescaria</summary>${techniques.map((t) => `<p><b>${t.name}:</b> ${t.description}</p>`).join("")}${baitTypes.map((b) => `<p><b>${b.name}:</b> ${b.description}</p>`).join("")}<p>Preferência por espécie aumenta seu peso na seleção; não garante a captura. Proteções e reservas de encomenda têm prioridade sobre venda/soltura. Capturas protegidas nunca são descartadas automaticamente; a rotina para se não houver espaço.</p></details></section>${reportView(s.run.report)}`;
+    )}</div><div class="form-grid"><label>Orçamento de iscas nesta sessão<input id="plan-spendLimit" type="number" min="0" max="100000" value="${p.spendLimit}"></label><label>Reserva mínima de ouro<input id="plan-reserveCoins" type="number" min="0" max="1000000" value="${p.reserveCoins}"></label><label>Parar após tentativas (0 = sem limite)<input id="plan-stopAfter" type="number" min="0" max="100000" value="${p.stopAfter}"></label></div><button type="submit" class="primary">Salvar plano</button></fieldset></form>${s.auto ? '<p class="notice">Pause a pesca para editar o plano. O orçamento e o relatório continuam ao retomar.</p>' : ""}${previewView(planPreview(s, capacity(s)))}<p class="muted tiny">Ausência limitada a ${offlineLimit(s)}h. Estoque, proteção e objetivos podem parar antes.</p><details><summary>Como técnicas e iscas mudam a pescaria</summary>${techniques.map((t) => `<p><b>${t.name}:</b> ${t.description}</p>`).join("")}${baitTypes.map((b) => `<p><b>${b.name}:</b> ${b.description}</p>`).join("")}<p>Preferência por espécie aumenta seu peso na seleção; não garante a captura. Proteções e reservas de encomenda têm prioridade sobre venda/soltura. Capturas protegidas nunca são descartadas automaticamente; a rotina para se não houver espaço.</p></details></section>${reportView(s.run.report)}`;
 }
 export function cupView(s, now = Date.now()) {
   const st = cupStatus(s, now),

@@ -27,3 +27,9 @@ Novo PNG `lake-bank.png` (13º asset): ComfyUI local do usuário, SDXL base 1.0 
 Mais seis PNGs originais gerados com image_gen integrada: lake-ground, stream-ground, flood-ground, channel-ground, expedition-ground e boats-atlas. Os terrenos usam apenas fishing-ground do próprio projeto como referência de estilo; barcos usam ribeirinha-atlas próprio. Nenhuma captura de jogo/terceiro foi usada. Agora são12PNG; cinco novos terrenos junto da margem original compõem seis ambientes. PNGs copiados sem alteração, hashes/fontes no manifesto. A descrição anterior de terreno compartilhado aplica-se somente à0.4.
 
 Atlas barcos contém canoa, voadeira e lancha; não possui personagens embarcados animados em cada tipo. Áudio de audio.js é síntese original por código (sem amostras externas). Dados GBIF são snapshot de nomes/identificadores, links de origem preservados, sem textos biológicos copiados; consulte termos do provedor antes de redistribuir conjuntos maiores. Não atribuir licença pública ou exclusividade inventada à arte gerada.
+
+##1.7.0 — última rodada
+
+Nenhum asset raster novo foi gerado ou substituído. As mudanças de renderer usam os atlases existentes: feedback de novidade/recorde/dourado, nome limitado e redução de movimento. Renders em evidence/final-1.7.0 são fixtures derivadas dos assets locais; JPEGs browser/ são capturas do jogo próprio. Sem referências extraídas/ComfyUI nesta rodada.
+
+O histórico abaixo não é uma auditoria completa de todos os PNG/JPEG adicionados até1.6: antes de redistribuir, reconciliar ASSET_MANIFEST/ART_PROMPTS/originais com todos assets atuais. Não inventar licença pública, exclusividade ou validação científica.373peixes semelhantes e poses dos moradores permanecem trabalhos de arte a revisar pelo dono.

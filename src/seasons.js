@@ -1,4 +1,5 @@
 // Eventos sazonais pelo calendário (mês UTC) e mascotes. Efeitos aplicados em catchFish.
+import { FISH_MAX } from "./data.js";
 export const seasons = [
   { id: "carnaval", name: "Carnaval das Águas", months: [1], text: "+25% de ouro nas vendas", gold: 1.25, xp: 1, size: 1 },
   { id: "parintins", name: "Festival de Parintins", months: [5], text: "+30% de XP e peixes dourados mais frequentes", gold: 1, xp: 1.3, size: 1, golden: 2 },
@@ -44,6 +45,6 @@ export function validateSeasonal(pet, golden) {
     p = { id: pet.id, level: pet.level };
   }
   const g = golden ?? [];
-  if (!Array.isArray(g) || g.some((id) => !Number.isInteger(id) || id < 0 || id > 999) || new Set(g).size !== g.length) throw new Error("Save inválido: dourados");
+  if (!Array.isArray(g) || g.some((id) => !Number.isInteger(id) || id < 0 || id > FISH_MAX) || new Set(g).size !== g.length) throw new Error("Save inválido: dourados");
   return { pet: p, golden: [...g] };
 }

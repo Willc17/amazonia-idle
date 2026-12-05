@@ -3,13 +3,53 @@ import { areas, fish, recipes, buildings, regions, regionOf } from "./data.js";
 import { boats } from "./content.js";
 import { level, capacity, cycleSeconds, missions, categories } from "./engine.js";
 import { featureView, workshopExtras, guidanceView, boatView } from "./views.js";
+import { speciesRoute } from "./journey.js";
+import { serverMarketView, playerMarketView, withdrawView } from "./marketview.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge } from "./quality.js";
 import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js";
 import { furniture, plaqueSlots } from "./decor.js";
 import { trophySlots, isRecordTrophy } from "./trophies.js";
 import { worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js";
-import { gemShop, bluePacks, blueUses } from "./market.js";
+import { gemShop } from "./market.js";
+import { founderTiers, supportTerms, supportUrl } from "./support.js";
+import { diamondPacks, shopItems, vipPerks, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js";
+import { cloudReady, cloudToken } from "./cloud.js";
+
+const left = (until) => {
+  const ms = until - Date.now();
+  if (ms <= 0) return "";
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h >= 48 ? Math.floor(h / 24) + " dias" : h + "h" + String(m).padStart(2, "0");
+};
+function diamondShop() {
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+  const w = walletView(), e = entitlements(), m = premiumMult();
+  const online = cloudReady() && SHOP_OPEN, logged = online && cloudToken();
+  const status = !online
+    ? '<p class="shop-note">Pagamentos liberados em breve. A loja já está pronta e abre assim que Pix e cartão forem aprovados.</p>'
+    : !logged
+      ? '<p class="shop-note">Entre na sua conta em <b>Diário de viagem</b> (engrenagem) para comprar diamantes.</p>'
+      : "";
+  const can = (price) => logged && w.diamonds !== null && w.diamonds >= price;
+  const active = [["xp", "XP +50%"], ["gold", "Ouro +50%"], ["quality", "Exemplares maiores"], ["vip", "VIP"]]
+    .filter(([k]) => e[k] > Date.now())
+    .map(([k, n]) => `<span class="chip on">${n} · ${left(e[k])}</span>`)
+    .join("");
+  return `<section class="panel diamond-shop"><h2>${pix("fragment", "blue big")} Loja de diamantes ${m.vip ? '<span class="tag vip">VIP</span>' : ""}<small class="muted">${logged && w.diamonds !== null ? "você tem " + fmt(w.diamonds) + " diamantes" : ""}</small>${logged ? ' <button class="mini" data-action="dia-refresh">Atualizar</button>' : ""}</h2>${SHOP_TEST_MODE ? '<p class="shop-note test-mode"><b>Beta: loja em modo de teste.</b> Nenhum valor é cobrado. Para testar, pague com o cartão 4242 4242 4242 4242, validade futura e CVC 123. Saldos de teste podem ser zerados no lançamento.</p>' : ""}${status}${active ? `<div class="chips">${active}</div>` : ""}
+<h3>Pacotes de diamantes <small class="muted">Pix ou cartão</small></h3><div class="tile-grid">${diamondPacks
+    .map((p) => `<div class="tile">${pix("fragment", "blue huge")}<h4>${fmt(p.diamonds)}${p.bonus ? ` <small class="bonus">+${fmt(p.bonus)} bônus</small>` : ""}</h4><span class="lv">${brl(p.cents)}</span><button data-action="dia-pack:${p.id}" ${logged ? "" : "disabled"}>Pix ou cartão</button>${CRYPTO_OPEN ? `<button data-action="dia-usdt:${p.id}" ${logged ? "" : "disabled"}>USDT (Solana)</button>` : ""}</div>`)
+    .join("")}</div>
+<h3>Boosts</h3><div class="tile-grid">${shopItems
+    .filter((i) => i.kind !== "vip")
+    .map((i) => `<div class="tile">${pix(i.icon, "big")}<h4>${i.name}</h4><p>${i.text}</p><span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button></div>`)
+    .join("")}</div>
+<h3>VIP</h3><div class="tile vip-tile">${pix("trophy", "huge")}<ul>${vipPerks.map((v) => `<li>${v}</li>`).join("")}</ul>${shopItems
+    .filter((i) => i.kind === "vip")
+    .map((i) => `<span class="lv">${pix("fragment", "blue")} ${i.price} · 30 dias</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>${e.vip > Date.now() ? "Renovar" : "Ser VIP"}</button>`)
+    .join("")}</div>
+<ul class="founder-terms">${shopTerms.map((t) => `<li>${t}</li>`).join("")}</ul>${logged && w.ledger.length ? `<details><summary>Histórico</summary><ul class="ledger">${w.ledger.map((l) => `<li>${new Date(l.at).toLocaleString("pt-BR")} · ${l.type}${l.item ? " " + l.item : ""} · ${l.diamonds > 0 ? "+" : ""}${l.diamonds} diamantes</li>`).join("")}</ul></details>` : ""}</section>`;
+}
 import { analyzeArea } from "./analyser.js";
 import { fishThumb } from "./art.js";
 import { bagView } from "./bagview.js";
@@ -55,7 +95,7 @@ export function screenContent(ctx) {
         .join("")}</div></div><h3 class="region-title">${regions[reg].name} · ${got}/${list.length}</h3><div class="catalog-grid">${list
         .map((f) => {
           const r = state.records[f.id];
-          return `<div class="cat-cell ${r ? "" : "unknown"}" title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}</div>`;
+          return `<div class="cat-cell ${r ? "" : "unknown"}" title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}${(() => { const rt = speciesRoute(state, f.id); return rt.ok ? `<button class="link prep" data-action="prep-species:${f.id}" aria-label="Preparar plano para ${r ? f.name : "espécie desconhecida de " + areas[f.area][0]}">Preparar →</button>` : `<small class="lock-hint">${rt.reasons[0]}</small>`; })()}</div>`;
         })
         .join("")}</div>`;
     }
@@ -73,7 +113,10 @@ export function screenContent(ctx) {
     case "market":
       return (
         sellCounter(state) +
-        `<section class="panel gem-shop"><h2>${pix("fragment", "pearl big")} Loja de pérolas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Pérolas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "pearl")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section><section class="panel premium-shop"><h2>${pix("fragment", "blue big")} Gema azul <span class="tag">EM BREVE · PIX</span></h2><p class="muted">Bônus de XP e atalhos. Chega com a versão online (contas e pagamento seguro). Nada é cobrado nesta versão.</p><div class="chips">${blueUses.map((u) => `<span class="chip">${pix("energy")}${u}</span>`).join("")}</div><div class="tile-grid">${bluePacks.map((p) => `<div class="tile soon">${pix("fragment", "blue huge")}<h4>${p.gems} gemas azuis</h4><span class="lv">${p.price}</span><button disabled>Em breve</button></div>`).join("")}</div></section><section class="panel pink-shop"><h2>${pix("fragment", "pink big")} Gema rosa <span class="tag">EM ESTUDO</span></h2><p class="muted">Mercado de troca de peixes e itens entre jogadores. Depende de servidor, contas e análise jurídica antes de existir.</p></section>` +
+        serverMarketView(state, ctx.online) +
+        playerMarketView(state, ctx.online) +
+        withdrawView(ctx.online) +
+        `<section class="panel gem-shop"><h2>${pix("fragment", "pearl big")} Loja de pérolas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Pérolas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "pearl")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section>${diamondShop()}<section class="panel founder-shop"><h2>${pix("star", "big")} Pacotes de Fundador <span class="tag">APOIO</span></h2><p class="muted">Gostou do PlanetFish? Apoie o desenvolvimento até o lançamento oficial. Quem apoiar recebe benefícios de Fundador no lançamento.</p><ul class="founder-terms">${supportTerms.map((t) => `<li>${t}</li>`).join("")}</ul><div class="tile-grid">${founderTiers.map((t) => { const u = supportUrl(t.id); return `<div class="tile founder">${pix("trophy", "big")}<h4>${t.name}</h4><span class="lv">${t.price}</span><ul>${t.perks.map((p) => `<li>${p}</li>`).join("")}</ul>${u ? `<a class="btn" href="${u}" target="_blank" rel="noopener noreferrer">Apoiar via Pix</a>` : `<button disabled>Em breve</button>`}</div>`; }).join("")}</div></section>` +
         `<section class="panel shop-panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
       );
     case "guild":

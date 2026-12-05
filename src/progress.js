@@ -41,7 +41,7 @@ function pick(day, L, n = 3) {
 export function syncQuests(s, now = Date.now()) {
   const day = dayOf(now),
     q = s.activities.quests;
-  if (q && q.day === day) return q;
+  if (q && q.day >= day) return q;
   const L = lvl(s);
   s.activities.quests = {
     day,
@@ -58,7 +58,7 @@ export function questView(s, item) {
 export function claimQuest(s, index, now = Date.now()) {
   const q = syncQuests(s, now),
     it = q.items[index];
-  if (!it || it.claimed) return false;
+  if (!it || it.claimed || q.day !== dayOf(now)) return false;
   const v = questView(s, it);
   if (!v.done) return false;
   it.claimed = true;

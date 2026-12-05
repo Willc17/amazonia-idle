@@ -1,6 +1,6 @@
 // Copa semanal: modalidade individual e local com regras que mudam a cada semana.
 // Não há adversários: as faixas são metas fixas e o recorde é apenas do próprio jogador.
-import { fish, areas } from "./data.js";
+import { fish, areas, FISH_MAX } from "./data.js";
 import { traits } from "./content.js";
 
 const WEEK = 604800000;
@@ -171,7 +171,7 @@ export function validateCup(c) {
     !int(c.attempts, CUP_ATTEMPTS) ||
     !num(c.biggest, 1e4) ||
     !Array.isArray(c.species) ||
-    c.species.some((id) => !int(id, 999)) ||
+    c.species.some((id) => !int(id, FISH_MAX)) ||
     new Set(c.species).size !== c.species.length ||
     !Array.isArray(c.claims) ||
     c.claims.some((i) => !int(i, 2)) ||

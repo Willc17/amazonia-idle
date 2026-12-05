@@ -4,7 +4,7 @@ const HOUR = 3600000;
 export const EVENT_CYCLE = 3 * HOUR;
 export const EVENT_LENGTH = HOUR;
 export const worldEvents = [
-  { id: "piracema", name: "Piracema", text: "+50% XP de captura", xp: 1.5, fragments: 1, size: 1, chance: 0 },
+  { id: "piracema", name: "Maré de XP", text: "+50% XP de captura", xp: 1.5, fragments: 1, size: 1, chance: 0 },
   { id: "cheia", name: "Cheia dos Gigantes", text: "Exemplares 15% maiores", xp: 1, fragments: 1, size: 1.15, chance: 0 },
   { id: "lua", name: "Lua de Fragmentos", text: "Fragmentos ×2", xp: 1, fragments: 2, size: 1, chance: 0 },
   { id: "cardume", name: "Cardume em festa", text: "+6 pontos de chance de captura", xp: 1, fragments: 1, size: 1, chance: 0.06 },

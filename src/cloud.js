@@ -1,19 +1,35 @@
 // Cliente da conta na nuvem (server/cloud-server.mjs). Desligado enquanto CLOUD_API estiver vazio.
-export const CLOUD_API = ""; // ex.: "https://api.planetfish.io" quando houver hospedagem
+const PROD_API = "https://planetfish-api.onrender.com"; // servidor no Render
+// QA: ?api=http://127.0.0.1:PORTA só vale quando a própria página roda em localhost (evita link malicioso desviar senhas).
+const localApi = (() => {
+  try {
+    const h = globalThis.location?.hostname;
+    const v = new URLSearchParams(globalThis.location?.search || "").get("api") || "";
+    return (h === "127.0.0.1" || h === "localhost") && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+})();
+export const CLOUD_API = localApi || PROD_API;
 const TK = "planetfish-cloud-token", RV = "planetfish-cloud-rev";
 const ls = () => (typeof localStorage !== "undefined" ? localStorage : null);
 export const cloudReady = () => /^https?:\/\//.test(CLOUD_API);
 export const cloudToken = () => ls()?.getItem(TK) || "";
 async function call(path, method = "GET", body) {
-  const r = await fetch(CLOUD_API + path, {
+  let r;
+  try {
+    r = await fetch(CLOUD_API + path, {
     method,
     headers: { "Content-Type": "application/json", ...(cloudToken() ? { Authorization: "Bearer " + cloudToken() } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
+  } catch {
+    return { status: 0, json: { error: "sem conexão com o servidor" } };
+  }
   return { status: r.status, json: await r.json().catch(() => ({})) };
 }
-export async function cloudAuth(kind, email, password) {
-  const r = await call("/api/" + (kind === "register" ? "register" : "login"), "POST", { email, password });
+export async function cloudAuth(kind, data) {
+  const r = await call("/api/" + (kind === "register" ? "register" : "login"), "POST", data);
   if (r.status === 200) {
     ls()?.setItem(TK, r.json.token);
     ls()?.setItem(RV, String(r.json.revision || 0));
@@ -33,6 +49,26 @@ export async function cloudPull() {
   return r;
 }
 export function cloudLogout() {
+  setOnlineMode(false);
   ls()?.removeItem(TK);
   ls()?.removeItem(RV);
 }
+// Loja premium: o servidor decide saldo e direitos. O cliente só pede.
+export const cloudCryptoCheckout = (pack) => call("/api/crypto/checkout", "POST", { pack });
+export const cloudWithdrawInfo = () => call("/api/withdraw");
+export const cloudWithdraw = (diamonds, address) => call("/api/withdraw", "POST", { diamonds, address });
+export const cloudTrade = (fishId) => call("/api/trade" + (Number.isInteger(fishId) ? "?fish=" + fishId : ""));
+export const cloudTradeList = (uid, price) => call("/api/trade/list", "POST", { uid, price });
+export const cloudTradeBuy = (listing, price) => call("/api/trade/buy", "POST", { listing, price });
+export const cloudTradeCancel = (listing) => call("/api/trade/cancel", "POST", { listing });
+export const cloudMarket = () => call("/api/market");
+export const cloudGame = () => call("/api/game");
+export const cloudCmd = (cmds) => call("/api/game/cmd", "POST", { cmds });
+const MODE = "planetfish-mode";
+export const onlineMode = () => cloudReady() && !!cloudToken() && ls()?.getItem(MODE) === "online";
+export const setOnlineMode = (on) => (on ? ls()?.setItem(MODE, "online") : ls()?.removeItem(MODE));
+export const cloudMe = () => call("/api/me");
+export const cloudCompleteProfile = (username, birthDate) => call("/api/me", "PUT", { username, birthDate });
+export const cloudWallet = () => call("/api/wallet");
+export const cloudCheckout = (pack) => call("/api/checkout", "POST", { pack });
+export const cloudBuy = (item, key) => call("/api/shop/buy", "POST", { item, key });

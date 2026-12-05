@@ -1,4 +1,4 @@
-import { fish, areas, FISH_MAX, AREA_MAX, regionOf } from "./data.js";
+import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf } from "./data.js";
 import {
   techniques,
   baitTypes,
@@ -13,6 +13,7 @@ import {
   researchThresholds,
 } from "./content.js";
 import { validateSeasonal } from "./seasons.js";
+import { premiumMult } from "./premium.js";
 import { validateBosses, bossUnlocked } from "./bosses.js";
 import { validateProgress } from "./progress.js";
 import { validateDecor } from "./decor.js";
@@ -34,6 +35,9 @@ export const blankReport = () => ({
   sold: 0,
   released: 0,
   protected: 0,
+  reserved: 0,
+  overflow: 0,
+  limited: 0,
   xp: 0,
   coinsIn: 0,
   coinsOut: 0,
@@ -125,7 +129,7 @@ export function availableTechnique(s, id) {
   const t = techniques.find((t) => t.id === id);
   return !!t && rank(s) >= t.level && strength(s) >= t.power;
 }
-export function configurePlan(s, patch) {
+export function configurePlan(s, patch, now = Date.now()) {
   if (s.auto || !patch || typeof patch !== "object") return false;
   const p = { ...s.plan, ...patch, enabled: true };
   if (
@@ -161,7 +165,7 @@ export function configurePlan(s, patch) {
         expeditions.find((e) => e.id === s.activities.expedition.id).area)
   )
     return false;
-  if (p.mode === "cup" && !cupAllowed(s, p.area)) return false;
+  if (p.mode === "cup" && !cupAllowed(s, p.area, now)) return false;
   s.plan = p;
   s.area = p.area;
   s.run.carryMs = 0;
@@ -176,19 +180,22 @@ export function quickConfigure(s, patch, now = Date.now()) {
     plan = structuredClone(s.plan),
     area = s.area;
   s.auto = false;
-  if (!configurePlan(s, patch)) {
+  if (!configurePlan(s, patch, now)) {
     s.auto = wasAuto;
     s.run = run;
     s.plan = plan;
     s.area = area;
     return false;
   }
-  s.run = run;
+  s.run = structuredClone(run);
   if (wasAuto) {
     s.run.status = "paused";
     if (!startRun(s, now)) {
-      s.run.report.reason = "manual";
-      s.run.status = "paused";
+      s.run = run;
+      s.plan = plan;
+      s.area = area;
+      s.auto = wasAuto;
+      return false;
     }
   }
   return true;
@@ -299,26 +306,54 @@ export function poolWeights(s, pool, effectiveBait = null) {
     return w;
   });
 }
-export function routeCapture(s, c, { capacity = 200, offline = false } = {}) {
+// O02: decisão única de destino (pura). Precedência: encomenda/proteção > modo pesquisa > destino do plano;
+// mochila cheia transforma "guardar" em soltura (a rotina com proteções para antes via guardAttempt).
+export function routeDecision(s, c, { capacity = 200, offline = false } = {}) {
   const p = s.plan,
     contract = contracts.find((x) => x.id === s.activities.contract?.id),
     reserved =
-      contract &&
+      !!contract &&
       c.id === contract.fish &&
       s.bag.filter((x) => x.id === c.id).length < contract.quantity;
-  const protectedCatch =
-    p.enabled &&
-    ((p.protectNew && c.newSpecies) ||
-      (p.protectRecords && c.record) ||
-      (p.protectRare && (fish[c.id].rarity >= 5 || c.grade === "S")) ||
-      reserved);
+  const why = !p.enabled
+    ? reserved ? "reserved" : offline ? "offline" : "manual"
+    : reserved ? "reserved"
+    : p.protectNew && c.newSpecies ? "new"
+    : p.protectRecords && c.record ? "record"
+    : p.protectRare && (fish[c.id].rarity >= 5 || c.grade === "S") ? "rare"
+    : p.mode === "research" ? "research"
+    : p.action === "smart" ? (fish[c.id].rarity <= 2 ? "smart-common" : "smart-rare")
+    : "plan";
+  const protectedCatch = p.enabled && ["reserved", "new", "record", "rare"].includes(why);
   let action = p.enabled ? p.action : offline ? "sell" : "keep";
   if (p.enabled && p.mode === "research") action = "release";
   if (action === "smart") action = fish[c.id].rarity <= 2 ? "sell" : "release";
   if (protectedCatch || reserved) action = "keep";
+  let overflow = false;
   if (action === "keep" && s.bag.length >= capacity) {
     action = "release";
+    overflow = true;
   }
+  return { action, why: overflow ? "overflow" : why, protected: protectedCatch, reserved };
+}
+export const routeReasons = {
+  manual: "pesca manual guarda",
+  offline: "ausência sem plano vende",
+  reserved: "reservado para a encomenda",
+  new: "protegido: espécie nova",
+  record: "protegido: recorde",
+  rare: "protegido: raro ou nota S",
+  research: "modo pesquisa solta",
+  "smart-common": "Auto: comum vendido",
+  "smart-rare": "Auto: incomum solto",
+  plan: "destino do plano",
+  overflow: "mochila cheia: solto",
+};
+export function routeCapture(s, c, opts = {}) {
+  const d = routeDecision(s, c, opts),
+    protectedCatch = d.protected,
+    reserved = d.reserved;
+  let action = d.action;
   if (action === "keep") {
     const item = {
       id: c.id,
@@ -341,20 +376,20 @@ export function routeCapture(s, c, { capacity = 200, offline = false } = {}) {
                 : "",
     };
     s.bag.push(item);
-    return { action, protected: !!protectedCatch, coins: 0, xp: 0 };
+    return { action, why: d.why, protected: !!protectedCatch, coins: 0, xp: 0 };
   }
   if (action === "sell") {
     s.coins += c.value;
     if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
-    return { action, protected: false, coins: c.value, xp: 0 };
+    return { action, why: d.why, protected: false, coins: c.value, xp: 0 };
   }
   const xp = s.specialization === "guardian" ? 15 : 10,
     coins = s.specialization === "guardian" ? 10 : 8;
   s.xp += xp;
   s.coins += coins;
   s.released++;
-  return { action: "release", protected: false, coins, xp };
+  return { action: "release", why: d.why, protected: false, coins, xp };
 }
 export function guardAttempt(s, capacity) {
   if (
@@ -562,7 +597,7 @@ export function researchProgress(s, area) {
     // 1.4: pontos do mundo (10+) têm 20 espécies; metas menores para a maestria ser alcançável.
     table = area >= 10 ? [1, 3, 6, 12, 25] : researchThresholds,
     threshold = table[rank] ?? table[table.length - 1],
-    pool = fish.filter((f) => f.area === area),
+    pool = fishAt(area),
     done = pool.filter(
       (f) => (s.research.studies[f.id] || 0) >= threshold,
     ).length;
@@ -672,8 +707,79 @@ export function estimatePlan(s) {
           (baitTypes.find((b) => b.id === s.plan.bait)?.bonus || 0),
       ),
     ),
+    technique: p.tech.name,
     note: "Estimativa aproximada; espécie, sorte e consumo mudam o resultado.",
   };
+}
+
+
+// O01: prévia somente leitura do plano AFK. Deriva de estimatePlan/prepareBait/guardAttempt/premiumMult;
+// não altera estado nem consome RNG. Um único `now` controla a projeção inteira.
+export function planPreview(s, cap, now = Date.now()) {
+  const est = estimatePlan(s),
+    p = s.plan,
+    bait = baitTypes.find((b) => b.id === p.bait) || baitTypes[0],
+    stock = baitCount(s, bait.id),
+    budgetLeft = Math.max(0, p.spendLimit - (s.run.spent || 0)),
+    coinsFree = Math.max(0, s.coins - p.reserveCoins),
+    packs = bait.cost && p.autoBuy ? Math.floor(Math.min(budgetLeft, coinsFree) / bait.cost) : 0,
+    baitTries = bait.id === "natural" ? Infinity : stock + packs * 10,
+    free = Math.max(0, cap - s.bag.length),
+    bagStops = p.stopOnFull || p.protectNew || p.protectRecords || p.protectRare || !!s.activities?.contract,
+    left = p.stopAfter > 0 ? Math.max(0, p.stopAfter - (s.run.report?.attempts || 0)) : Infinity,
+    stops = [];
+  if (Number.isFinite(left)) stops.push({ id: "limit", at: left, text: `Para após ${left} tentativas restantes.` });
+  if (bagStops) stops.push({ id: "full", at: free, text: free ? `Para quando a mochila lotar (${free} vagas livres; vendas/solturas não ocupam).` : "Mochila cheia: a rotina não começa até liberar espaço." });
+  else if (!free) stops.push({ id: "full-pass", at: Infinity, text: "Mochila cheia: capturas não protegidas seguem o destino sem parar." });
+  if (Number.isFinite(baitTries)) stops.push({ id: "bait", at: baitTries, soft: true, text: baitTries ? `${bait.name} rende ~${baitTries} tentativas (${stock} em estoque${packs ? ` + ${packs} pacote(s) dentro do orçamento` : ""}); depois segue com isca natural grátis.` : `Sem ${bait.name} disponível: pesca com isca natural grátis.` });
+  stops.sort((a, b) => a.at - b.at);
+  const hard = stops.find((x) => !x.soft && Number.isFinite(x.at)),
+    m = premiumMult(now),
+    prem = m.vip ? "VIP" : "boost",
+    bonuses = [
+      { from: "Técnica " + est.technique, text: `tempo ×${p.enabled ? (profile(s).tech.time).toFixed(2) : "1.00"}, chance ${signed(profile(s).chance)}` },
+      { from: bait.name, text: bait.bonus ? `chance ${signed(bait.bonus)} enquanto houver estoque` : "sem bônus, sem custo" },
+    ];
+  if (s.dock) bonuses.push({ from: "Píer", text: `−${s.dock}s por ciclo` });
+  if (s.improvements?.hull || s.boat > 1) bonuses.push({ from: "Barco", text: "ciclo mais curto" });
+  if (m.xp > 1) bonuses.push({ from: "Loja (" + prem + ")", text: `XP ×${m.xp.toFixed(2)}` });
+  if (m.gold > 1) bonuses.push({ from: "Loja (" + prem + ")", text: `ouro ×${m.gold.toFixed(2)}` });
+  if (m.size > 1) bonuses.push({ from: "Loja (" + prem + ")", text: `tamanho ×${m.size.toFixed(2)}` });
+  return {
+    now,
+    cycle: est.cycle,
+    attemptsPerHour: est.attemptsPerHour,
+    chance: est.expectedChance,
+    spendMax: Math.min(budgetLeft, packs * bait.cost),
+    budgetLeft,
+    stops,
+    firstStop: hard ? { ...hard, minutes: Math.ceil((hard.at * est.cycle) / 60) } : null,
+    bonuses,
+    policy: [
+      s.activities?.contract ? "Encomenda ativa: exemplares pedidos ficam guardados até completar." : "",
+      [p.protectNew && "espécies novas", p.protectRecords && "recordes", p.protectRare && "raros e nota S"].filter(Boolean).join(", ").replace(/^(.+)$/, "Sempre guardados: $1."),
+      p.mode === "research" ? "Modo pesquisa: o resto é solto." : { keep: "O resto é guardado.", sell: "O resto é vendido.", release: "O resto é solto.", smart: "O resto: comuns (◆◆) vendidos, demais soltos." }[p.action] || "",
+    ].filter(Boolean),
+    note: "Estimativa: sorte, espécie e proteções mudam o resultado. Não é promessa de capturas.",
+  };
+}
+const signed = (x) => (x >= 0 ? "+" : "−") + Math.round(Math.abs(x) * 100) + " pts";
+
+// O03: da espécie ao próximo passo. Pura: não viaja, compra nem inicia; o rascunho é revalidado por configurePlan.
+export function speciesRoute(s, id) {
+  const f = fish[id];
+  if (!f || !areas[f.area]) return { ok: false, reasons: ["Espécie sem ponto de pesca conhecido no jogo."] };
+  const a = areas[f.area],
+    reasons = [];
+  if (s.auto) reasons.push("Pause a pesca automática para editar o plano.");
+  if (!s.unlocked.includes(f.area)) {
+    const need = [];
+    if (rank(s) < a[1]) need.push("nível " + a[1]);
+    if (f.area >= 3 && !s.boat) need.push("um barco");
+    if (s.coins < a[2]) need.push(a[2] + " ouro");
+    reasons.push(`${a[0]} está bloqueado${need.length ? ": precisa de " + need.join(", ") : ": desbloqueie no mapa"}.`);
+  }
+  return { ok: !reasons.length, area: f.area, areaName: a[0], target: id, reasons };
 }
 
 export function validateJourney(input, base) {
@@ -883,6 +989,7 @@ export function validateJourney(input, base) {
     const result = blankReport();
     for (const k of Object.keys(result)) {
       if (["materials", "baitUsed", "species", "reason"].includes(k)) continue;
+      if (["reserved", "overflow", "limited"].includes(k) && o[k] === undefined) continue;
       if (
         !num(o[k], k === "startedAt" || k === "lastAt" ? 4102444800000 : 1e12)
       )
@@ -952,6 +1059,7 @@ export function manageCapture(s, uid, action) {
   }
   if (action === "study") return studyCapture(s, uid);
   if (!["sell", "release"].includes(action)) return false;
+  if (c.protected) return false;
   s.bag.splice(index, 1);
   if (action === "sell") {
     s.coins += c.value;
@@ -963,4 +1071,22 @@ export function manageCapture(s, uid, action) {
     s.released++;
   }
   return true;
+}
+
+// Protection commands are explicit and idempotent, unlike the single-item toggle.
+export function manageSelection(s, ids, action) {
+  const selected = new Set(ids), result = { changed: 0, coins: 0, protected: 0 };
+  if (!["sell", "release", "protect", "unprotect"].includes(action)) return result;
+  for (const c of [...s.bag]) {
+    if (!selected.has(c.uid)) continue;
+    if (action === "protect" || action === "unprotect") {
+      const value = action === "protect";
+      if (c.protected !== value) { c.protected = value; result.changed++; }
+    } else if (c.protected) result.protected++;
+    else if (manageCapture(s, c.uid, action)) {
+      result.changed++;
+      if (action === "sell") result.coins += c.value;
+    }
+  }
+  return result;
 }

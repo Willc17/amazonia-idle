@@ -1,4 +1,8 @@
 import { taxonomy } from "./taxonomy.js";
+import { applyCommand, COMMANDS } from "./commands.js";
+import { setServerMarket, setTradeView, setWithdrawView } from "./marketview.js";
+import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
+import { countryCode, eventPresentation } from "./hud.js";
 import { environmentAt } from "./environment.js";
 import { createSound } from "./audio.js";
 import {
@@ -17,12 +21,14 @@ import {
   completeProject,
   claimMilestone,
   manageCapture,
+  manageSelection,
   upgradeBoat,
   offlineLimit,
   availableTechnique,
   buyBait,
   autoStart,
   quickConfigure,
+  speciesRoute,
 } from "./journey.js";
 import { contracts, expeditions, boats } from "./content.js";
 import {
@@ -33,6 +39,7 @@ import {
   reportView,
   reasons,
   boatView,
+  setPlanDraft,
 } from "./views.js";
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
@@ -47,9 +54,11 @@ import { feedbackForm, sendFeedback } from "./feedback.js";
 import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, achievementsView, bossesView, bossBar } from "./panels.js";
 import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
-import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems, bluePacks, blueUses } from "./market.js";
+import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout } from "./cloud.js";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode } from "./cloud.js";
+import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
+import { setWalletView, shopItems } from "./premium.js";
 import { bagUi, filteredBag } from "./bagview.js";
 import { screenContent } from "./screens.js";
 import { eventAt, clock } from "./events.js";
@@ -109,8 +118,10 @@ try {
     audioPreferences = raw;
 } catch {}
 const sound = createSound(audioPreferences);
+// Modo online: o save local (amazonia-v1) fica intocado; o estado do jogo vem do servidor.
+const startOnline = onlineMode();
 const initial = load(storage, Date.now(), Math.random, {
-  readOnly: !initialLease.owned,
+  readOnly: !initialLease.owned || startOnline,
 });
 let state = initial.state,
   report = initial.report,
@@ -159,6 +170,13 @@ function ownsSession() {
   return true;
 }
 function settle(now = Date.now()) {
+  if (online.on) {
+    if (online.ready && state.auto) {
+      tick = Math.min(cycleSeconds(state), online.carry + (now - online.syncAt) / 1000);
+      phase = Math.min(4, Math.floor(tick / (cycleSeconds(state) / 5)));
+    }
+    return null;
+  }
   if (sessionConflict) return null;
   const active = state.auto,
     delta = advanceSimulation(state, now, Math.random, {
@@ -166,8 +184,12 @@ function settle(now = Date.now()) {
     });
   tick = state.run.carryMs / 1000;
   phase = Math.min(4, Math.floor(tick / (cycleSeconds(state) / 5)));
-  for (const c of delta.results) {
-    if (delta.attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
+  handleResults(delta.results, delta.attempts, active, now);
+  return delta;
+}
+function handleResults(results, attempts, active, now) {
+  for (const c of results) {
+    if (attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
     lastResult = { ...c, seq: ++resultSeq };
     if (c.boss?.defeated) {
       const el = $("levelup");
@@ -199,13 +221,9 @@ function settle(now = Date.now()) {
               "registrado"),
     );
   }
-  if (now - runtimeLast > 5000 && delta.attempts)
+  if (now - runtimeLast > 5000 && attempts)
     log(
-      "Retomada: " +
-        delta.attempts +
-        " tentativas · " +
-        delta.coins +
-        " ouro",
+      "Retomada: " + attempts + " tentativas",
     );
   runtimeLast = Math.max(runtimeLast, now);
   if (active && !state.auto) {
@@ -214,22 +232,86 @@ function settle(now = Date.now()) {
     // Estilo idle: ao parar, continua no mapa; o motivo aparece no painel de automações.
     toast(reasons[state.run.report.reason] || "Rotina encerrada");
   }
-  return delta;
 }
 function save() {
+  if (online.on) return; // nunca grava o estado do servidor no save local
   if (!ownsSession()) return;
   settle();
   storageOK = persist(storage, state);
   if (!storageOK) toast("Armazenamento indisponível. Exporte seu progresso.");
 }
+let modalReturn = null, windowReturn = null, returnAfterRender = false;
 function modal(html) {
+  modalReturn = focusDescriptor(document.activeElement);
   $("modal-content").innerHTML = html;
   translateTree($("modal-content"));
+  const heading = $("modal-content").querySelector?.("h2");
+  if (heading) {
+    heading.id = "modal-title";
+    $("modal").setAttribute("aria-labelledby", "modal-title");
+  }
   $("modal").showModal();
 }
 function log(s) {
   logs.unshift(s);
   logs = logs.slice(0, 8);
+}
+const online = { on: startOnline, ready: false, syncAt: 0, carry: 0, busy: false };
+// Aplica o estado devolvido pelo servidor (fonte da verdade) e mostra as capturas que ele simulou.
+function applyServer(view) {
+  if (!view?.state) return;
+  const wasAuto = state.auto;
+  state = view.state;
+  online.ready = true;
+  online.syncAt = Date.now();
+  online.carry = (state.run?.carryMs || 0) / 1000;
+  runtimeLast = online.syncAt;
+  handleResults(view.results || [], view.attempts || 0, wasAuto, online.syncAt);
+}
+async function onlinePoll() {
+  if (!online.on || online.busy) return;
+  online.busy = true;
+  const r = await cloudGame();
+  online.busy = false;
+  if (r.status === 200) {
+    applyServer(r.json);
+    render();
+  } else if (r.status === 401 || r.status === 403) {
+    toast(r.json.error || "Sessão online encerrada.");
+    leaveOnline();
+  } else if (!online.ready) toast("Servidor indisponível. Tentando de novo…");
+}
+async function onlineCommand(a, id, args) {
+  const r = await cloudCmd([{ a, id, args }]);
+  if (r.status !== 200) return toast(r.json.error || "Sem conexão com o servidor.");
+  applyServer(r.json);
+  contentDirty = true;
+  afterCommand(r.json.outcomes?.[0]);
+  render();
+  if (a.startsWith("market-")) refreshMarket();
+}
+function leaveOnline() {
+  setOnlineMode(false);
+  location.reload();
+}
+// Executa um comando econômico. Local: aplica no estado do navegador. Online: o servidor decide e devolve o estado.
+function runCommand(a, id = "", args = null) {
+  if (online.on) {
+    onlineCommand(a, id, args);
+    return null;
+  }
+  const res = applyCommand(state, a, id, args, Date.now());
+  afterCommand(res);
+  return res;
+}
+function afterCommand(res) {
+  if (!res) return;
+  if (res.msg) toast(res.msg);
+  if (res.go === "fish") {
+    tab = "fish";
+    worldMode = "fish";
+    tick = 0;
+  } else if (res.go === "afk") navigate("afk");
 }
 function act(action) {
   contentDirty = true;
@@ -267,18 +349,13 @@ const windowTitles = {
 // Janelas de menu flutuam sobre o mundo (como na referência); vila e pesca ficam abaixo dele.
 function placeWindow(win) {
   const el = $("content"),
-    center = el?.closest?.(".center"),
-    world = document.querySelector?.(".world");
+    center = el?.closest?.(".center");
   if (!el || !center) return;
   center.classList.toggle("window-open", win);
-  if (win && world && innerWidth > 760) {
-    el.style.top = world.offsetTop + "px";
-    // Janela ocupa pelo menos a altura do cenário e, se couber, quase a tela toda.
-    el.style.height = Math.max(world.offsetHeight, innerHeight - world.getBoundingClientRect().top - 16) + "px";
-  } else {
-    el.style.top = "";
-    el.style.height = "";
-  }
+  document.body.classList.toggle("in-window", win);
+  el.classList.toggle("bag-window", win && tab === "bag");
+  el.style.top = "";
+  el.style.height = "";
 }
 const recent = [];
 let fieldCache = { key: "", value: null };
@@ -288,14 +365,43 @@ function fieldAnalysis() {
     fieldCache = { key, value: analyzeArea(state, state.area, Math.max(Date.now(), state.last)) };
   return fieldCache.value;
 }
+async function refreshMarket() {
+  if (!online.on) return;
+  const [r, t, wd] = await Promise.all([cloudMarket(), cloudTrade(), cloudWithdrawInfo()]);
+  if (r.status === 200) setServerMarket(r.json);
+  if (t.status === 200) setTradeView(t.json);
+  if (wd.status === 200) setWithdrawView(wd.json);
+  contentDirty = true;
+  render();
+}
+async function tradeAction(a, id) {
+  let r;
+  if (a === "trade-list") {
+    const price = Number($("tp-" + id)?.value);
+    if (!Number.isInteger(price) || price < 1) return toast("Informe o preço em diamantes (número inteiro).");
+    r = await cloudTradeList(decodeURIComponent(id), price);
+  } else if (a === "trade-buy") {
+    const [listing, price] = id.split("~");
+    r = await cloudTradeBuy(listing, Number(price));
+  } else r = await cloudTradeCancel(id);
+  if (r.status !== 200) return toast(r.json.error || "Sem conexão com o servidor.");
+  if (r.json.state) applyServer({ state: r.json.state });
+  toast(a === "trade-list" ? "Peixe anunciado." : a === "trade-buy" ? "Compra concluída: o peixe está na sua mochila." : "Anúncio cancelado: o peixe voltou para a mochila.");
+  refreshWallet();
+  refreshMarket();
+}
 function navigate(to) {
+  if (to === "market") refreshMarket();
+  if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
   tab = to;
   contentDirty = true;
   if (to === "town" || buildings.some(([id]) => id === to)) worldMode = "town";
   if (to === "fish") {
     worldMode = "fish";
     // Entrar no mapa de pesca já liga a rotina automática.
-    if (!state.auto && ownsSession()) {
+    if (online.on) {
+      if (!state.auto && online.ready) runCommand("autostart");
+    } else if (!state.auto && ownsSession()) {
       settle();
       if (autoStart(state, Date.now())) save();
     }
@@ -307,9 +413,7 @@ function navigate(to) {
 function revealContent() {
   const el = $("content");
   if (!el || tab === "town" || tab === "fish" || typeof el.scrollIntoView !== "function") return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   el.setAttribute("tabindex", "-1");
-  (document.querySelector?.(".world") || el).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
   el.focus?.({ preventScroll: true });
   el.classList.remove("flash");
   void el.offsetWidth;
@@ -354,7 +458,7 @@ function render() {
   $("profile").innerHTML =
     `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
-    worldMode === "town" ? "VILA RIBEIRINHA" : `${geo[state.area].flag} ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
+    worldMode === "town" ? "VILA RIBEIRINHA" : `${countryCode(geo[state.area].flag)} · ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =
     worldMode === "town" ? "Porto das Águas" : areas[state.area][0];
   $("scene-label").textContent =
@@ -367,21 +471,43 @@ function render() {
     `<div class="progress"><small id="cycle-status">${state.auto ? phases[phase] : "Pesca automática • ciclo de " + cycleSeconds(state) + " segundos"}</small><div class="bar"><i id="cycle-bar" style="width:${(tick / cycleSeconds(state)) * 100}%"></i></div></div>${button("Trocar de mapa", "map")}`;
   const win = !["town", "fish"].includes(tab);
   // Janelas abertas não são redesenhadas a cada captura (evita botões "pulando" e perda de rolagem).
-  const keep = win && !contentDirty && lastWindowTab === tab;
+  const sameWindow = win && lastWindowTab === tab;
+  const keep = sameWindow && !contentDirty;
+  const scrollState = sameWindow ? [...(document.querySelectorAll?.("#content .win-body, #content .bag-grid2, #content .bag-detail") || [])].map(el => ({ className: el.className, top: el.scrollTop })) : [];
+  const active = document.activeElement;
+  const activeControl = sameWindow && active?.closest?.("#content") ? focusDescriptor(active) : null;
+  const contentUi = sameWindow && !keep ? captureUi($("content")) : null;
   lastWindowTab = tab;
   contentDirty = false;
   if (!keep) $("content").innerHTML =
     (win
       ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
-      : "") + interiorScene(tab, pix) + content();
+      : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
+  if (!keep) {
+    for (const old of scrollState) {
+      const el = document.querySelector?.("#content ." + old.className.split(" ")[0]);
+      if (el) el.scrollTop = old.top;
+    }
+    restoreFocus(document, activeControl);
+  }
   placeWindow(win);
+  $("content").setAttribute("role", "region");
+  $("content").setAttribute("aria-label", t(windowTitles[tab] || "Mundo"));
   updateEvent();
   updateWorldLog();
+  const rightUi = captureUi($("right")),
+    rightFocus = active?.closest?.("#right") ? focusDescriptor(active) : null;
   $("right").innerHTML = questBoard(state, Math.max(Date.now(), state.last)) + automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
-  for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather"]) translateTree($(id));
+  for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather", "levelup", "world"]) translateTree($(id));
+  // O04: restaurar depois da tradução para que chaves de texto (resumos) coincidam no idioma atual.
+  restoreUi($("content"), contentUi);
+  restoreUi($("right"), rightUi && { ...rightUi, fields: [] });
+  if (rightFocus) restoreFocus(document, rightFocus);
+  translateTree(document.querySelector?.(".world-toolbar"));
   translateTree(document.querySelector?.("header"));
   translateTree(document.querySelector?.("footer"));
   document.querySelectorAll?.("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+  if (returnAfterRender) { restoreFocus(document, windowReturn); returnAfterRender = false; }
 }
 // Registro curto sobre o mundo (como o log de combate da referência): últimas 4 tentativas.
 function updateWorldLog() {
@@ -409,13 +535,12 @@ function updateEvent() {
   updateBossBar();
   const el = $("event-banner");
   if (!el) return;
-  const now = Math.max(Date.now(), state.last),
-    ev = eventAt(now);
-  const season = seasonAt(now);
-  el.className = ev.active ? "active" : season ? "season" : "";
-  el.textContent = t(ev.active
-    ? "EVENTO · " + ev.name + " · " + ev.text + " · " + clock(ev.endsAt - now)
-    : "Próximo evento: " + ev.next.name + " em " + clock(ev.startsAt - now)).replace(" em ", lang === "en" ? " in " : " em ") + (season ? "  ·  🎉 " + t(season.name) + ": " + t(season.text) : "");
+  const info = eventPresentation(Math.max(Date.now(), state.last), t);
+  el.className = info.active ? "active" : info.season ? "season" : "";
+  el.textContent = info.label;
+  el.setAttribute("title", [info.title, ...info.details].join("\n"));
+  el.setAttribute("aria-label", `${info.title}. ${info.details.join(". ")}. ${t("Ver detalhes do evento")}`);
+  el.onclick = () => modal(`<h2>${escape(info.title)}</h2>${info.details.map(d => `<p>${escape(d)}</p>`).join("")}`);
 }
 function updateProgress() {
   updateEvent();
@@ -424,7 +549,7 @@ function updateProgress() {
   if (worldMode !== "town") $("scene-label").textContent = phases[phase];
 }
 function content() {
-  return screenContent({ state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt });
+  return screenContent({ state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt, online: online.on });
 }
 document.addEventListener("click", (e) => {
   const lb = e.target.closest("[data-lang]");
@@ -439,277 +564,38 @@ document.addEventListener("click", (e) => {
   sound.unlock();
   if (el.dataset.tab) return navigate(el.dataset.tab);
   let [a, id] = el.dataset.action.split(":");
+  if (a.startsWith("dia-")) return premiumAction(a, id, el);
+  if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "jump") {
     const t = document.querySelector?.(id);
-    t?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    t?.scrollIntoView?.({ behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth", block: "start" });
     t?.classList?.add("flash-target");
     setTimeout(() => t?.classList?.remove("flash-target"), 1200);
     return;
   }
   act(() => {
     switch (a) {
-      case "toggle":
-        if (state.auto) stopRun(state, "manual");
-        else {
-          if (!state.plan.enabled)
-            state.plan.bait = state.useBait ? "ceva" : "natural";
-          if (startRun(state, Date.now())) {
-            tab = "fish";
-            worldMode = "fish";
-          } else
-            toast(
-              "Confira requisitos do plano e aceite uma atividade antes de iniciar.",
-            );
-        }
-        break;
-      case "travel":
-        if (travel(state, +id)) {
-          tick = 0;
-          tab = "fish";
-          worldMode = "fish";
-          if (autoStart(state, Date.now()))
-            toast("Pescando em " + areas[+id][0] + " · automático");
-        }
-        break;
-      case "unlock":
-        if (unlock(state, +id)) toast("Ambiente desbloqueado");
-        break;
-      case "craft":
-        if (upgrade(state, id)) toast("Equipamento melhorado");
-        break;
-      case "sell":
-        toast(sell(state) + " ouro recebidas");
-        break;
-      case "release":
-        toast(release(state) + " peixes devolvidos ao rio");
-        break;
-      case "buy":
-        if (buy(state, id)) toast("Suprimentos recebidos");
-        break;
-      case "bait-toggle":
-        if (state.auto) {
-          toast("Pause para alterar a isca.");
-          break;
-        }
-        state.useBait = !state.useBait;
-        state.plan.bait = state.useBait ? "ceva" : "natural";
-        break;
-      case "mission":
-        if (claimMission(state, id)) toast("Missão concluída");
-        break;
-      case "tournament":
-        if (claimTournament(state, id, Math.max(Date.now(), state.last)))
-          toast("Prêmio recebido");
-        break;
-      case "home-up":
-        improveHome(state);
-        break;
-      case "dock-up":
-        if (improveDock(state)) tick = 0;
-        break;
-      case "boat-up":
-        toast(
-          upgradeBoat(state)
-            ? "Barco evoluído."
-            : "Pause e confira todos os requisitos.",
-        );
-        break;
-      case "boat":
-        buildBoat(state);
-        break;
-      case "specialize":
-        specialize(state, id);
-        break;
-      case "sell-all":
-        toast(sell(state, true) + " ouro recebidas");
-        break;
-      case "release-all":
-        toast(release(state, true) + " peixes devolvidos");
-        break;
       case "bag-filter":
         bagFilter = id;
-        break;
-      case "item-protect":
-      case "item-study":
-      case "item-sell":
-      case "item-release":
-        if (!manageCapture(state, decodeURIComponent(id), a.slice(5)))
-          toast("Exemplar não encontrado.");
-        break;
-      case "recipe":
-        toast(
-          craftItem(state, id)
-            ? "Receita fabricada."
-            : "Faltam ouro ou componentes.",
-        );
-        break;
-      case "facility":
-        toast(
-          improveFacility(state, id)
-            ? "Melhoria construída."
-            : "Confira materiais, pesquisa e requisitos.",
-        );
-        break;
-      case "project":
-        toast(
-          completeProject(state, +id)
-            ? "Projeto de pesquisa concluído."
-            : "Estude cada espécie do ambiente primeiro.",
-        );
-        break;
-      case "milestone":
-        toast(
-          claimMilestone(state, id)
-            ? "Marco recebido."
-            : "Marco ainda não disponível.",
-        );
-        break;
-      case "accept-contract":
-        toast(
-          acceptContract(state, id)
-            ? "Encomenda aceita. Prepare o plano para reservá-la."
-            : "Já existe encomenda ou o intervalo ainda não terminou.",
-        );
-        break;
-      case "deliver-contract":
-        toast(
-          deliverContract(state)
-            ? "Entrega concluída."
-            : "Ainda faltam exemplares na mochila.",
-        );
-        break;
-      case "abandon-contract":
-        abandonContract(state);
-        break;
-      case "prepare-cup": {
-        const st = cupStatus(state),
-          area = st.open.includes(state.area)
-            ? state.area
-            : st.open[st.open.length - 1];
-        const technique = availableTechnique(state, st.rule.technique)
-          ? st.rule.technique
-          : "float";
-        if (
-          area !== undefined &&
-          configurePlan(state, {
-            area,
-            target: -1,
-            mode: "cup",
-            technique,
-            action: st.rule.id === "release" ? "release" : "smart",
-          })
-        ) {
-          toast("Plano da copa pronto. Revise e inicie a pesca.");
-          navigate("afk");
-        } else toast("Pause a rotina e confira os requisitos da copa.");
-        break;
-      }
-      case "trophy":
-        toast(
-          mountTrophy(state, decodeURIComponent(id))
-            ? "Troféu pendurado na parede da casa."
-            : "Sem espaço na parede. Amplie a casa.",
-        );
-        break;
-      case "trophy-remove":
-        removeTrophy(state, +id);
-        toast("Troféu retirado da parede.");
-        break;
-      case "open-box": {
-        const r = openBox(state);
-        toast(
-          !r
-            ? "Fragmentos insuficientes."
-            : r.duplicate
-              ? r.rod.name + " repetida: +1 peça."
-              : "Nova vara: " + r.rod.name + "!",
-        );
-        break;
-      }
-      case "equip-rod":
-        toast(equipRod(state, id) ? "Vara equipada." : "Pause a pesca para trocar de vara.");
-        break;
-      case "buy-sanctuary":
-        toast(
-          buySanctuary(state, level(state))
-            ? "Ingresso comprado. Prepare o santuário."
-            : "Requisitos do santuário não atendidos.",
-        );
-        break;
-      case "prepare-sanctuary":
-        if (
-          configurePlan(state, {
-            mode: "sanctuary",
-            target: -1,
-            action: "keep",
-          })
-        ) {
-          toast("Plano do santuário pronto. Revise e inicie a pesca.");
-          navigate("afk");
-        } else toast("Pause a rotina antes de preparar.");
-        break;
-      case "buy-bait":
-        toast(buyBait(state, id) ? "Isca comprada." : "Ouro insuficientes.");
         break;
       case "analyze":
         analysisArea = +id;
         break;
-      case "auto-dest":
-        if (!quickConfigure(state, { action: id }, Date.now()))
-          toast("Não foi possível aplicar agora.");
-        break;
-      case "sell-species": {
-        const r = sellSpecies(state, +id);
-        toast(r.count ? `${r.count} vendidos · +${r.gold} ouro` : "Nada para vender.");
-        sound.play?.("capture");
-        break;
-      }
-      case "sell-grade": {
-        const r = sellUpToGrade(state, id);
-        toast(r.count ? `${r.count} peixes até nota ${id} · +${r.gold} ouro` : "Nenhum peixe dessa nota.");
+      case "prep-species": {
+        const rt = speciesRoute(state, +id);
+        if (rt.ok) {
+          setPlanDraft({ area: rt.area, target: rt.target });
+          toast("Rascunho pronto. Revise e salve o plano.");
+          navigate("afk");
+        } else toast(rt.reasons[0]);
         break;
       }
-      case "trade-fragment":
-        toast(tradeForFragment(state) ? "Troca feita: +1 fragmento do rio." : "Faltam peixes nota D.");
+      case "catalog-back":
+        setPlanDraft(null);
+        navigate("catalog");
         break;
       case "catalog-region":
         catalogRegion = +id;
-        break;
-      case "gem-buy":
-        toast(buyWithGems(state, id) ? "Troca feita com gemas." : "Gemas insuficientes.");
-        break;
-      case "decor-buy":
-        toast(buyFurniture(state, id) ? "Móvel comprado e colocado na casa." : "Recursos insuficientes.");
-        break;
-      case "decor-toggle":
-        toggleFurniture(state, id);
-        break;
-      case "quest": {
-        const r = claimQuest(state, +id, Math.max(Date.now(), state.last));
-        toast(r ? `Missão concluída · +${r.coins} ouro · +${r.gems} pérola` : "Missão ainda não concluída.");
-        break;
-      }
-      case "boss-fight": {
-        const r = +id,
-          spot = regionOf(state.area) === r && state.unlocked.includes(state.area) ? state.area : state.unlocked.find((a) => regionOf(a) === r);
-        if (spot === undefined || !bossUnlocked(state, r)) {
-          toast("Abra mais pontos dessa região.");
-          break;
-        }
-        if (state.auto) stopRun(state, "manual");
-        travel(state, spot);
-        if (configurePlan(state, { area: spot, mode: "boss", target: -1 }) && startRun(state, Date.now())) {
-          tab = "fish";
-          worldMode = "fish";
-          toast("Luta contra o lendário começou!");
-        }
-        break;
-      }
-      case "pet-adopt":
-        toast(adoptPet(state, id) ? "Mascote adotado!" : "Pérolas insuficientes.");
-        break;
-      case "pet-level":
-        toast(levelPet(state) ? "Seu mascote subiu de nível!" : "Pérolas insuficientes.");
         break;
       case "bag-pick": {
         const uid = decodeURIComponent(id);
@@ -717,6 +603,9 @@ document.addEventListener("click", (e) => {
         bagUi.selected.has(uid) ? bagUi.selected.delete(uid) : bagUi.selected.add(uid);
         break;
       }
+      case "bag-reset":
+        Object.assign(bagUi, {q:"", grade:"", prot:"", region:"", sort:"recent"});
+        break;
       case "bag-grade":
         bagUi.grade = id || "";
         break;
@@ -726,99 +615,21 @@ document.addEventListener("click", (e) => {
       case "bulk": {
         if (id === "none") bagUi.selected.clear();
         if (id === "all") for (const x of filteredBag(state, bagUi)) bagUi.selected.add(x.c.uid);
-        if (["sell", "release", "protect"].includes(id)) {
-          let n = 0, gold = 0;
-          for (const uid of [...bagUi.selected]) {
-            const c = state.bag.find((x) => x.uid === uid);
-            if (!c || (id !== "protect" && c.protected)) continue;
-            if (id === "sell") gold += c.value;
-            if (manageCapture(state, uid, id)) n++;
-          }
-          if (id !== "protect") bagUi.selected.clear();
-          toast(id === "sell" ? `${n} vendidos · +${gold} ouro (protegidos ficam)` : id === "release" ? `${n} devolvidos ao rio (protegidos ficam)` : `${n} alterados`);
+        if (["sell", "release", "protect", "unprotect"].includes(id)) {
+          runCommand("bulk", id, { uids: [...bagUi.selected] });
+          if (id === "sell" || id === "release") bagUi.selected.clear();
         }
         break;
       }
       case "close-window":
         tab = worldMode === "town" ? "town" : "fish";
+        returnAfterRender = true;
         break;
-      case "cup-claim":
-        toast(
-          claimCupTier(state, +id)
-            ? "Faixa " + cupRewards[+id].label + " recebida."
-            : "Faixa indisponível.",
-        );
-        break;
-      case "prepare-contract": {
-        const c = contracts.find((c) => c.id === id);
-        if (
-          c &&
-          configurePlan(state, {
-            area: c.area,
-            target: c.fish,
-            mode: "contracts",
-            action: "sell",
-          })
-        )
-          navigate("afk");
-        else toast("Pause a rotina antes de preparar.");
-        break;
-      }
-      case "expedition":
-        if (startExpedition(state, id)) {
-          worldMode = "fish";
-          tab = "fish";
-        } else toast("Confira nível, ambiente, kit e atividade pendente.");
-        break;
-      case "claim-expedition":
-        toast(
-          claimExpedition(state)
-            ? "Recompensa da expedição recebida."
-            : "Recompensa indisponível.",
-        );
-        break;
-      case "abandon-expedition":
-        abandonExpedition(state);
-        break;
-      case "preset": {
-        const preset =
-          id === "trade"
-            ? {
-                action: "sell",
-                mode: "free",
-                protectNew: true,
-                protectRecords: false,
-                protectRare: false,
-              }
-            : id === "research"
-              ? {
-                  action: "release",
-                  mode: "research",
-                  protectNew: true,
-                  protectRecords: false,
-                  protectRare: false,
-                }
-              : {
-                  action: "keep",
-                  mode: "free",
-                  protectNew: true,
-                  protectRecords: true,
-                  protectRare: true,
-                };
-        if (
-          configurePlan(state, {
-            ...preset,
-            area: state.area,
-            target: -1,
-            autoObjectives: true,
-          })
-        ) {
-          navigate("afk");
-          toast("Plano preparado. Revise e inicie a rotina.");
-        } else toast("Pause ou encerre a expedição para alterar o plano.");
-        break;
-      }
       default:
+        if (COMMANDS.has(a)) {
+          runCommand(a, id || "");
+          break;
+        }
         navigate(a);
     }
   });
@@ -854,8 +665,8 @@ document.addEventListener("change", (e) => {
         ? Number(e.target.value)
         : e.target.value;
   act(() => {
-    if (!quickConfigure(state, { [key]: value }, Date.now()))
-      toast("Opção indisponível agora.");
+    const res = runCommand("auto", "", { [key]: value });
+    if (res && !res.ok) toast("Opção indisponível agora.");
   });
 });
 document.addEventListener("submit", (e) => {
@@ -883,14 +694,12 @@ document.addEventListener("submit", (e) => {
   ])
     patch[key] = $("plan-" + key).checked;
   act(() => {
-    if (configurePlan(state, patch)) {
+    const res = runCommand("plan", "", patch);
+    if (!res || res.ok) {
+      setPlanDraft(null);
       tick = 0;
       phase = 0;
-      toast("Plano salvo. Você pode iniciar a pesca.");
-    } else
-      toast(
-        "Plano inválido: confira alvo, requisitos ou atividade em andamento.",
-      );
+    }
   });
 });
 document.addEventListener("change", (e) => {
@@ -918,26 +727,44 @@ if ($("feedback"))
     };
   };
 $("close").onclick = () => {
+  if (!state.tutorial && online.on) runCommand("tutorial");
   state.tutorial = true;
   save();
   $("modal").close();
+  restoreFocus(document, modalReturn);
 };
+$("modal").onclose = () => {
+  if (!state.tutorial) { if (online.on) runCommand("tutorial"); state.tutorial = true; save(); }
+  restoreFocus(document, modalReturn);
+};
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || $("modal").open || ["town", "fish"].includes(tab)) return;
+  e.preventDefault();
+  act(() => { tab = worldMode === "town" ? "town" : "fish"; returnAfterRender = true; });
+});
+addEventListener("pageshow", e => {
+  // A bfcache page has released its lease; reload through validated persistence.
+  if (e.persisted && typeof location !== "undefined") location.reload();
+});
+function accountForms() {
+  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="sobre.html" target="_blank" rel="noopener">termos e a privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button></form></div>`;
+}
 $("settings").onclick = () => {
   save();
   modal(
-    `<h2>Seu diário de viagem</h2><p>Salvamento automático ${storageOK ? "ativo" : "indisponível"}. Exporte uma cópia para proteger seu progresso.</p><label>Nome <input id="name" maxlength="30" value="${escape(state.name)}"></label><p><button id="rename">Alterar nome</button> <button id="export">Exportar save</button> <button id="backup">Restaurar backup</button></p><label>Importar save <input id="import" type="file" accept=".json"></label><h3>☁ Conta na nuvem</h3>${
+    `<h2>Seu diário de viagem</h2><p>Salvamento automático ${storageOK ? "ativo" : "indisponível"}. Exporte uma cópia para proteger seu progresso.</p><label>Nome <input id="name" maxlength="30" value="${escape(state.name)}"></label><p><button id="rename">Alterar nome</button> <button id="export">Exportar save</button> <button id="backup" ${online.on ? "disabled" : ""}>Restaurar backup</button></p><label>Importar save <input id="import" type="file" accept=".json" ${online.on ? "disabled" : ""}></label><h3>☁ Conta na nuvem</h3>${
       !cloudReady()
         ? '<p class="muted">Em breve: salvar o progresso numa conta e jogar em vários aparelhos. O servidor ainda não está no ar.</p>'
         : cloudToken()
-          ? '<p><button id="cloud-push">Enviar para a nuvem</button> <button id="cloud-pull">Baixar da nuvem</button> <button id="cloud-logout">Sair</button></p>'
-          : '<p><input id="cloud-email" type="email" placeholder="e-mail" maxlength="120"> <input id="cloud-pass" type="password" placeholder="senha (8+)" maxlength="200"></p><p><button id="cloud-login">Entrar</button> <button id="cloud-register">Criar conta</button></p>'
-    }<p id="cloud-status" class="muted"></p><p>Jogo de um jogador. Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
+          ? '<p id="cloud-profile" class="muted">Carregando conta…</p><div id="cloud-complete"></div>' + (online.on
+            ? '<p class="notice">Você está no <b>modo online</b>: o servidor guarda e calcula seu progresso. O save local deste navegador fica separado e intocado.</p><p><button id="online-leave">Voltar ao jogo local</button> <button id="cloud-logout">Sair da conta</button></p>'
+            : '<p><button id="online-enter" class="primary">Jogar online</button> <small class="muted">Começa um progresso novo no servidor (necessário para mercado e trocas). Seu jogo local continua salvo aqui.</small></p><p><button id="cloud-push">Enviar save local para a nuvem</button> <button id="cloud-pull">Baixar save local da nuvem</button> <button id="cloud-logout">Sair</button></p>')
+          : accountForms()
+    }<p id="cloud-status" class="muted"></p><p>Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
   );
   $("rename").onclick = () => {
     if (sessionConflict) return;
-    state.name = $("name").value.trim().slice(0, 30) || "Explorador";
-    save();
-    render();
+    act(() => runCommand("rename", "", { name: $("name").value }));
   };
   $("export").onclick = () => {
     save();
@@ -951,6 +778,7 @@ $("settings").onclick = () => {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   $("backup").onclick = () => {
+    if (online.on) return;
     try {
       if (sessionConflict) return;
       state = restore(storage?.getItem(BACKUP_KEY), state, storage);
@@ -964,13 +792,49 @@ $("settings").onclick = () => {
     }
   };
   const cs = (m) => $("cloud-status") && ($("cloud-status").textContent = m);
-  for (const kind of ["login", "register"])
-    if ($("cloud-" + kind))
-      $("cloud-" + kind).onclick = async () => {
-        const r = await cloudAuth(kind, $("cloud-email").value, $("cloud-pass").value);
-        cs(r.status === 200 ? "Conectado." : r.json.error || "Falha.");
-        if (r.status === 200) $("settings").onclick();
-      };
+  if ($("cloud-login"))
+    $("cloud-login").onclick = async () => {
+      const r = await cloudAuth("login", { login: $("login-id").value.trim(), password: $("login-pass").value });
+      cs(r.status === 200 ? "Conectado." : r.json.error || "Falha na conexão.");
+      if (r.status === 200) $("settings").onclick();
+    };
+  if ($("cloud-register"))
+    $("cloud-register").onclick = async () => {
+      const v = (id) => $(id).value;
+      const pw = v("reg-pass"),
+        err = !validEmail(v("reg-email")) ? "E-mail inválido."
+          : !validUsername(v("reg-user")) ? "Usuário: 3 a 20 letras, números, _ ou ."
+          : validPassword(pw) ? "A " + validPassword(pw) + "."
+          : pw !== v("reg-pass2") ? "As senhas não conferem."
+          : ageFrom(v("reg-birth")) === null ? "Informe a data de nascimento."
+          : ageFrom(v("reg-birth")) < MIN_AGE ? `Contas online são para maiores de ${MIN_AGE} anos. Você pode continuar jogando sem conta.`
+          : !$("reg-terms").checked ? "Aceite os termos para criar a conta." : "";
+      if (err) return cs(err);
+      const r = await cloudAuth("register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
+      cs(r.status === 200 ? "Conta criada. Bem-vindo, " + r.json.profile.username + "!" : r.json.error || "Falha ao criar conta.");
+      if (r.status === 200) $("settings").onclick();
+    };
+  if ($("cloud-profile"))
+    cloudMe().then((r) => {
+      if (r.status !== 200) return ($("cloud-profile").textContent = r.status === 401 ? "Sessão expirada: saia e entre de novo." : "Conta indisponível agora.");
+      const p = r.json;
+      $("cloud-profile").textContent = `Conectado como ${p.username || "(sem usuário)"} · ${p.email}${p.age !== null ? " · " + p.age + " anos" : ""}${p.age !== null && !p.adult ? " · compras bloqueadas (menor de 18)" : ""}`;
+      if (!p.complete && $("cloud-complete")) {
+        $("cloud-complete").innerHTML = `<p class="notice">Complete seu perfil (uma vez só):</p><p><label>Nome de usuário <input id="fix-user" maxlength="20" autocomplete="username"></label> <label>Nascimento <input id="fix-birth" type="date"></label> <button id="fix-save">Salvar perfil</button></p>`;
+        $("fix-save").onclick = async () => {
+          const u = await cloudCompleteProfile($("fix-user").value, $("fix-birth").value);
+          cs(u.status === 200 ? "Perfil completo." : u.json.error || "Falha.");
+          if (u.status === 200) $("settings").onclick();
+        };
+      }
+    });
+  if ($("online-enter"))
+    $("online-enter").onclick = () => {
+      save();
+      setOnlineMode(true);
+      location.reload();
+    };
+  if ($("online-leave")) $("online-leave").onclick = leaveOnline;
   if ($("cloud-push"))
     $("cloud-push").onclick = async () => {
       save();
@@ -997,6 +861,7 @@ $("settings").onclick = () => {
       $("settings").onclick();
     };
   $("import").onchange = async (e) => {
+    if (online.on) return;
     try {
       let f = e.target.files[0];
       if (!f) return;
@@ -1015,7 +880,7 @@ $("settings").onclick = () => {
   };
 };
 addEventListener("storage", (e) => {
-  if (e.key === "amazonia-v1" && e.newValue) {
+  if (e.key === "amazonia-v1" && e.newValue && !online.on) {
     sessionConflict = true;
     state.auto = false;
     toast(
@@ -1039,7 +904,7 @@ const scene = startScene(
   (action, label) => {
     if (action === "pause" && state.auto) {
       act(() => {
-        stopRun(state, "manual");
+        runCommand("toggle");
         tick = 0;
         phase = 0;
       });
@@ -1080,7 +945,14 @@ $("cinema").onclick = () => {
 };
 shownLevel = level(state);
 render();
+let pollCount = 0;
 setInterval(() => {
+  if (online.on) {
+    settle();
+    if (++pollCount % 5 === 0 || !online.ready) onlinePoll();
+    else if (state.auto) updateProgress();
+    return;
+  }
   if (!ownsSession()) return;
   const active = state.auto,
     delta = settle();
@@ -1124,3 +996,64 @@ else if (!state.tutorial)
   modal(
     '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
   );
+
+// Loja premium: tudo passa pelo servidor; o cliente só exibe e aplica os direitos devolvidos.
+async function refreshWallet(quiet = true) {
+  if (!cloudReady() || !cloudToken()) return;
+  try {
+    const r = await cloudWallet();
+    if (r.status === 200) {
+      setWalletView(r.json);
+      render();
+    } else if (!quiet) toast(r.json.error || "Não foi possível ler a carteira.");
+  } catch {
+    if (!quiet) toast("Servidor indisponível.");
+  }
+}
+async function premiumAction(a, id, el) {
+  if (!cloudReady() || !cloudToken()) return toast("Entre na sua conta para usar a loja.");
+  el.disabled = true;
+  try {
+    if (a === "dia-refresh") return await refreshWallet(false);
+    if (a === "dia-pack") {
+      const r = await cloudCheckout(id);
+      if (r.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(r.json.url)) location.assign(r.json.url);
+      else toast(r.json.error || "Pagamento indisponível agora.");
+      return;
+    }
+    if (a === "dia-usdt") {
+      const r = await cloudCryptoCheckout(id);
+      if (r.status === 200 && /^https:\/\/(www\.)?nowpayments\.io\//.test(r.json.url)) location.assign(r.json.url);
+      else toast(r.json.error || "Pagamento em USDT indisponível agora.");
+      return;
+    }
+    if (a === "dia-withdraw") {
+      const d = Number($("wd-amount")?.value), addr = String($("wd-address")?.value || "").trim();
+      if (!confirm(`Pedir saque de ${d} diamantes para ${addr}? Confira o endereço: envio para endereço errado não tem volta.`)) return;
+      const r = await cloudWithdraw(d, addr);
+      toast(r.status === 200 ? "Pedido de saque enviado para análise." : r.json.error || "Saque não enviado.");
+      if (r.status === 200) refreshMarket();
+      return;
+    }
+    if (a === "dia-buy") {
+      const item = shopItems.find((i) => i.id === id);
+      if (!item || !confirm(`Ativar ${item.name} por ${item.price} diamantes?`)) return;
+      const key = globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2);
+      const r = await cloudBuy(id, key);
+      if (r.status === 200) {
+        setWalletView(r.json);
+        toast(item.name + " ativado!");
+        render();
+      } else toast(r.json.error || "Compra não concluída.");
+    }
+  } catch {
+    toast("Servidor indisponível.");
+  } finally {
+    el.disabled = false;
+  }
+}
+if (typeof location !== "undefined" && /[?&]compra=ok/.test(location.search)) {
+  toast("Pagamento recebido. O Pix pode levar alguns segundos para ser confirmado.");
+  for (const t of [1500, 6000, 15000, 40000]) setTimeout(() => refreshWallet(), t);
+} else refreshWallet();
+setInterval(() => refreshWallet(), 5 * 60000);

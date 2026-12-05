@@ -2,7 +2,9 @@ import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGME
 import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
 import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
+import { syncQuests, claimQuest } from "./progress.js";
 import { gradeOf } from "./quality.js";
+import { premiumMult } from "./premium.js";
 import { scoreCup, claimCupTier } from "./cup.js";
 import { environmentAt } from "./environment.js";
 import {
@@ -24,7 +26,7 @@ import {
   offlineLimit,
   stopRun,
 } from "./journey.js";
-import { fish, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
+import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 
 export const fresh = () => ({
   version: 2,
@@ -126,7 +128,7 @@ export const categories = [
 export function catchFish(s, rng = Math.random, options = {}) {
   const now = options.now ?? Date.now();
   const sanctuary = s.supplies ? inSanctuary(s) : false;
-  const pool = sanctuary ? sanctuaryPool() : fish.filter((f) => f.area === s.area);
+  const pool = sanctuary ? sanctuaryPool() : fishAt(s.area);
   const bait = prepareBait(s),
     baited = bait.used;
   const weights = sanctuary
@@ -167,6 +169,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
       spent: bait.spent,
       fallback: bait.fallback || false,
     };
+  const prem = premiumMult(now);
   const weight = +(
     f.max *
     Math.min(
@@ -177,6 +180,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
         (bait.used && bait.size ? bait.size : 1) *
         (sanctuary ? 1.25 : 1) *
         world.size *
+        prem.size *
         (season?.size || 1),
     )
   ).toFixed(2);
@@ -185,7 +189,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     id: f.id,
     weight,
     length,
-    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult * (season?.gold || 1) * pet.gold),
+    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult * (season?.gold || 1) * pet.gold * prem.gold),
     grade: gradeOf(f.id, weight).id,
     uid: now + "-" + rng(),
     area: s.area,
@@ -206,6 +210,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
       world.xp *
       (season?.xp || 1) *
       pet.xp *
+      prem.xp *
       (1 +
         (s.improvements?.lab || 0) * 0.08 +
         (s.research.ranks?.[s.area] || 0) * 0.02),
@@ -389,6 +394,7 @@ export function performAttempt(
     return { stopped: true, reason: s.run.report.reason || "manual" };
   if (!guardAttempt(s, capacity(s)))
     return { stopped: true, reason: s.run.report.reason };
+  syncQuests(s, now);
   const beforeXP = s.xp,
     beforeResearch = s.research.points,
     beforeCoins = s.coins,
@@ -412,6 +418,8 @@ export function performAttempt(
           : "released"
     ]++;
     if (route.protected) report.protected++;
+    if (route.why === "reserved") report.reserved = (report.reserved || 0) + 1;
+    if (route.why === "overflow") report.overflow = (report.overflow || 0) + 1;
     report.species[c.id] = (report.species[c.id] || 0) + 1;
     if (c.newSpecies) report.newSpecies++;
     if (c.record) report.records++;
@@ -437,6 +445,7 @@ export function performAttempt(
   if (scoreCup(s, c, route?.action, now) && s.auto)
     stopRun(s, "cup-limit", true);
   if (s.plan.enabled && s.plan.autoObjectives) {
+    for (let i = 0; i < s.activities.quests.items.length; i++) claimQuest(s, i, now);
     if (s.plan.mode === "cup")
       for (let i = 0; i < 3; i++) claimCupTier(s, i, now);
     if (s.run.report.reason === "contract") deliverContract(s, now);
@@ -459,7 +468,7 @@ export function performAttempt(
       s.plan.protectRare)
   )
     stopRun(s, "full", true);
-  return { ...c, route: route?.action, protected: route?.protected || false };
+  return { ...c, route: route?.action, why: route?.why || "", protected: route?.protected || false };
 }
 export function advanceSimulation(
   s,
@@ -494,6 +503,7 @@ export function advanceSimulation(
       results.push(c);
       if (results.length > 8) results.shift();
     }
+    if (raw > elapsed) s.run.report.limited = (s.run.report.limited || 0) + (raw - elapsed) / 1000;
     if (s.auto) {
       s.run.carryMs = remaining;
       s.run.report.elapsed += elapsed / 1000;

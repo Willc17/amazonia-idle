@@ -15,7 +15,7 @@ export const interiors = {
 export function interiorScene(tab, pix) {
   const it = interiors[tab];
   if (!it) return "";
-  return `<section class="interior" style="background-image:url('assets/art/interiors/${tab}.jpg')"><span class="npc-in" style="left:${it.npcX}%;background-position:${it.npc * 20}% 0"></span><span class="say" style="left:${it.npcX}%">${it.say}</span>${it.spots
-    .map(([label, x, y, act, ic]) => `<button class="hotspot" style="left:${x}%;top:${y}%" data-action="${act}">${pix(ic)}<span>${label}</span></button>`)
-    .join("")}</section>`;
+  return `<p class="interior-dialogue">${it.say}</p><section class="interior" aria-label="Interior" style="background-image:url('assets/art/interiors/${tab}.jpg')"><span class="npc-in" aria-hidden="true" style="left:${it.npcX}%;background-position:${it.npc * 20}% 0"></span>${it.spots
+    .map(([label, x, y, act, ic]) => `<button class="hotspot ${x < 20 ? "edge-start" : x > 80 ? "edge-end" : ""}" aria-label="${label}" style="left:${x}%;top:${y}%" data-action="${act}">${pix(ic)}<span class="spot-label" aria-hidden="true">${label}</span></button>`)
+    .join("")}</section><nav class="interior-actions" aria-label="Serviços deste local">${it.spots.map(([label,,,act,ic]) => `<button data-action="${act}">${pix(ic)}<span>${label}</span></button>`).join("")}</nav>`;
 }

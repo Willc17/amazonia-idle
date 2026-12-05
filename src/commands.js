@@ -1,0 +1,160 @@
+// Comandos econômicos compartilhados por cliente (modo local e previsão) e servidor (modo online, autoritativo).
+// Cada comando recebe só dados serializáveis (nome, id, args) e devolve { ok, msg, go }.
+// "go" é uma dica de navegação para a interface ("fish" | "afk"); o servidor a ignora.
+import {
+  configurePlan, startRun, stopRun, acceptContract, deliverContract, abandonContract, startExpedition, claimExpedition,
+  abandonExpedition, craftItem, improveFacility, completeProject, claimMilestone, manageCapture, manageSelection, upgradeBoat,
+  availableTechnique, buyBait, autoStart, quickConfigure,
+} from "./journey.js";
+import { contracts } from "./content.js";
+import { adoptPet, levelPet } from "./seasons.js";
+import { buyFurniture, toggleFurniture } from "./decor.js";
+import { mountTrophy, removeTrophy } from "./trophies.js";
+import { bossUnlocked } from "./bosses.js";
+import { claimQuest } from "./progress.js";
+import { sellSpecies, sellUpToGrade, tradeForFragment, buyWithGems } from "./market.js";
+import { openBox, equipRod, buySanctuary } from "./relics.js";
+import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
+import { areas, regionOf } from "./data.js";
+import { marketSell, marketBuy } from "./servermarket.js";
+import {
+  level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize,
+} from "./engine.js";
+
+const r = (ok, msg = "", go = null) => ({ ok: !!ok, msg, go });
+const presets = {
+  trade: { action: "sell", mode: "free", protectNew: true, protectRecords: false, protectRare: false },
+  research: { action: "release", mode: "research", protectNew: true, protectRecords: false, protectRare: false },
+  collection: { action: "keep", mode: "free", protectNew: true, protectRecords: true, protectRare: true },
+};
+
+const handlers = {
+  toggle(s, id, a, now) {
+    if (s.auto) return r(stopRun(s, "manual") !== false, "");
+    if (!s.plan.enabled) s.plan.bait = s.useBait ? "ceva" : "natural";
+    return startRun(s, now) ? r(true, "", "fish") : r(false, "Confira requisitos do plano e aceite uma atividade antes de iniciar.");
+  },
+  travel(s, id, a, now) {
+    if (!travel(s, +id)) return r(false, "Não foi possível viajar agora.");
+    return r(true, autoStart(s, now) ? "Pescando em " + areas[+id][0] + " · automático" : "", "fish");
+  },
+  unlock: (s, id) => r(unlock(s, +id), "Ambiente desbloqueado", null),
+  craft: (s, id) => r(upgrade(s, id), "Equipamento melhorado"),
+  sell: (s) => r(true, sell(s) + " ouro recebidas"),
+  release: (s) => r(true, release(s) + " peixes devolvidos ao rio"),
+  "sell-all": (s) => r(true, sell(s, true) + " ouro recebidas"),
+  "release-all": (s) => r(true, release(s, true) + " peixes devolvidos"),
+  buy: (s, id) => r(buy(s, id), "Suprimentos recebidos"),
+  "bait-toggle"(s) {
+    if (s.auto) return r(false, "Pause para alterar a isca.");
+    s.useBait = !s.useBait;
+    s.plan.bait = s.useBait ? "ceva" : "natural";
+    return r(true);
+  },
+  mission: (s, id) => r(claimMission(s, id), "Missão concluída"),
+  tournament: (s, id, a, now) => r(claimTournament(s, id, Math.max(now, s.last)), "Prêmio recebido"),
+  "home-up": (s) => r(improveHome(s) !== false),
+  "dock-up": (s) => r(improveDock(s)),
+  "boat-up": (s) => (upgradeBoat(s) ? r(true, "Barco evoluído.") : r(false, "Pause e confira todos os requisitos.")),
+  boat: (s) => r(buildBoat(s) !== false),
+  specialize: (s, id) => r(specialize(s, id) !== false),
+  "item-protect": (s, id) => item(s, id, "protect"),
+  "item-study": (s, id) => item(s, id, "study"),
+  "item-sell": (s, id) => item(s, id, "sell"),
+  "item-release": (s, id) => item(s, id, "release"),
+  recipe: (s, id) => (craftItem(s, id) ? r(true, "Receita fabricada.") : r(false, "Faltam ouro ou componentes.")),
+  facility: (s, id) => (improveFacility(s, id) ? r(true, "Melhoria construída.") : r(false, "Confira materiais, pesquisa e requisitos.")),
+  project: (s, id) => (completeProject(s, +id) ? r(true, "Projeto de pesquisa concluído.") : r(false, "Estude cada espécie do ambiente primeiro.")),
+  milestone: (s, id) => (claimMilestone(s, id) ? r(true, "Marco recebido.") : r(false, "Marco ainda não disponível.")),
+  "accept-contract": (s, id) => (acceptContract(s, id) ? r(true, "Encomenda aceita. Prepare o plano para reservá-la.") : r(false, "Já existe encomenda ou o intervalo ainda não terminou.")),
+  "deliver-contract": (s) => (deliverContract(s) ? r(true, "Entrega concluída.") : r(false, "Ainda faltam exemplares na mochila.")),
+  "abandon-contract": (s) => r(abandonContract(s) !== false),
+  "prepare-cup"(s) {
+    const st = cupStatus(s),
+      area = st.open.includes(s.area) ? s.area : st.open[st.open.length - 1],
+      technique = availableTechnique(s, st.rule.technique) ? st.rule.technique : "float";
+    return area !== undefined && configurePlan(s, { area, target: -1, mode: "cup", technique, action: st.rule.id === "release" ? "release" : "smart" })
+      ? r(true, "Plano da copa pronto. Revise e inicie a pesca.", "afk")
+      : r(false, "Pause a rotina e confira os requisitos da copa.");
+  },
+  trophy: (s, id) => (mountTrophy(s, decodeURIComponent(id)) ? r(true, "Troféu pendurado na parede da casa.") : r(false, "Sem espaço na parede. Amplie a casa.")),
+  "trophy-remove": (s, id) => r(removeTrophy(s, +id) !== false, "Troféu retirado da parede."),
+  "open-box"(s, id, a, now, rng) {
+    const b = openBox(s, rng);
+    return !b ? r(false, "Fragmentos insuficientes.") : r(true, b.duplicate ? b.rod.name + " repetida: +1 peça." : "Nova vara: " + b.rod.name + "!");
+  },
+  "equip-rod": (s, id) => (equipRod(s, id) ? r(true, "Vara equipada.") : r(false, "Pause a pesca para trocar de vara.")),
+  "buy-sanctuary": (s) => (buySanctuary(s, level(s)) ? r(true, "Ingresso comprado. Prepare o santuário.") : r(false, "Requisitos do santuário não atendidos.")),
+  "prepare-sanctuary": (s) => (configurePlan(s, { mode: "sanctuary", target: -1, action: "keep" }) ? r(true, "Plano do santuário pronto. Revise e inicie a pesca.", "afk") : r(false, "Pause a rotina antes de preparar.")),
+  "buy-bait": (s, id) => (buyBait(s, id) ? r(true, "Isca comprada.") : r(false, "Ouro insuficiente.")),
+  "auto-dest": (s, id, a, now) => (quickConfigure(s, { action: id }, now) ? r(true) : r(false, "Não foi possível aplicar agora.")),
+  "sell-species"(s, id) {
+    const x = sellSpecies(s, +id);
+    return r(x.count > 0, x.count ? `${x.count} vendidos · +${x.gold} ouro` : "Nada para vender.");
+  },
+  "sell-grade"(s, id) {
+    const x = sellUpToGrade(s, id);
+    return r(x.count > 0, x.count ? `${x.count} peixes até nota ${id} · +${x.gold} ouro` : "Nenhum peixe dessa nota.");
+  },
+  "trade-fragment": (s) => (tradeForFragment(s) ? r(true, "Troca feita: +1 fragmento do rio.") : r(false, "Faltam peixes nota D.")),
+  "gem-buy": (s, id) => (buyWithGems(s, id) ? r(true, "Troca feita com gemas.") : r(false, "Gemas insuficientes.")),
+  "decor-buy": (s, id) => (buyFurniture(s, id) ? r(true, "Móvel comprado e colocado na casa.") : r(false, "Recursos insuficientes.")),
+  "decor-toggle": (s, id) => r(toggleFurniture(s, id) !== false),
+  quest(s, id, a, now) {
+    const x = claimQuest(s, +id, Math.max(now, s.last));
+    return x ? r(true, `Missão concluída · +${x.coins} ouro · +${x.gems} pérola`) : r(false, "Missão ainda não concluída.");
+  },
+  "boss-fight"(s, id, a, now) {
+    const reg = +id,
+      spot = regionOf(s.area) === reg && s.unlocked.includes(s.area) ? s.area : s.unlocked.find((x) => regionOf(x) === reg);
+    if (spot === undefined || !bossUnlocked(s, reg)) return r(false, "Abra mais pontos dessa região.");
+    if (s.auto) stopRun(s, "manual");
+    travel(s, spot);
+    return configurePlan(s, { area: spot, mode: "boss", target: -1 }) && startRun(s, now) ? r(true, "Luta contra o lendário começou!", "fish") : r(false, "Não foi possível iniciar a luta.");
+  },
+  "pet-adopt": (s, id) => (adoptPet(s, id) ? r(true, "Mascote adotado!") : r(false, "Pérolas insuficientes.")),
+  "pet-level": (s) => (levelPet(s) ? r(true, "Seu mascote subiu de nível!") : r(false, "Pérolas insuficientes.")),
+  "cup-claim": (s, id) => (claimCupTier(s, +id) ? r(true, "Faixa " + cupRewards[+id].label + " recebida.") : r(false, "Faixa indisponível.")),
+  "prepare-contract"(s, id) {
+    const c = contracts.find((c) => c.id === id);
+    return c && configurePlan(s, { area: c.area, target: c.fish, mode: "contracts", action: "sell" }) ? r(true, "", "afk") : r(false, "Pause a rotina antes de preparar.");
+  },
+  expedition: (s, id) => (startExpedition(s, id) ? r(true, "", "fish") : r(false, "Confira nível, ambiente, kit e atividade pendente.")),
+  "claim-expedition": (s) => (claimExpedition(s) ? r(true, "Recompensa da expedição recebida.") : r(false, "Recompensa indisponível.")),
+  "abandon-expedition": (s) => r(abandonExpedition(s) !== false),
+  preset(s, id) {
+    const p = presets[id] || presets.collection;
+    return configurePlan(s, { ...p, area: s.area, target: -1, autoObjectives: true }) ? r(true, "Plano preparado. Revise e inicie a rotina.", "afk") : r(false, "Pause ou encerre a expedição para alterar o plano.");
+  },
+  autostart: (s, id, a, now) => r(autoStart(s, now)),
+  tutorial(s) {
+    s.tutorial = true;
+    return r(true);
+  },
+  // Mercado do servidor: só existe com contexto vindo do servidor (modo online).
+  "market-sell": (s, id, a, now, rng, ctx) => (ctx?.market ? marketSell(s, decodeURIComponent(id), ctx.market) : r(false, "Mercado disponível só no modo online.")),
+  "market-buy": (s, id, a, now, rng, ctx) => (ctx?.market ? marketBuy(s, id, ctx.market) : r(false, "Mercado disponível só no modo online.")),
+  // Comandos com argumentos estruturados.
+  plan: (s, id, a) => (configurePlan(s, a && typeof a === "object" ? a : null) ? r(true, "Plano salvo. Você pode iniciar a pesca.") : r(false, "Plano inválido: confira alvo, requisitos ou atividade em andamento.")),
+  auto: (s, id, a, now) => (quickConfigure(s, a && typeof a === "object" ? a : null, now) ? r(true) : r(false, "Não foi possível aplicar agora.")),
+  bulk(s, id, a) {
+    if (!["sell", "release", "protect", "unprotect"].includes(id) || !Array.isArray(a?.uids) || a.uids.length > 1000) return r(false, "Seleção inválida.");
+    const x = manageSelection(s, new Set(a.uids.map(String)), id);
+    return r(true, id === "sell" ? x.changed + " vendidos · +" + x.coins + " ouro (protegidos ficam)" : id === "release" ? x.changed + " devolvidos ao rio (protegidos ficam)" : x.changed + " alterados");
+  },
+  rename(s, id, a) {
+    const n = String(a?.name ?? "").trim().slice(0, 30);
+    s.name = n || "Explorador";
+    return r(true);
+  },
+};
+function item(s, id, op) {
+  return manageCapture(s, decodeURIComponent(id), op) ? r(true) : r(false, "Exemplar não encontrado.");
+}
+
+export const COMMANDS = new Set(Object.keys(handlers));
+export function applyCommand(s, name, id = "", args = null, now = Date.now(), rng = Math.random, ctx = null) {
+  const h = Object.prototype.hasOwnProperty.call(handlers, name) ? handlers[name] : null;
+  if (!h || typeof id !== "string" || id.length > 200) return r(false, "Comando desconhecido.");
+  return h(s, id, args, now, rng, ctx);
+}

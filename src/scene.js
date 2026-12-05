@@ -96,11 +96,15 @@ export function startScene(
     c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     c.fill();
   }
-  function text(str, x, y, size = 14, color = "#f4e7bd", align = "center") {
+  function text(str, x, y, size = 14, color = "#f4e7bd", align = "center", maxWidth = 0) {
     str = tr(String(str));
     c.fillStyle = color;
     c.font = `600 ${size}px "Trebuchet MS", sans-serif`;
     c.textAlign = align;
+    if (maxWidth && (c.measureText?.(str)?.width || 0) > maxWidth) {
+      while (str.length > 1 && (c.measureText?.(str + "…")?.width || 0) > maxWidth) str = str.slice(0, -1);
+      str += "…";
+    }
     c.fillText(str, x, y);
   }
   function label(str, x, y, active = false) {
@@ -1265,16 +1269,17 @@ export function startScene(
     if (!result || resultAge > 2.7) return;
     const enter = clamp(resultAge / 0.24, 0, 1),
       leave = clamp((2.7 - resultAge) / 0.4, 0, 1),
-      alpha = Math.min(enter, leave),
-      y = 412 + (1 - smooth(enter)) * 25;
+      alpha = prefs.reduced ? 1 : Math.min(enter, leave),
+      y = 412 + (prefs.reduced ? 0 : (1 - smooth(enter)) * 25);
     c.save();
     c.globalAlpha = alpha;
     rect(260, y, 440, 93, "#102f35ed");
     rect(260, y, 4, 93, result.escaped ? "#8db6af" : "#e8c57f");
     if (!result.escaped) {
       fishSprite(320, y + 47, 1.4, result.id, -0.12);
-      text("CAPTURA REGISTRADA", 377, y + 24, 12, "#dec38a", "left");
-      text(result.name, 377, y + 48, 18, "#f2e7bf", "left");
+      const headline = result.golden ? "EXEMPLAR DOURADO" : result.newSpecies ? "NOVA ESPÉCIE" : result.record ? "NOVO RECORDE" : "CAPTURA REGISTRADA";
+      text(headline, 377, y + 24, 12, result.golden ? "#ffe18a" : "#dec38a", "left", 260);
+      text(result.name, 377, y + 48, 18, "#f2e7bf", "left", 260);
       if (result.grade) {
         const gc = { S: "#f5c451", A: "#9fe0a8", B: "#8fc7e8", C: "#c9d3c6", D: "#a3a39a" }[result.grade] || "#c9d3c6";
         rect(650, y + 22, 34, 34, "#0a2226");

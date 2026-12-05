@@ -165,6 +165,11 @@ export const fish = [...raw, ...worldRows].map(([name, scientific, area, rarity,
   numericStatus: "Parâmetros de simulação, não limites biológicos ou legais",
 }));
 export const FISH_MAX = fish.length - 1;
+const areaPools = Array.from({length: areas.length}, () => []);
+for (const item of fish) areaPools[item.area].push(item);
+for (const pool of areaPools) Object.freeze(pool);
+const EMPTY_POOL = Object.freeze([]);
+export const fishAt = area => areaPools[area] || EMPTY_POOL;
 export const recipes = [
   { id: "rod", name: "Vara", icon: "🎣", base: 65, mat: "madeira" },
   { id: "reel", name: "Molinete", icon: "⚙", base: 75, mat: "metal" },
