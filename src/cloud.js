@@ -29,7 +29,7 @@ async function call(path, method = "GET", body) {
   return { status: r.status, json: await r.json().catch(() => ({})) };
 }
 export async function cloudAuth(kind, data) {
-  const r = await call("/api/" + (kind === "register" ? "register" : "login"), "POST", data);
+  const r = await call("/api/" + ({ register: "register", reset: "reset" }[kind] || "login"), "POST", data);
   if (r.status === 200) {
     ls()?.setItem(TK, r.json.token);
     ls()?.setItem(RV, String(r.json.revision || 0));
@@ -49,7 +49,7 @@ export async function cloudPull() {
   return r;
 }
 export function cloudLogout() {
-  setOnlineMode(false);
+  ls()?.removeItem(MODE);
   ls()?.removeItem(TK);
   ls()?.removeItem(RV);
 }
@@ -65,9 +65,20 @@ export const cloudMarket = () => call("/api/market");
 export const cloudGame = () => call("/api/game");
 export const cloudCmd = (cmds) => call("/api/game/cmd", "POST", { cmds });
 const MODE = "planetfish-mode";
-export const onlineMode = () => cloudReady() && !!cloudToken() && ls()?.getItem(MODE) === "online";
-export const setOnlineMode = (on) => (on ? ls()?.setItem(MODE, "online") : ls()?.removeItem(MODE));
+const GUEST = "planetfish-guest";
+// Online primeiro: com conta, o jogo roda no servidor, salvo se o jogador escolher "local" de propósito.
+export const onlineMode = () => cloudReady() && !!cloudToken() && ls()?.getItem(MODE) !== "local";
+export const setOnlineMode = (on) => ls()?.setItem(MODE, on ? "online" : "local");
+// Visitante: jogou sem conta neste aparelho (não pergunta de novo a cada abertura).
+export const guestChosen = () => ls()?.getItem(GUEST) === "1";
+export const setGuest = () => ls()?.setItem(GUEST, "1");
 export const cloudMe = () => call("/api/me");
+export const cloudForgot = (login) => call("/api/forgot", "POST", { login });
+export async function cloudDeleteAccount(password) {
+  const r = await call("/api/me", "DELETE", { password });
+  if (r.status === 200) cloudLogout();
+  return r;
+}
 export const cloudCompleteProfile = (username, birthDate) => call("/api/me", "PUT", { username, birthDate });
 export const cloudWallet = () => call("/api/wallet");
 export const cloudCheckout = (pack) => call("/api/checkout", "POST", { pack });

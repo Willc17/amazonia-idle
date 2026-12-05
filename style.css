@@ -1899,3 +1899,5 @@ html:has(body.in-window) { overflow:clip; }
 .acct input:not([type=checkbox]){width:100%;box-sizing:border-box}
 .hot-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.hot b{color:#f5c84a}
 .market-sell{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}.market-sell .cap{display:flex;align-items:center;gap:6px}.market-sell .cap>span{flex:1}
+
+.linkish{background:none;border:0;color:var(--gold,#e8c57f);text-decoration:underline;padding:4px;cursor:pointer;font-size:.9em}

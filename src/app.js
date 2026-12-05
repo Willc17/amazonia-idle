@@ -56,7 +56,7 @@ import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode } from "./cloud.js";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount } from "./cloud.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, shopItems } from "./premium.js";
 import { bagUi, filteredBag } from "./bagview.js";
@@ -276,9 +276,12 @@ async function onlinePoll() {
   if (r.status === 200) {
     applyServer(r.json);
     render();
+  } else if (r.status === 403 && /perfil/.test(r.json.error || "")) {
+    if (!document.querySelector("#cloud-complete")) $("settings").onclick();
   } else if (r.status === 401 || r.status === 403) {
-    toast(r.json.error || "Sessão online encerrada.");
-    leaveOnline();
+    toast(r.json.error || "Sessão online encerrada. Entre de novo.");
+    cloudLogout();
+    location.reload();
   } else if (!online.ready) toast("Servidor indisponível. Tentando de novo…");
 }
 async function onlineCommand(a, id, args) {
@@ -747,7 +750,42 @@ addEventListener("pageshow", e => {
   if (e.persisted && typeof location !== "undefined") location.reload();
 });
 function accountForms() {
-  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="sobre.html" target="_blank" rel="noopener">termos e a privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button></form></div>`;
+  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button></form></div>`;
+}
+function bindAccountForms(cs) {
+  const enter = () => {
+    setOnlineMode(true);
+    location.reload();
+  };
+  if ($("cloud-login"))
+    $("cloud-login").onclick = async () => {
+      const r = await cloudAuth("login", { login: $("login-id").value.trim(), password: $("login-pass").value });
+      cs(r.status === 200 ? "Conectado. Entrando no jogo online…" : r.json.error || "Falha na conexão.");
+      if (r.status === 200) enter();
+    };
+  if ($("cloud-forgot"))
+    $("cloud-forgot").onclick = async () => {
+      const id = $("login-id").value.trim();
+      if (!id) return cs("Digite seu e-mail ou usuário no campo acima e toque de novo em Esqueci a senha.");
+      const r = await cloudForgot(id);
+      cs(r.status === 200 ? "Se houver conta com esses dados, enviamos um link para o e-mail cadastrado (veja também o spam)." : r.json.error || "Falha ao pedir o link.");
+    };
+  if ($("cloud-register"))
+    $("cloud-register").onclick = async () => {
+      const v = (id) => $(id).value;
+      const pw = v("reg-pass"),
+        err = !validEmail(v("reg-email")) ? "E-mail inválido."
+          : !validUsername(v("reg-user")) ? "Usuário: 3 a 20 letras, números, _ ou ."
+          : validPassword(pw) ? "A " + validPassword(pw) + "."
+          : pw !== v("reg-pass2") ? "As senhas não conferem."
+          : ageFrom(v("reg-birth")) === null ? "Informe a data de nascimento."
+          : ageFrom(v("reg-birth")) < MIN_AGE ? `Contas online são para maiores de ${MIN_AGE} anos. Você pode continuar jogando sem conta.`
+          : !$("reg-terms").checked ? "Aceite os termos para criar a conta." : "";
+      if (err) return cs(err);
+      const r = await cloudAuth("register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
+      cs(r.status === 200 ? "Conta criada. Bem-vindo, " + r.json.profile.username + "!" : r.json.error || "Falha ao criar conta.");
+      if (r.status === 200) enter();
+    };
 }
 $("settings").onclick = () => {
   save();
@@ -757,7 +795,7 @@ $("settings").onclick = () => {
         ? '<p class="muted">Em breve: salvar o progresso numa conta e jogar em vários aparelhos. O servidor ainda não está no ar.</p>'
         : cloudToken()
           ? '<p id="cloud-profile" class="muted">Carregando conta…</p><div id="cloud-complete"></div>' + (online.on
-            ? '<p class="notice">Você está no <b>modo online</b>: o servidor guarda e calcula seu progresso. O save local deste navegador fica separado e intocado.</p><p><button id="online-leave">Voltar ao jogo local</button> <button id="cloud-logout">Sair da conta</button></p>'
+            ? '<p class="notice">Você está no <b>modo online</b>: o servidor guarda e calcula seu progresso. O save local deste navegador fica separado e intocado.</p><p><button id="online-leave">Voltar ao jogo local</button> <button id="cloud-logout">Sair da conta</button></p><details><summary>Excluir conta</summary><p class="muted">Apaga conta, progresso online e diamantes (sem reembolso, salvo o direito de 7 dias dos Termos). Registros de pagamento ficam guardados anonimizados pelo prazo legal.</p><p><label>Senha <input id="del-pass" type="password" maxlength="200" autocomplete="current-password"></label> <button id="cloud-delete">Excluir definitivamente</button></p></details>'
             : '<p><button id="online-enter" class="primary">Jogar online</button> <small class="muted">Começa um progresso novo no servidor (necessário para mercado e trocas). Seu jogo local continua salvo aqui.</small></p><p><button id="cloud-push">Enviar save local para a nuvem</button> <button id="cloud-pull">Baixar save local da nuvem</button> <button id="cloud-logout">Sair</button></p>')
           : accountForms()
     }<p id="cloud-status" class="muted"></p><p>Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
@@ -792,28 +830,7 @@ $("settings").onclick = () => {
     }
   };
   const cs = (m) => $("cloud-status") && ($("cloud-status").textContent = m);
-  if ($("cloud-login"))
-    $("cloud-login").onclick = async () => {
-      const r = await cloudAuth("login", { login: $("login-id").value.trim(), password: $("login-pass").value });
-      cs(r.status === 200 ? "Conectado." : r.json.error || "Falha na conexão.");
-      if (r.status === 200) $("settings").onclick();
-    };
-  if ($("cloud-register"))
-    $("cloud-register").onclick = async () => {
-      const v = (id) => $(id).value;
-      const pw = v("reg-pass"),
-        err = !validEmail(v("reg-email")) ? "E-mail inválido."
-          : !validUsername(v("reg-user")) ? "Usuário: 3 a 20 letras, números, _ ou ."
-          : validPassword(pw) ? "A " + validPassword(pw) + "."
-          : pw !== v("reg-pass2") ? "As senhas não conferem."
-          : ageFrom(v("reg-birth")) === null ? "Informe a data de nascimento."
-          : ageFrom(v("reg-birth")) < MIN_AGE ? `Contas online são para maiores de ${MIN_AGE} anos. Você pode continuar jogando sem conta.`
-          : !$("reg-terms").checked ? "Aceite os termos para criar a conta." : "";
-      if (err) return cs(err);
-      const r = await cloudAuth("register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
-      cs(r.status === 200 ? "Conta criada. Bem-vindo, " + r.json.profile.username + "!" : r.json.error || "Falha ao criar conta.");
-      if (r.status === 200) $("settings").onclick();
-    };
+  bindAccountForms(cs);
   if ($("cloud-profile"))
     cloudMe().then((r) => {
       if (r.status !== 200) return ($("cloud-profile").textContent = r.status === 401 ? "Sessão expirada: saia e entre de novo." : "Conta indisponível agora.");
@@ -835,6 +852,14 @@ $("settings").onclick = () => {
       location.reload();
     };
   if ($("online-leave")) $("online-leave").onclick = leaveOnline;
+  if ($("cloud-delete"))
+    $("cloud-delete").onclick = async () => {
+      if (!confirm("Excluir a conta para sempre? Isso não pode ser desfeito.")) return;
+      const r = await cloudDeleteAccount($("del-pass").value);
+      if (r.status !== 200) return cs(r.json.error || "Falha ao excluir.");
+      cs("Conta excluída.");
+      setTimeout(() => location.reload(), 800);
+    };
   if ($("cloud-push"))
     $("cloud-push").onclick = async () => {
       save();
@@ -992,11 +1017,37 @@ if (report.attempts)
       " tentativas durante sua ausência. Confira destinos, consumos e recompensas abaixo.</p>" +
       reportView(state.run.report),
   );
-else if (!state.tutorial)
+else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
+  const rt = resetToken();
+  history.replaceState(null, "", location.pathname);
+  modal(`<h2>Criar nova senha</h2><form class="acct" onsubmit="return false"><label>Nova senha <input id="rs-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar <input id="rs-pass2" type="password" maxlength="200" autocomplete="new-password"></label><button id="rs-save" class="primary">Salvar e entrar</button></form><p id="cloud-status" class="muted"></p>`);
+  $("rs-save").onclick = async () => {
+    const pw = $("rs-pass").value, st = (m) => ($("cloud-status").textContent = m);
+    if (validPassword(pw)) return st("A " + validPassword(pw) + ".");
+    if (pw !== $("rs-pass2").value) return st("As senhas não conferem.");
+    const r = await cloudAuth("reset", { token: rt, password: pw });
+    if (r.status !== 200) return st(r.json.error || "Falha.");
+    st("Senha alterada. Entrando…");
+    setOnlineMode(true);
+    location.reload();
+  };
+} else if (cloudReady() && !cloudToken() && !guestChosen()) {
+  modal(
+    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Entre para jogar online</h2><p>Com uma conta, seu progresso fica no servidor: jogue em qualquer aparelho, use o mercado e negocie com outros pescadores.</p>${accountForms()}<p id="cloud-status" class="muted"></p><p><button id="guest-play">Jogar sem conta</button> <small class="muted">Teste: o progresso fica só neste aparelho e não tem mercado nem trocas.</small></p>`,
+  );
+  bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
+  $("guest-play").onclick = () => {
+    setGuest();
+    location.reload();
+  };
+} else if (!state.tutorial)
   modal(
     '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
   );
 
+function resetToken() {
+  return typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("reset") || "";
+}
 // Loja premium: tudo passa pelo servidor; o cliente só exibe e aplica os direitos devolvidos.
 async function refreshWallet(quiet = true) {
   if (!cloudReady() || !cloudToken()) return;

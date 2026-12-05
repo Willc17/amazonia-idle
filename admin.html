@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PlanetFish IO — Administração</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #0f1a17; color: #e8efe9; }
+  header { padding: 12px 18px; background: #16302a; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  main { padding: 14px 18px; display: grid; gap: 16px; }
+  section { background: #15241f; border: 1px solid #2a443c; border-radius: 8px; padding: 12px; overflow-x: auto; }
+  h1 { font-size: 18px; margin: 0; } h2 { font-size: 15px; margin: 0 0 8px; }
+  input, select, button { font: inherit; padding: 5px 8px; border-radius: 5px; border: 1px solid #3c5e54; background: #0f1a17; color: inherit; }
+  button { cursor: pointer; background: #24493f; } button:hover { background: #2f5e51; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #2a443c; padding: 4px 6px; text-align: left; white-space: nowrap; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; } .stat { background: #0f1a17; padding: 8px 12px; border-radius: 6px; min-width: 110px; }
+  .stat b { display: block; font-size: 20px; } .muted { color: #9fb3aa; } .warn { color: #ffcf7a; } .bad { color: #ff8f8f; }
+  #msg { min-height: 1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PlanetFish IO · Administração</h1>
+  <label>Token <input id="tok" type="password" size="30" autocomplete="off"></label>
+  <button id="go">Entrar</button> <button id="out">Sair</button>
+  <span id="msg" class="muted"></span>
+</header>
+<main id="app" hidden>
+  <section><h2>Visão geral</h2><div id="stats" class="stats"></div></section>
+  <section><h2>Sinais de abuso (revisar)</h2><div id="flags"></div></section>
+  <section><h2>Saques</h2><div id="wd"></div></section>
+  <section><h2>Jogadores</h2><p><input id="q" placeholder="usuário ou e-mail"> <button id="find">Buscar</button></p><div id="users"></div><div id="detail"></div></section>
+  <section><h2>Últimas trocas</h2><div id="trades"></div></section>
+</main>
+<script type="module">
+// Painel do dono. O token fica só nesta aba (sessionStorage) e nunca vai para o código do jogo.
+const PROD = "https://planetfish-api.onrender.com";
+const qs = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = local && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(qs.get("api") || "") ? qs.get("api") : PROD;
+const $ = (id) => document.getElementById(id);
+const tok = () => sessionStorage.getItem("pf-admin") || "";
+const msg = (t, cls = "muted") => { $("msg").textContent = t; $("msg").className = cls; };
+async function call(p, body) {
+  const r = await fetch(API + p, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-admin-token": tok() }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || "erro " + r.status);
+  return j;
+}
+const when = (t) => (t ? new Date(t).toLocaleString("pt-BR") : "—");
+// Tabela montada com textContent (nada vindo do servidor vira HTML).
+function table(rows, cols, actions) {
+  const t = document.createElement("table"), h = t.insertRow();
+  for (const [, label] of cols) h.appendChild(Object.assign(document.createElement("th"), { textContent: label }));
+  if (actions) h.appendChild(document.createElement("th"));
+  for (const r of rows) {
+    const tr = t.insertRow();
+    for (const [k] of cols) tr.insertCell().textContent = typeof k === "function" ? k(r) : r[k] ?? "—";
+    if (actions) { const c = tr.insertCell(); for (const [label, fn] of actions(r)) { const b = Object.assign(document.createElement("button"), { textContent: label }); b.onclick = () => run(() => fn(r)); c.append(b, " "); } }
+  }
+  if (!rows.length) { const tr = t.insertRow(), c = tr.insertCell(); c.colSpan = cols.length + 1; c.textContent = "Nada por aqui."; c.className = "muted"; }
+  return t;
+}
+const put = (id, el) => $(id).replaceChildren(el);
+async function run(fn) { try { await fn(); await load(); msg("Feito.", "muted"); } catch (e) { msg(e.message, "bad"); } }
+async function load() {
+  const s = await call("/api/admin/stats");
+  const labels = { users: "Jogadores", new24h: "Novos 24h", active24h: "Ativos 24h", diamonds: "Diamantes em contas", listings: "Anúncios", trades24h: "Trocas 24h", fees24h: "Taxas 24h (💎)", flagsOpen: "Sinais abertos", withdrawalsPending: "Saques pendentes", locked: "Contas bloqueadas" };
+  $("stats").replaceChildren(...Object.entries(labels).map(([k, l]) => { const d = document.createElement("div"); d.className = "stat"; d.append(Object.assign(document.createElement("b"), { textContent: s[k] }), l); return d; }));
+  const f = (await call("/api/admin/flags")).flags;
+  put("flags", table(f, [[(r) => when(r.at), "Quando"], ["kind", "Tipo"], ["buyer", "Comprador"], ["seller", "Vendedor"], [(r) => r.price ?? r.count ?? "", "Valor/qtd"], ["status", "Situação"]],
+    (r) => [["Normal", () => call("/api/admin/flag", { id: r.id, status: "ok" })], ["Abuso", () => call("/api/admin/flag", { id: r.id, status: "abuso" })], ["Bloquear comprador", () => call("/api/admin/lock", { username: r.buyer, reason: "abuso no mercado (" + r.kind + ")" })]]));
+  const w = (await call("/api/admin/withdrawals")).withdrawals.slice().reverse();
+  put("wd", table(w, [[(r) => when(r.at || r.created), "Quando"], ["username", "Jogador"], ["diamonds", "💎"], ["usdt", "USDT"], ["address", "Carteira"], ["status", "Situação"], ["txid", "txid"]],
+    (r) => r.status !== "pendente" ? [] : [["Marcar pago", () => { const txid = prompt("txid da transferência (Solana):"); if (txid) return call("/api/admin/withdrawal", { id: r.id, action: "pago", txid: txid.trim() }); }], ["Recusar (devolve)", () => confirm("Recusar e devolver os diamantes?") && call("/api/admin/withdrawal", { id: r.id, action: "recusar" })]]));
+  await users();
+  const t = (await call("/api/admin/trades")).trades;
+  put("trades", table(t.slice(0, 50), [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["fish", "Espécie"], ["price", "Preço 💎"], ["fee", "Taxa"]]));
+}
+async function users() {
+  const u = (await call("/api/admin/users?q=" + encodeURIComponent($("q").value))).users;
+  put("users", table(u, [["username", "Usuário"], ["email", "E-mail"], ["age", "Idade"], [(r) => when(r.created), "Criada"], [(r) => when(r.seen), "Visto"], ["diamonds", "💎"], ["earned", "Ganho"], ["kyc", "KYC"], [(r) => (r.locked ? "bloqueada: " + r.locked.reason : ""), "Bloqueio"]],
+    (r) => [["Detalhes", () => detail(r.username)], r.locked ? ["Desbloquear", () => call("/api/admin/unlock", { username: r.username })] : ["Bloquear", () => { const reason = prompt("Motivo do bloqueio:"); if (reason) return call("/api/admin/lock", { username: r.username, reason }); }], ["KYC ok", () => call("/api/admin/kyc", { username: r.username, status: "verificado" })]]));
+}
+async function detail(name) {
+  const d = await call("/api/admin/user?username=" + encodeURIComponent(name));
+  const box = document.createElement("div");
+  box.append(Object.assign(document.createElement("h2"), { textContent: "Extrato de " + name }),
+    table(d.ledger, [[(r) => when(r.at), "Quando"], ["type", "Tipo"], ["diamonds", "💎"], [(r) => r.fish ?? r.item ?? r.pack ?? "", "Item"]]),
+    Object.assign(document.createElement("h2"), { textContent: "Trocas" }),
+    table(d.trades, [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["price", "💎"]]));
+  put("detail", box);
+}
+async function enter() { try { await load(); $("app").hidden = false; msg("Conectado a " + API); } catch (e) { $("app").hidden = true; msg(e.message, "bad"); } }
+$("go").onclick = () => { sessionStorage.setItem("pf-admin", $("tok").value.trim()); $("tok").value = ""; enter(); };
+$("out").onclick = () => { sessionStorage.removeItem("pf-admin"); $("app").hidden = true; msg("Saiu."); };
+$("find").onclick = () => run(users);
+if (tok()) enter();
+</script>
+</body>
+</html>
