@@ -106,6 +106,7 @@ Object.assign(D, {
 "Rascunho do catálogo:":"Catalog draft:", "alvo":"target", "espécie ainda não registrada":"species not logged yet", "Nada foi aplicado: revise e salve o plano. A preferência aumenta a chance da espécie, não garante a captura.":"Nothing applied yet: review and save the plan. Preference raises the species' chance but doesn't guarantee a catch.", "← Voltar ao catálogo":"← Back to catalog", "Rascunho pronto. Revise e salve o plano.":"Draft ready. Review and save the plan.",
 "capturas comuns":"common catches", "guardadas":"kept", "vendidas":"sold", "soltas":"released", "RECORDE":"RECORD", "DOURADO":"GOLDEN", "NOTA S":"S GRADE",
 });
+Object.assign(D, {"pescadores online":"anglers online", "pescador online":"angler online", "Entre para jogar online":"Log in to play online", "Jogar sem conta":"Play without an account", "Esqueci a senha":"Forgot password", "Excluir conta":"Delete account", "Criar nova senha":"Create new password"});
 Object.assign(D, extraTranslations);
 const KEYS = Object.keys(D).sort((a, b) => b.length - a.length);
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

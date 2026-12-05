@@ -13,6 +13,7 @@ export const diamondPacks = [
 ];
 
 // kind: chave do direito; ms: duração adicionada (acumula a partir do fim atual).
+import { COSMETICS } from "./cosmetics.js";
 export const shopItems = [
   { id: "xp1h", kind: "xp", ms: HOUR, price: 25, name: "Maré de XP", text: "+50% XP por 1 hora", icon: "energy" },
   { id: "xp8h", kind: "xp", ms: 8 * HOUR, price: 150, name: "Maré de XP longa", text: "+50% XP por 8 horas", icon: "energy" },
@@ -24,6 +25,7 @@ export const shopItems = [
   { id: "vip30", kind: "vip", ms: 30 * DAY, price: 400, name: "VIP 30 dias", text: "Benefícios VIP por 30 dias", icon: "trophy" },
 ];
 
+for (const c of COSMETICS) shopItems.push({ id: c.id, kind: "cosmetic", price: c.price, name: c.name, text: c.text, icon: "star", slot: c.slot });
 export const vipPerks = [
   "+20% XP e +20% ouro o tempo todo",
   "Exemplares 5% maiores",
@@ -36,6 +38,10 @@ export const blankEntitlements = () => ({ xp: 0, gold: 0, quality: 0, vip: 0 });
 // Aplica a compra a um objeto de direitos (usado pelo servidor). Retorna novo objeto.
 export function grantItem(ent, item, now) {
   const e = { ...blankEntitlements(), ...ent };
+  if (item.kind === "cosmetic") {
+    e.cos = [...new Set([...(e.cos || []), item.id])];
+    return e;
+  }
   const kinds = item.kind === "combo" ? ["xp", "gold", "quality"] : [item.kind];
   for (const k of kinds) e[k] = Math.max(e[k] || 0, now) + item.ms;
   return e;
@@ -46,6 +52,8 @@ let current = blankEntitlements();
 export function setEntitlements(e) {
   const clean = blankEntitlements();
   for (const k of Object.keys(clean)) if (Number.isFinite(e?.[k]) && e[k] > 0) clean[k] = e[k];
+  clean.cos = Array.isArray(e?.cos) ? e.cos.filter((x) => typeof x === "string") : [];
+  clean.look = e?.look && typeof e.look === "object" ? { ...e.look } : {};
   current = clean;
 }
 export const entitlements = () => ({ ...current });

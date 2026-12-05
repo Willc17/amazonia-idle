@@ -17,6 +17,8 @@ import { openBox, equipRod, buySanctuary } from "./relics.js";
 import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
 import { areas, regionOf } from "./data.js";
 import { marketSell, marketBuy } from "./servermarket.js";
+import * as A from "./aquarium.js";
+import { claimPass, setShowcase } from "./features.js";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize,
 } from "./engine.js";
@@ -134,6 +136,51 @@ const handlers = {
   // Mercado do servidor: só existe com contexto vindo do servidor (modo online).
   "market-sell": (s, id, a, now, rng, ctx) => (ctx?.market ? marketSell(s, decodeURIComponent(id), ctx.market) : r(false, "Mercado disponível só no modo online.")),
   "market-buy": (s, id, a, now, rng, ctx) => (ctx?.market ? marketBuy(s, id, ctx.market) : r(false, "Mercado disponível só no modo online.")),
+  pass: (s, id, a, now, rng, ctx) => claimPass(s, now, !!ctx?.vip),
+  showcase(s, id, a) {
+    const e = setShowcase(s, a?.uids, a?.bio);
+    return e ? r(false, e) : r(true, "Vitrine salva.");
+  },
+  prefs(s, id, a) {
+    if (!["sndCatch", "sndSpecial", "sndBoss", "sndSell", "sndMsg", "lowFx", "hideOthers"].includes(id)) return r(false, "Opção inválida.");
+    s.prefs = { ...(s.prefs || {}), [id]: a?.on === true };
+    return r(true);
+  },
+  // Peixes companheiros: só no modo online (servidor autoritativo, progresso só com presença).
+  aqua(s, id, a, now, rng, ctx) {
+    if (!ctx?.online) return r(false, "Companheiros só no modo online (entre na sua conta).");
+    const e = (m, ok = "") => (m ? r(false, m) : r(true, ok));
+    a = a && typeof a === "object" ? a : {};
+    switch (id) {
+      case "adopt": return e(A.adopt(s, String(a.uid), now), "Peixe adotado.");
+      case "team": return e(A.setTeam(s, Array.isArray(a.uids) ? a.uids.map(String) : null));
+      case "hunt": return e(A.startHunt(s, Number(a.zone), now), "Caça iniciada.");
+      case "stop": A.stopHunt(s); return r(true);
+      case "buy": return e(A.buyItem(s, String(a.item), a.qty), "Comprado.");
+      case "heal": return e(A.heal(s, String(a.item)));
+      case "hatch": return e(A.hatchReady(s, now, rng), "O ovo chocou!");
+      case "incubate": return e(A.incubate(s, now), "Ovo na chocadeira: choca em 2 horas de jogo aberto.");
+      case "boss": { const x = A.fightBoss(s, a.id, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Vitória! " + (x.got.join(", ") || "sem drop desta vez") : "Derrota. Fortaleça o time.", go: null, battle: x }; }
+      case "tower": { const x = A.climbTower(s, a.floors, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: "Torre: andar " + x.floor + ". " + x.loot.join(" · "), go: null }; }
+      case "train": { const x = A.trainingFight(s, Math.max(1, Math.min(500, Math.floor(Number(a.lv) || 1))), Math.max(0, Math.min(49, Math.floor(Number(a.area) || 0))), rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Treino: vitória." : "Treino: derrota.", go: null, battle: x }; }
+      case "evolve": return e(A.evolve(s, String(a.uid), now), "Evoluiu!");
+      case "refine": return e(A.refine(s, String(a.uid), a.stat), "Refinado.");
+      case "unlock": return e(A.unlockRefine(s, String(a.uid)), "Destravado para venda.");
+      case "nursery-add": return e(A.nurseryAdd(s, String(a.uid), a.el));
+      case "nursery-remove": return e(A.nurseryRemove(s, String(a.uid)));
+      case "nursery-up": return e(A.nurseryUp(s, a.el), "Viveiro melhorado.");
+      case "expand": return e(A.expand(s), "Aquário ampliado.");
+      case "release": return e(A.releaseCompanion(s, String(a.uid)));
+      case "sell": { const x = A.sellCompanion(s, String(a.uid)); return x.err ? r(false, x.err) : r(true, "+" + x.gold + " ouro"); }
+      case "capture": {
+        const q = A.aqua(s), hook = Number(a.hook), min = Number(a.min), bait = String(a.bait ?? "");
+        if (!(hook >= 0 && hook <= 3 && Number.isInteger(hook)) || !(min >= 1 && min <= 5 && Number.isInteger(min)) || !["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"].includes(bait)) return r(false, "Configuração inválida.");
+        q.capture = { on: a.on === true, min, hook, bait };
+        return r(true);
+      }
+    }
+    return r(false, "Ação desconhecida.");
+  },
   // Comandos com argumentos estruturados.
   plan: (s, id, a) => (configurePlan(s, a && typeof a === "object" ? a : null) ? r(true, "Plano salvo. Você pode iniciar a pesca.") : r(false, "Plano inválido: confira alvo, requisitos ou atividade em andamento.")),
   auto: (s, id, a, now) => (quickConfigure(s, a && typeof a === "object" ? a : null, now) ? r(true) : r(false, "Não foi possível aplicar agora.")),

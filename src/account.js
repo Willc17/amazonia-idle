@@ -36,3 +36,9 @@ export function ageFrom(birth, now = Date.now()) {
   if (n.getUTCMonth() + 1 < mo || (n.getUTCMonth() + 1 === mo && n.getUTCDate() < d)) age--;
   return age < 0 ? null : age;
 }
+// Chat: troca palavrões (mesma lista dos nomes) por asteriscos; links viram texto inerte.
+export function censor(text) {
+  let t = String(text || "").replace(/[\u0000-\u001f<>]/g, "").slice(0, 200);
+  t = t.replace(/\S+/g, (w) => (BAD.some((b) => normName(w).includes(b)) ? "*".repeat(Math.min(8, w.length)) : w));
+  return t.replace(/https?:\/\//gi, "").trim();
+}

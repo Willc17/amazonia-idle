@@ -56,7 +56,14 @@ import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount } from "./cloud.js";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
+import { socialScreen, soc, NEEDS } from "./socialui.js";
+import { pocketsScreen, pockets } from "./pocketsui.js";
+import { entitlements } from "./premium.js";
+import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
+import { setFisherLook } from "./art.js";
+import { cosmetic } from "./cosmetics.js";
+import { aquaScreen, aqUi } from "./aquaui.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, shopItems } from "./premium.js";
 import { bagUi, filteredBag } from "./bagview.js";
@@ -189,7 +196,8 @@ function settle(now = Date.now()) {
 }
 function handleResults(results, attempts, active, now) {
   for (const c of results) {
-    if (attempts <= 2) sound.play(c.escaped ? "escape" : "capture");
+    const pf = state.prefs || {};
+    if (attempts <= 2 && (c.golden ? pf.sndSpecial !== false : pf.sndCatch !== false)) sound.play(c.escaped ? "escape" : "capture");
     lastResult = { ...c, seq: ++resultSeq };
     if (c.boss?.defeated) {
       const el = $("levelup");
@@ -275,6 +283,7 @@ async function onlinePoll() {
   online.busy = false;
   if (r.status === 200) {
     applyServer(r.json);
+    if (tab === "aqua") contentDirty = true;
     render();
   } else if (r.status === 403 && /perfil/.test(r.json.error || "")) {
     if (!document.querySelector("#cloud-complete")) $("settings").onclick();
@@ -292,6 +301,192 @@ async function onlineCommand(a, id, args) {
   afterCommand(r.json.outcomes?.[0]);
   render();
   if (a.startsWith("market-")) refreshMarket();
+}
+// ===== Comunidade =====
+async function socLoad(which = NEEDS[soc.sub] || []) {
+  if (!online.on) return;
+  if (!soc.me) {
+    const m = await cloudMe();
+    if (m.status === 200) soc.me = m.json.username || "";
+  }
+  for (const k of which) {
+    let r;
+    if (k === "ranking") r = await cloudRanking(soc.rank);
+    else if (k === "profile") r = await cloudProfile(soc.profile || soc.me);
+    else if (k === "chat") r = await cloudSocialGet("chat", "ch=" + soc.chat);
+    else if (k === "dm") r = soc.dmWith ? await cloudSocialGet("dm", "with=" + encodeURIComponent(soc.dmWith)) : null;
+    else if (k === "items") r = await cloudSocialGet("items", soc.itemSel ? "item=" + soc.itemSel : "");
+    else r = await cloudSocialGet(k);
+    if (r?.status === 200) soc.data[k] = r.json;
+    else if (r) soc.data[k] = null;
+  }
+  if (soc.sub === "chat" && !soc.data.guild) {
+    const g = await cloudSocialGet("guild");
+    if (g.status === 200) soc.data.guild = g.json;
+  }
+  contentDirty = true;
+  render();
+  const box = document.querySelector?.("#soc-chat-box, .chat-box");
+  if (box) box.scrollTop = box.scrollHeight;
+}
+async function socPost(route, body, reload = NEEDS[soc.sub], okMsg = "") {
+  const r = await cloudSocial(route, body);
+  if (r.status !== 200) return toast(r.json.error || "Não foi possível agora."), false;
+  if (r.json.state) applyServer({ state: r.json.state });
+  if (okMsg) toast(okMsg);
+  await socLoad(reload);
+  return true;
+}
+function socialAction(op, id) {
+  const val = (sel) => document.querySelector?.(sel)?.value ?? "";
+  switch (op) {
+    case "sub": soc.sub = id; if (id === "perfil") soc.profile = ""; socLoad(); break;
+    case "rank": soc.rank = id; socLoad(["ranking"]); return;
+    case "profile": soc.profile = id; soc.sub = "perfil"; socLoad(["profile"]); break;
+    case "showcase": {
+      const uids = [...document.querySelectorAll(".soc-show:checked")].map((x) => x.value).slice(0, 6);
+      runCommand("showcase", "", { uids, bio: val("#soc-bio") });
+      setTimeout(() => socLoad(["profile"]), 800);
+      break;
+    }
+    case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], "Pedido de amizade enviado."); return;
+    case "friend-rem": if (confirm("Remover " + id + "?")) socPost("friends", { op: "remove", username: id }, ["friends"]); return;
+    case "dm": soc.dmWith = id; socLoad(["friends", "dm"]); return;
+    case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
+    case "chat": soc.chat = id; socLoad(["chat"]); return;
+    case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
+    case "report": if (confirm("Denunciar mensagem de " + id + " para a moderação?")) socPost("report", { username: id }, [], "Denúncia enviada."); return;
+    case "guild": {
+      const body = { op: id };
+      if (id === "create") Object.assign(body, { name: val("#soc-g-name"), tag: val("#soc-g-tag") });
+      if (id === "donate") body.amount = Number(val("#soc-g-amount"));
+      if (id === "leave" && !confirm("Sair da guilda?")) return;
+      socPost("guild", body, ["guild"], "Feito.");
+      return;
+    }
+    case "guild-join": socPost("guild", { op: "join", id }, ["guild"], "Bem-vindo à guilda!"); return;
+    case "guild-kick": if (confirm("Remover " + id + " da guilda?")) socPost("guild", { op: "kick", username: id }, ["guild"]); return;
+    case "tourney": if (confirm("Inscrever o time atual? A inscrição é cobrada agora.")) socPost("tourney", { id }, ["tourney"], "Inscrito!"); return;
+    case "item": soc.itemSel = id; socLoad(["items"]); return;
+    case "item-sell": socPost("items", { op: "sell", item: soc.itemSel, qty: Number(val("#soc-sell-qty")), price: Number(val("#soc-sell-price")) }, ["items"], "Anunciado."); return;
+    case "item-buy": socPost("items", { op: "buy", id, qty: Number(val("#q-" + id)) }, ["items"], "Comprado."); return;
+    case "item-cancel": socPost("items", { op: "cancel", id }, ["items"]); return;
+  }
+  contentDirty = true;
+  render();
+}
+setInterval(() => {
+  if (tab === "social" && online.on && !document.hidden && (soc.sub === "chat" || (soc.sub === "amigos" && soc.dmWith))) socLoad(soc.sub === "chat" ? ["chat"] : ["dm"]);
+}, 6000);
+async function saveLook(look) {
+  const r = await cloudEquip(look);
+  if (r.status !== 200) return toast(r.json.error || "Entre na sua conta para equipar visuais.");
+  setWalletView(r.json);
+  lookUi.trying = null;
+  toast("Visual salvo!");
+  contentDirty = true;
+  render();
+}
+function lookAction(op, id) {
+  const base = lookUi.trying || equippedLook();
+  switch (op) {
+    case "slot": lookUi.slot = id; break;
+    case "try": { const c = cosmetic(id); if (c) lookUi.trying = { ...base, [c.slot]: base[c.slot] === id && lookUi.trying ? "" : id }; break; }
+    case "stop": lookUi.trying = null; break;
+    case "clear": lookUi.trying = null; saveLook({}); return;
+    case "save": saveLook(lookUi.trying || {}); return;
+    case "equip": { const c = cosmetic(id); if (c) saveLook({ ...equippedLook(), [c.slot]: id }); return; }
+    case "off": saveLook({ ...equippedLook(), [id]: "" }); return;
+  }
+  contentDirty = true;
+  render();
+}
+// Ações do aquário: viram comandos "aqua" (servidor autoritativo) ou chamadas da arena.
+async function arenaCall(op) {
+  const r = await cloudArena(op);
+  if (r.status !== 200) {
+    if (!op) aqUi.arena = { error: r.json.error || "Arena indisponível." };
+    else toast(r.json.error || "Arena indisponível.");
+  } else {
+    aqUi.arena = r.json;
+    if (r.json.fight) aqUi.fight = r.json.fight;
+    if (r.json.state) applyServer({ state: r.json.state, rev: r.json.state.rev });
+  }
+  contentDirty = true;
+  render();
+}
+// Batalha com registro: online chama o servidor direto para receber o log.
+async function battleCmd(sub, args) {
+  if (!online.on) return toast("Só no modo online.");
+  const r = await cloudCmd([{ a: "aqua", id: sub, args }]);
+  if (r.status !== 200) return toast(r.json.error || "Sem conexão.");
+  applyServer(r.json);
+  const out = r.json.outcomes?.[0];
+  if (out?.msg) toast(out.msg);
+  aqUi.battle = out?.battle || null;
+  contentDirty = true;
+  render();
+}
+function aquaAction(op, id) {
+  const val = (sel) => document.querySelector?.(sel)?.value;
+  const [x, y] = id.split("|");
+  const cmd = (sub, args) => runCommand("aqua", sub, args);
+  switch (op) {
+    case "sub":
+      aqUi.sub = id;
+      if (id === "arena") arenaCall("");
+      break;
+    case "focus": aqUi.focus = aqUi.focus === id ? null : id; break;
+    case "adopt": cmd("adopt", { uid: id }); break;
+    case "team-add": {
+      const team = (state.aqua?.team || []).filter((u) => u !== id);
+      cmd("team", { uids: state.aqua?.team?.includes(id) ? [id, ...team] : [...(state.aqua?.team || []), id].slice(0, 5) });
+      break;
+    }
+    case "team-rem": cmd("team", { uids: (state.aqua?.team || []).filter((u) => u !== id) }); break;
+    case "hunt": cmd("hunt", { zone: Number(val("#aq-zone")) }); break;
+    case "stop": cmd("stop", {}); break;
+    case "heal": cmd("heal", { item: id }); break;
+    case "hatch": cmd("hatch", {}); break;
+    case "incubate": cmd("incubate", {}); break;
+    case "boss": battleCmd("boss", { id: Number(id) }); return;
+    case "tower": if (confirm(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`)) cmd("tower", { floors: Number(id) }); break;
+    case "train": aqUi.train = { lv: Number(val("#aq-train-lv")) || 1, area: Number(val("#aq-train-area")) || 0 }; battleCmd("train", aqUi.train); return;
+    case "calc": {
+      const genes = [...document.querySelectorAll(".calc-gene")].map((x) => Math.max(1, Math.min(31, Math.floor(Number(x.value) || 1))));
+      aqUi.calc = { id: Number(val("#calc-id")) || 0, genes, q: Number(val("#calc-q")), purity: Number(val("#calc-p")), special: !!document.querySelector("#calc-s")?.checked, lv: Math.max(1, Math.min(500, Number(val("#calc-lv")) || 1)) };
+      break;
+    }
+    case "expand": cmd("expand", {}); break;
+    case "evolve": cmd("evolve", { uid: id }); break;
+    case "unlock": cmd("unlock", { uid: id }); break;
+    case "refine": cmd("refine", { uid: x, stat: Number(y) }); break;
+    case "sell": if (confirm("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
+    case "release": if (confirm("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
+    case "nadd": cmd("nursery-add", { uid: x, el: Number(y) }); break;
+    case "nrem": cmd("nursery-remove", { uid: id }); break;
+    case "nup": cmd("nursery-up", { el: Number(id) }); break;
+    case "buy": cmd("buy", { item: x, qty: Number(y) }); break;
+    case "capture": cmd("capture", { on: !!document.querySelector?.("#aq-cap-on")?.checked, min: Number(val("#aq-cap-min")), hook: Number(val("#aq-cap-hook")), bait: val("#aq-cap-bait") || "" }); break;
+    case "list": {
+      const price = Math.floor(Number(val("#aq-price")));
+      cloudListCompanion(id, price).then((r) => {
+        if (r.status !== 200) return toast(r.json.error || "Não foi possível anunciar.");
+        applyServer({ state: r.json.state, rev: r.json.state.rev });
+        aqUi.focus = null;
+        toast("Anunciado no mercado de diamantes.");
+        contentDirty = true;
+        render();
+      });
+      break;
+    }
+    case "arena-load": arenaCall(""); break;
+    case "arena-def": arenaCall("defense"); break;
+    case "arena-fight": arenaCall("fight"); break;
+    case "arena-claim": arenaCall("claim"); break;
+  }
+  contentDirty = true;
+  render();
 }
 function leaveOnline() {
   setOnlineMode(false);
@@ -347,7 +542,7 @@ function levelUp(lv) {
 const windowTitles = {
   map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
   afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
-  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO",
+  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "AQUÁRIO · COMPANHEIROS", look: "VISUAL DO PESCADOR", pockets: "MOCHILA", social: "COMUNIDADE",
 };
 // Janelas de menu flutuam sobre o mundo (como na referência); vila e pesca ficam abaixo dele.
 function placeWindow(win) {
@@ -395,6 +590,7 @@ async function tradeAction(a, id) {
 }
 function navigate(to) {
   if (to === "market") refreshMarket();
+  if (to === "social") setTimeout(() => socLoad(), 0);
   if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
   tab = to;
   contentDirty = true;
@@ -452,6 +648,8 @@ function render() {
     ["bag", "Mochila"],
     ["catalog", "Catálogo"],
     ["activities", "Atividades"],
+    ["aqua", "Aquário"],
+    ["social", "Comunidade"],
   ]
     .map(
       ([id, name]) =>
@@ -459,7 +657,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["bag", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><span class="fisher-avatar" role="img" aria-label="Pescador ribeirinho com chapéu de palha"></span></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
+    `<div class="rail">${[["pockets", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join("")}</div><section><div class="section-title">SEU DIÁRIO DE VIAGEM</div><div class="avatar-art"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas><button class="mini" data-action="look">Visual</button></div><div class="name">${escape(state.name)}</div><center><small>Pescador · nível ${lv}</small></center><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small>${fmt(state.xp)} XP · próximo ${35 * lv ** 2}</small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (Pix, em breve)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat"><span>Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></div><div class="stat"><span>Capturas</span><b>${state.caught}</b></div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title">EQUIPAMENTO ATIVO</div>${recipes.map((r) => `<div class="gear-row"><span>${icon(r.id)}</span><div><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat"><small>Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div>${button("Abrir oficina", "workshop")}</section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : `${countryCode(geo[state.area].flag)} · ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =
@@ -511,6 +709,8 @@ function render() {
   translateTree(document.querySelector?.("footer"));
   document.querySelectorAll?.("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   if (returnAfterRender) { restoreFocus(document, windowReturn); returnAfterRender = false; }
+  setFisherLook(shownLook());
+  paintLooks(document);
 }
 // Registro curto sobre o mundo (como o log de combate da referência): últimas 4 tentativas.
 function updateWorldLog() {
@@ -552,6 +752,10 @@ function updateProgress() {
   if (worldMode !== "town") $("scene-label").textContent = phases[phase];
 }
 function content() {
+  if (tab === "aqua") return aquaScreen(state, { online: online.on });
+  if (tab === "pockets") return pocketsScreen(state, { online: online.on });
+  if (tab === "social") return socialScreen(state, { online: online.on, vip: (entitlements().vip || 0) > Date.now(), me: soc.me || "" });
+  if (tab === "look") return lookScreen({ logged: cloudReady() && !!cloudToken() });
   return screenContent({ state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt, online: online.on });
 }
 document.addEventListener("click", (e) => {
@@ -569,6 +773,15 @@ document.addEventListener("click", (e) => {
   let [a, id] = el.dataset.action.split(":");
   if (a.startsWith("dia-")) return premiumAction(a, id, el);
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
+  if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
+  if (a === "bank-send") {
+    const to = document.querySelector("#bank-to")?.value.trim(), amount = Number(document.querySelector("#bank-amount")?.value);
+    if (to && confirm(`Enviar ${amount} de ouro para ${to}? Não dá para desfazer.`)) socPost("bank", { to, amount }, [], "Ouro enviado.");
+    return;
+  }
+  if (a.startsWith("soc-")) return socialAction(a.slice(4), id ? decodeURIComponent(id) : "");
+  if (a.startsWith("look-")) return lookAction(a.slice(5), id || "");
+  if (a.startsWith("aq-")) return aquaAction(a.slice(3), id ? decodeURIComponent(id) : "");
   if (a === "jump") {
     const t = document.querySelector?.(id);
     t?.scrollIntoView?.({ behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth", block: "start" });
@@ -798,8 +1011,9 @@ $("settings").onclick = () => {
             ? '<p class="notice">Você está no <b>modo online</b>: o servidor guarda e calcula seu progresso. O save local deste navegador fica separado e intocado.</p><p><button id="online-leave">Voltar ao jogo local</button> <button id="cloud-logout">Sair da conta</button></p><details><summary>Excluir conta</summary><p class="muted">Apaga conta, progresso online e diamantes (sem reembolso, salvo o direito de 7 dias dos Termos). Registros de pagamento ficam guardados anonimizados pelo prazo legal.</p><p><label>Senha <input id="del-pass" type="password" maxlength="200" autocomplete="current-password"></label> <button id="cloud-delete">Excluir definitivamente</button></p></details>'
             : '<p><button id="online-enter" class="primary">Jogar online</button> <small class="muted">Começa um progresso novo no servidor (necessário para mercado e trocas). Seu jogo local continua salvo aqui.</small></p><p><button id="cloud-push">Enviar save local para a nuvem</button> <button id="cloud-pull">Baixar save local da nuvem</button> <button id="cloud-logout">Sair</button></p>')
           : accountForms()
-    }<p id="cloud-status" class="muted"></p><p>Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
+    }<p id="cloud-status" class="muted"></p><details class="prefs"><summary>Preferências (som, desempenho)</summary>${[["sndCatch", "Som de captura"], ["sndSpecial", "Som de peixe dourado/especial"], ["sndBoss", "Som dos chefes"], ["sndSell", "Som de venda"], ["sndMsg", "Som de mensagem privada"], ["lowFx", "Modo leve (menos efeitos)"]].map(([k, n]) => `<label class="check"><input type="checkbox" class="pref-box" data-pref="${k}" ${(state.prefs?.[k] ?? !k.startsWith("low")) ? "checked" : ""}> ${n}</label>`).join("")}</details><p>Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
   );
+  document.querySelectorAll?.(".pref-box").forEach((b) => (b.onchange = () => runCommand("prefs", b.dataset.pref, { on: b.checked })));
   $("rename").onclick = () => {
     if (sessionConflict) return;
     act(() => runCommand("rename", "", { name: $("name").value }));
@@ -1045,6 +1259,21 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
     '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
   );
 
+// Quantos pescadores estão jogando agora (contador público do servidor).
+async function refreshOnlineCount() {
+  const el = $("online-count");
+  if (!el || !cloudReady()) return;
+  const r = await cloudOnline();
+  if (r.status !== 200 || !Number.isFinite(r.json.online)) return (el.hidden = true);
+  const n = Math.max(r.json.online, online.on ? 1 : 0);
+  el.textContent = `● ${n.toLocaleString("pt-BR")} ${n === 1 ? "pescador online" : "pescadores online"}`;
+  el.title = `${Math.max(r.json.today, n)} jogaram nas últimas 24h · ${r.json.players} contas`;
+  el.hidden = false;
+}
+if (typeof document !== "undefined" && $("online-count")) {
+  refreshOnlineCount();
+  setInterval(refreshOnlineCount, 30000);
+}
 function resetToken() {
   return typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("reset") || "";
 }
@@ -1108,3 +1337,8 @@ if (typeof location !== "undefined" && /[?&]compra=ok/.test(location.search)) {
   for (const t of [1500, 6000, 15000, 40000]) setTimeout(() => refreshWallet(), t);
 } else refreshWallet();
 setInterval(() => refreshWallet(), 5 * 60000);
+
+// Animação leve dos visuais (auras/mascotes) nos canvases da interface.
+setInterval(() => {
+  if (typeof document !== "undefined" && !document.hidden) paintLooks(document);
+}, 120);

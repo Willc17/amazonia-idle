@@ -62,6 +62,13 @@ export const cloudTradeList = (uid, price) => call("/api/trade/list", "POST", { 
 export const cloudTradeBuy = (listing, price) => call("/api/trade/buy", "POST", { listing, price });
 export const cloudTradeCancel = (listing) => call("/api/trade/cancel", "POST", { listing });
 export const cloudMarket = () => call("/api/market");
+export const cloudSocial = (route, body) => call("/api/social/" + route, body ? "POST" : "GET", body);
+export const cloudSocialGet = (route, qs = "") => call("/api/social/" + route + (qs ? "?" + qs : ""));
+export const cloudRanking = (kind) => call("/api/ranking?kind=" + encodeURIComponent(kind));
+export const cloudProfile = (name) => call("/api/profile?username=" + encodeURIComponent(name));
+export const cloudEquip = (look) => call("/api/shop/equip", "POST", { look });
+export const cloudArena = (op = "") => call("/api/arena" + (op ? "/" + op : ""), op ? "POST" : "GET", op ? {} : undefined);
+export const cloudListCompanion = (uid, price) => call("/api/trade/list", "POST", { uid, price, companion: true });
 export const cloudGame = () => call("/api/game");
 export const cloudCmd = (cmds) => call("/api/game/cmd", "POST", { cmds });
 const MODE = "planetfish-mode";
@@ -73,6 +80,7 @@ export const setOnlineMode = (on) => ls()?.setItem(MODE, on ? "online" : "local"
 export const guestChosen = () => ls()?.getItem(GUEST) === "1";
 export const setGuest = () => ls()?.setItem(GUEST, "1");
 export const cloudMe = () => call("/api/me");
+export const cloudOnline = () => call("/api/online");
 export const cloudForgot = (login) => call("/api/forgot", "POST", { login });
 export async function cloudDeleteAccount(password) {
   const r = await call("/api/me", "DELETE", { password });

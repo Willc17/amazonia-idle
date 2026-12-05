@@ -1,3 +1,4 @@
+import { drawLook } from "./cosmetics.js";
 import { regions } from "./art-regions.js";
 import { regions as worldRegions, regionOf } from "./data.js";
 export const art = { images: {}, version: 0, ready: false, loading: false };
@@ -268,7 +269,13 @@ export function actorSprite(ctx, name, index, x, y, height, flip = false) {
 // Poses: 0 parado, 1 andando, 2 arremesso, 3 espera, 4 disputa, 5 recolher, 6 comemorar, 7 sentado.
 export const FISHER = { cell: [512, 600], feet: [200, 570], tips: [[385, 548], [375, 542], [353, 185], [414, 380], [364, 268], [378, 346], [340, 304], [418, 350]] };
 // Desenha o pescador com os pés em (x, y); height = altura da célula na tela. Devolve a ponta da vara.
-export function drawFisher(ctx, pose, x, y, height, flip = false) {
+let fisherLook = null;
+// Visual equipado (ou provado) do jogador; null = pescador padrão.
+export function setFisherLook(look) {
+  fisherLook = look && Object.values(look).some(Boolean) ? look : null;
+}
+export const currentLook = () => fisherLook;
+export function drawFisher(ctx, pose, x, y, height, flip = false, look = fisherLook) {
   const image = art.images["fisher-poses"];
   if (!image) return null;
   const [W, H] = FISHER.cell,
@@ -277,15 +284,20 @@ export function drawFisher(ctx, pose, x, y, height, flip = false) {
     sy = Math.floor(pose / 4) * H,
     left = x - FISHER.feet[0] * k,
     top = y - FISHER.feet[1] * k;
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  if (flip) {
-    ctx.translate(x, 0);
-    ctx.scale(-1, 1);
-    ctx.translate(-x, 0);
-  }
-  ctx.drawImage(image, sx, sy, W, H, left, top, W * k, H * k);
-  ctx.restore();
+  const base = (filter = "none") => {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if (filter !== "none") ctx.filter = filter;
+    if (flip) {
+      ctx.translate(x, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-x, 0);
+    }
+    ctx.drawImage(image, sx, sy, W, H, left, top, W * k, H * k);
+    ctx.restore();
+  };
+  if (look) drawLook(ctx, look, { pose, left, top, k, x, footY: y, flip, height: height * 0.85, drawBase: base });
+  else base();
   const [tx, ty] = FISHER.tips[pose];
   const px = left + tx * k;
   return { x: flip ? 2 * x - px : px, y: top + ty * k };

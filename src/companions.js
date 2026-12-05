@@ -1,0 +1,128 @@
+// Regras dos peixes companheiros (docs/DESIGN_COMPANHEIROS.md). Módulo puro, compartilhado por guia, jogo e servidor.
+// Proposta v1: números de balanceamento ainda sujeitos à aprovação do dono.
+import { areas, fish } from "./data.js";
+
+export const ELEMENTS = [
+  { id: "correnteza", name: "Correnteza", color: "#4fa3e0", icon: "🌊" },
+  { id: "lama", name: "Lama", color: "#a0784a", icon: "🟤" },
+  { id: "coral", name: "Coral", color: "#ff7f8e", icon: "🪸" },
+  { id: "abissal", name: "Abissal", color: "#8a6cff", icon: "🌑" },
+  { id: "gelo", name: "Gelo", color: "#a8e6ff", icon: "❄️" },
+  { id: "tropical", name: "Tropical", color: "#5fd068", icon: "🌴" },
+];
+// Ciclo: cada elemento vence o seguinte.
+export const beats = (a, b) => (a + 1) % ELEMENTS.length === b;
+export const ADV = 1.3, DISADV = 0.77;
+export const elementMult = (atk, def) => (beats(atk, def) ? ADV : beats(def, atk) ? DISADV : 1);
+
+// Elemento de cada ponto de pesca (definido à mão pelo bioma, equilibrado: 7–10 pontos por elemento).
+// 0 Correnteza · 1 Lama · 2 Coral · 3 Abissal · 4 Gelo · 5 Tropical
+const AREA_ELEMENT = [
+  0, 1, 0, 5, 0, 4, 3, 1, 5, 0, // Amazônia
+  1, 5, 0, 1, 2, // Pantanal e Prata
+  4, 4, 1, 0, 3, // América do Norte
+  2, 3, 2, 2, 5, // México e Caribe
+  0, 4, 1, 4, 1, // Europa
+  5, 2, 5, 0, 3, // África
+  0, 5, 1, 3, 5, // Sul da Ásia
+  4, 2, 3, 1, 5, // Ásia Oriental
+  3, 0, 4, 2, 3, // Oceania
+];
+export const areaElement = (i) => AREA_ELEMENT[i] ?? 0;
+export const fishElement = (id) => areaElement(fish[id]?.area ?? 0);
+
+// Raridade da espécie (1..5) → chance base de fisgar.
+export const RARITY = [
+  null,
+  { name: "Comum", base: 0.4 },
+  { name: "Incomum", base: 0.2 },
+  { name: "Rara", base: 0.07 },
+  { name: "Épica", base: 0.02 },
+  { name: "Lendária", base: 0.003 },
+];
+export const HOOKS = [
+  { id: "ferro", name: "Anzol de ferro", mult: 1, price: 5 },
+  { id: "aco", name: "Anzol de aço", mult: 2, price: 20 },
+  { id: "titanio", name: "Anzol de titânio", mult: 3, price: 50 },
+  { id: "abissal", name: "Anzol abissal", mult: 4, price: 130 },
+];
+export const ROD_MAX = 10; // nível máximo da vara no jogo (gear.rod)
+export const rodMult = (lvl) => 1 + (Math.min(ROD_MAX, Math.max(1, lvl)) - 1) * (0.6 / (ROD_MAX - 1));
+export const rodMaxRarity = (lvl) => (lvl >= 10 ? 5 : lvl >= 6 ? 4 : 3);
+export const BAITS = [
+  { id: "natural", name: "Natural", effect: "Sem efeito (grátis)", price: 0 },
+  { id: "porte", name: "Isca de Porte", effect: "Peso sorteado 2× e fica o maior", price: 60 },
+  { id: "genetica", name: "Isca Genética", effect: "Cada gene sorteado 2× e fica o maior", price: 120 },
+  { id: "pura", name: "Isca Pura", effect: "Chance de Pureza Fina ou melhor ×2", price: 250 },
+  { id: "crescimento", name: "Isca de Crescimento", effect: "Peixe nasce +5 níveis", price: 40 },
+  { id: "reluzente", name: "Isca Reluzente", effect: "Chance de Especial ×3", price: 400 },
+  { id: "elemental", name: "Isca Elemental", effect: "+50% de chance de espécie do elemento", price: 30 },
+];
+export function catchChance(rarity, hook = 0, rod = 1) {
+  return Math.min(0.95, (RARITY[rarity]?.base || 0) * HOOKS[hook].mult * rodMult(rod));
+}
+
+export const PURITY = [
+  { name: "Comum", chance: 0.8, bonus: 0 },
+  { name: "Fina", chance: 0.16, bonus: 0.05 },
+  { name: "Rara", chance: 0.035, bonus: 0.1 },
+  { name: "Épica", chance: 0.0049, bonus: 0.25 },
+  { name: "Mítica", chance: 0.0001, bonus: 1 },
+];
+export const SPECIAL_ODDS = 4096;
+export const STATS = ["Vida", "Mordida", "Escama", "Instinto", "Fôlego", "Nado"];
+export const GENE_MAX = 31;
+
+export const PHASES = [
+  { name: "Alevino", mult: 1, level: 1, cost: "" },
+  { name: "Juvenil", mult: 1.15, level: 60, cost: "15 escamas do elemento" },
+  { name: "Adulto", mult: 1.35, level: 180, cost: "60 escamas + 3 Pérolas Abissais" },
+  { name: "Ancestral", mult: 1.6, level: 350, cost: "200 escamas + 12 Pérolas + 1 Fragmento Ancestral" },
+];
+export const LEVEL_MAX = 500;
+export const xpToNext = (L) => Math.round(40 * Math.pow(L, 2.4));
+export function xpBetween(from, to) {
+  let t = 0;
+  for (let L = Math.max(1, from); L < Math.min(to, LEVEL_MAX); L++) t += xpToNext(L);
+  return t;
+}
+
+// Zonas de caça: uma por ponto de pesca, no mesmo elemento. Chefe a cada 5 zonas.
+export const BASE_KILLS = 900;
+export const huntZones = areas.map((a, i) => {
+  const rec = Math.round(1 + i * 10.2);
+  return {
+    id: i,
+    name: a[0],
+    element: areaElement(i),
+    rec,
+    boss: i % 5 === 4,
+    xpKill: Math.round(12 * rec + 10),
+    goldKill: Math.round(1 + rec * 0.2),
+    drops: [
+      { item: "Escama " + ELEMENTS[areaElement(i)].name, odds: 150 },
+      ...(i >= 3 ? [{ item: "Pérola Abissal", odds: 2500 }] : []),
+      ...(i % 5 === 4 && i >= 4 ? [{ item: "Fragmento Ancestral", odds: 40000 }] : []),
+      { item: "Ovo de cardume", odds: 10000 },
+    ],
+  };
+});
+// Rendimento estimado de um peixe numa zona (nível e elemento; sem bônus).
+export function huntYield(level, element, zone) {
+  const ratio = level / zone.rec,
+    mult = element === null || element === undefined ? 1 : elementMult(element, zone.element);
+  const kills = ratio < 0.7 ? 0 : Math.round(BASE_KILLS * Math.min(1.8, Math.pow(ratio, 0.8)) * mult);
+  return { kills, xp: kills * zone.xpKill, gold: kills * zone.goldKill, danger: ratio < 0.7, ratio };
+}
+// Viveiros: XP passivo (só online) = 1/5 da caça na zona recomendada do nível, +25% no próprio elemento.
+export function nurseryXpHour(level, sameElement) {
+  const z = huntZones.reduce((b, z) => (z.rec <= Math.max(1, level) ? z : b), huntZones[0]);
+  return Math.round((BASE_KILLS * z.xpKill) / 5 * (sameElement ? 1.25 : 1));
+}
+// Nota 0–10: genes 50%, pureza 30%, qualidade 15%, especial 5%.
+export function grade({ genes = [], purity = 0, quality = 0.5, special = false }) {
+  const g = genes.length ? genes.reduce((a, b) => a + b, 0) / (genes.length * GENE_MAX) : 0;
+  const p = [0, 0.35, 0.65, 0.85, 1][purity] ?? 0;
+  return Math.round((g * 5 + p * 3 + Math.min(1, Math.max(0, quality)) * 1.5 + (special ? 0.5 : 0)) * 10) / 10;
+}
+export const MARKET_RULE = { grade: 5, purity: 2, level: 50, accountDays: 7 };

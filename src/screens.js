@@ -41,7 +41,7 @@ function diamondShop() {
     .map((p) => `<div class="tile">${pix("fragment", "blue huge")}<h4>${fmt(p.diamonds)}${p.bonus ? ` <small class="bonus">+${fmt(p.bonus)} bônus</small>` : ""}</h4><span class="lv">${brl(p.cents)}</span><button data-action="dia-pack:${p.id}" ${logged ? "" : "disabled"}>Pix ou cartão</button>${CRYPTO_OPEN ? `<button data-action="dia-usdt:${p.id}" ${logged ? "" : "disabled"}>USDT (Solana)</button>` : ""}</div>`)
     .join("")}</div>
 <h3>Boosts</h3><div class="tile-grid">${shopItems
-    .filter((i) => i.kind !== "vip")
+    .filter((i) => i.kind !== "vip" && i.kind !== "cosmetic")
     .map((i) => `<div class="tile">${pix(i.icon, "big")}<h4>${i.name}</h4><p>${i.text}</p><span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button></div>`)
     .join("")}</div>
 <h3>VIP</h3><div class="tile vip-tile">${pix("trophy", "huge")}<ul>${vipPerks.map((v) => `<li>${v}</li>`).join("")}</ul>${shopItems

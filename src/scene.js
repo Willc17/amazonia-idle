@@ -1,5 +1,6 @@
 import { environmentAt } from "./environment.js";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX } from "./art.js";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook } from "./art.js";
+import { lineColor } from "./cosmetics.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
 import { t as tr } from "./i18n.js";
@@ -1174,7 +1175,7 @@ export function startScene(
     );
     }
     const slack = stage === "wait" ? 28 : stage === "cast" ? 16 : 4;
-    c.strokeStyle = stage === "fight" ? "#e9d597" : "#d2dfcfa8";
+    c.strokeStyle = lineColor(currentLook()) || (stage === "fight" ? "#e9d597" : "#d2dfcfa8");
     c.lineWidth = stage === "fight" ? 2 : 1.5;
     c.beginPath();
     c.moveTo(tipx, tipy);

@@ -1,0 +1,124 @@
+// Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
+// torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
+import { fish } from "./data.js";
+import * as C from "./companions.js";
+import * as A from "./aquarium.js";
+import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
+import { cosmetic } from "./cosmetics.js";
+
+export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
+export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", profile: "" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+const when = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const left = (ms) => (ms <= 0 ? "agora" : Math.floor(ms / 3600000) + "h " + Math.floor((ms % 3600000) / 60000) + "m");
+export const SUBS = [
+  ["passe", "Passe"], ["votar", "Vote & Ganhe"], ["ranking", "Ranking"], ["perfil", "Ficha"], ["amigos", "Amigos"],
+  ["chat", "Chat"], ["guilda", "Guilda"], ["torneios", "Torneios"], ["itens", "Mercado de itens"],
+];
+// Quais dados cada sub-aba precisa buscar no servidor.
+export const NEEDS = { votar: ["vote"], ranking: ["ranking"], perfil: ["profile"], amigos: ["friends"], chat: ["chat"], guilda: ["guild"], torneios: ["tourney"], itens: ["items"] };
+
+function passTab(s, vip) {
+  const st = passStatus(s, Date.now());
+  const tomorrow = Date.parse(st.today + "T00:00:00Z") + 86400000 - Date.now();
+  const cur = st.claimedToday ? st.next : st.next;
+  return `<section class="pass"><div class="pass-head"><div class="pass-day"><small>DIA</small><b>${cur}</b><small>de 30</small></div>
+    <div><p>🔥 Sequência: <b>${st.streak}</b> · ciclo ${st.cycle} · ${st.count} resgates no total</p>
+    <p>${st.claimedToday ? `Próximo dia libera em <b>${left(tomorrow)}</b>` : `<button class="big" data-action="pass">Resgatar dia ${st.next}</button>`}</p>
+    <p class="muted">A sequência zera se você pular um dia. A trilha premium é liberada para VIP ativo${vip ? " (você é VIP ✓)" : ""}.</p></div></div>
+    <div class="pass-grid"><b>GRÁTIS</b><b></b><b>PREMIUM (VIP)</b>${PASS_REWARDS.map((r) => {
+      const done = r.day < st.next || (st.claimedToday && r.day === st.next), today = r.day === st.next;
+      return `<div class="pass-cell${done ? " done" : ""}${today ? " today" : ""}${r.big ? " big" : ""}">${esc(describeReward(r.free))}${done ? " ✓" : ""}</div><div class="pass-num${today ? " today" : ""}">${r.day}</div><div class="pass-cell prem${done && vip ? " done" : ""}${r.big ? " big" : ""}">${esc(describeReward(r.premium))}${done ? (vip ? " ✓" : " ✕") : vip ? "" : " 🔒"}</div>`;
+    }).join("")}</div></section>`;
+}
+function voteTab(d, me) {
+  return `<section><h3>Vote & Ganhe</h3><p>Vote no PlanetFish no <b>IdleHub.io</b> e ganhe diamantes. O voto ajuda o jogo a subir no ranking de lá — e é de lá que chegam novos pescadores.</p>
+    <p class="vote-big">💎 <b>1 diamante a cada 2 votos</b>. Vale um voto por dia por conta; o diamante cai sozinho, sem precisar resgatar.</p>
+    ${d ? `<p>Votos: <b>${d.votes}</b> · Diamantes ganhos: <b>${d.diamonds}</b> · ${d.toNext === 1 ? "falta 1 voto para o próximo diamante" : "faltam 2 votos para o próximo diamante"}${d.next > Date.now() ? ` · próximo voto em ${left(d.next - Date.now())}` : ""}</p>` : "<p class='muted'>Entre na conta para ver seus votos.</p>"}
+    ${IDLEHUB_URL ? `<p><a class="btn big" href="${esc(IDLEHUB_URL + (me ? "?jogador=" + encodeURIComponent(me) : ""))}" target="_blank" rel="noopener noreferrer">VOTAR NO IDLEHUB.IO</a></p>` : `<p><button class="big" disabled>Votação abre em breve</button></p>`}
+    <ol class="muted"><li>O botão abre o IdleHub numa nova aba.</li><li>Seu nick já vai preenchido. Confirme o voto por lá.</li><li>O diamante cai aqui em segundos. Diamantes de voto não podem ser sacados.</li></ol></section>`;
+}
+const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["coins", "Ouro", "ouro"]];
+function rankTab(d) {
+  if (!d) return "<p>Carregando ranking…</p>";
+  const unit = RANKS.find((r) => r[0] === d.kind)?.[2] || "";
+  const val = (r) => (d.kind === "biggest" ? (r.biggest || 0).toFixed(2) : fmt(r[d.kind]));
+  const pod = d.top.slice(0, 3);
+  const hl = [["level", "Maior nível"], ["power", "Mais forte"], ["species", "Mais espécies"], ["elo", "Maior Elo"], ["biggest", "Maior peixe"], ["kills", "Mais abates"]];
+  return `<section class="rank"><nav class="aq-tabs">${RANKS.map(([k, n]) => `<button data-action="soc-rank:${k}" class="${d.kind === k ? "active" : ""}">${n}</button>`).join("")}</nav>
+    <p class="muted">Prêmio do mês ${esc(d.month)}: títulos para o top 3 de cada ranking.</p>
+    <div class="podium">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
+    ${d.me ? `<p class="rank-me">Sua posição: <b>${d.me.pos}º</b> · ${val(d.me)} ${unit}</p>` : ""}
+    <div class="rank-wrap"><table class="aq-stats">${d.top.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" data-action="soc-profile:${esc(r.username)}">${esc(r.username)}</a>${r.online ? " <span class='dot-on'>●</span>" : ""}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</td><td>${val(r)} ${unit}</td></tr>`).join("")}</table>
+    <aside class="highlights"><b>DESTAQUES</b>${hl.map(([k, n]) => d.highlights[k] ? `<div><small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
+}
+function profileTab(s, d, me) {
+  const mine = !soc.profile || soc.profile === me;
+  const list = s.aqua?.list || [], show = s.profile?.show || [];
+  const head = d ? `<div class="prof-head"><canvas class="avatar-canvas" ${mine ? "data-look-avatar" : ""} width="110" height="130"></canvas><div><h3>${esc(d.username)} ${d.online ? "<span class='dot-on'>●</span>" : ""}</h3><p>Pescador nível <b>${d.level}</b>${d.guild ? " · guilda " + esc(d.guild) : ""}</p><p class="bio">${esc(d.bio || "Sem descrição.")}</p>${d.titles?.length ? `<p><small>Títulos: ${d.titles.map(esc).join(" · ")}</small></p>` : ""}</div></div>
+    <div class="aq-grid">${d.show.map((c) => `<div class="aq-card${c.special ? " special" : ""}"><b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>Nv ${c.lv} · ${esc(c.phase)} · ${C.ELEMENTS[c.element].icon}</small><small>${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}</small></div>`).join("") || "<small>Vitrine vazia.</small>"}</div>
+    <div class="stat-row">${[["Espécies", d.species], ["Capturas", d.caught], ["Abates", d.kills], ["Poder do time", d.power], ["Arena (Elo)", d.elo ?? "—"]].map(([n, v]) => `<div class="stat-box"><b>${typeof v === "number" ? fmt(v) : esc(v)}</b><small>${n}</small></div>`).join("")}</div>` : "<p>Carregando ficha…</p>";
+  const edit = mine ? `<details><summary>Editar vitrine e descrição</summary><p><textarea id="soc-bio" maxlength="140" rows="2">${esc(s.profile?.bio || "")}</textarea></p><div class="aq-grid">${list.map((c) => `<label class="aq-card"><input type="checkbox" class="soc-show" value="${esc(c.uid)}" ${show.includes(c.uid) ? "checked" : ""}> ${esc(fish[c.id].name)} nv ${c.lv}</label>`).join("") || "<small>Adote peixes no Aquário para exibir.</small>"}</div><button data-action="soc-showcase">Salvar (até 6)</button></details>` : `<p><button data-action="soc-friend-add:${esc(d?.username)}">Adicionar amigo</button> <button data-action="soc-profile:">Voltar à minha ficha</button></p>`;
+  return `<section>${head}${edit}</section>`;
+}
+function friendsTab(d) {
+  if (!d) return "<p>Carregando amigos…</p>";
+  const dm = soc.data.dm;
+  return `<section class="friends"><div class="fr-left"><p><input id="soc-friend" placeholder="nome do pescador"> <button data-action="soc-friend-add">Adicionar</button></p>
+    ${d.incoming.length ? `<b>Pedidos</b>${d.incoming.map((f) => `<div class="fr">${esc(f.username)} <button data-action="soc-friend-add:${esc(f.username)}">Aceitar</button> <button data-action="soc-friend-rem:${esc(f.username)}">Recusar</button></div>`).join("")}` : ""}
+    ${d.friends.map((f) => `<button class="fr${soc.dmWith === f.username ? " sel" : ""}" data-action="soc-dm:${esc(f.username)}"><span class="${f.online ? "dot-on" : "dot-off"}">●</span> <b>${esc(f.username)}</b> <small>Nv ${f.level}${f.unread ? " · " + f.unread + " nova(s)" : ""}</small></button>`).join("") || "<small>Nenhum amigo ainda.</small>"}
+    ${d.outgoing.length ? `<small>Enviados: ${d.outgoing.map((f) => esc(f.username)).join(", ")}</small>` : ""}<small>${d.friends.length} de ${d.max} amigos</small></div>
+    <div class="fr-right">${soc.dmWith ? `<h4>${esc(soc.dmWith)} <button class="mini" data-action="soc-profile:${esc(soc.dmWith)}">ficha</button> <button class="mini" data-action="soc-friend-rem:${esc(soc.dmWith)}">remover</button></h4><div class="chat-box">${(dm?.messages || []).map((m) => `<div><small>${when(m.at)}</small> <b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join("")}</div><p><input id="soc-dm-text" maxlength="200" placeholder="mensagem"> <button data-action="soc-dm-send">Enviar</button></p>` : "<p class='muted'>Escolha um amigo à esquerda.</p>"}</div></section>`;
+}
+function chatTab(d, hasGuild) {
+  const chs = [["mundo", "Mundo"], ["comercio", "Comércio"], ["duvidas", "Dúvidas"], ...(hasGuild ? [["guild", "Guilda"]] : [])];
+  return `<section><nav class="aq-tabs">${chs.map(([k, n]) => `<button data-action="soc-chat:${k}" class="${soc.chat === k ? "active" : ""}">${n}</button>`).join("")}</nav>
+    <div class="chat-box" id="soc-chat-box">${(d?.messages || []).map((m) => `<div><small>${when(m.at)}</small> ${m.tag ? `<small>[${esc(m.tag)}]</small> ` : ""}<b>${esc(m.user)}</b> <small>(${m.lv})</small>: ${esc(m.text)} <button class="mini linkish" data-action="soc-report:${esc(m.user)}" title="Denunciar">⚑</button></div>`).join("") || "<small>Sem mensagens.</small>"}</div>
+    <p><input id="soc-chat-text" maxlength="200" placeholder="Seja gentil. Sem links, sem venda por dinheiro real."> <button data-action="soc-chat-send">Enviar</button></p>
+    <p class="muted"><small>Palavrões são filtrados. Denúncias vão para a moderação. Nunca passe sua senha.</small></p></section>`;
+}
+function guildTab(d) {
+  if (!d) return "<p>Carregando guildas…</p>";
+  const g = d.mine;
+  const war = d.wars?.[0];
+  const warHtml = war ? `<h4>Última guerra (${esc(war.day)})</h4><table class="aq-stats">${war.rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}º</td><td>[${esc(r.tag)}] ${esc(r.name)}</td><td>${fmt(r.score)} pts</td><td>+${r.gp} GP</td></tr>`).join("")}</table>` : "<p class='muted'>A guerra de guildas é diária (virada do dia UTC): conta o poder das 15 melhores defesas de arena de cada guilda inscrita.</p>";
+  if (!g)
+    return `<section><h3>Guildas</h3><p>Crie (100.000 de ouro) ou entre numa guilda aberta.</p><p><input id="soc-g-name" placeholder="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" maxlength="4" size="5"> <button data-action="soc-guild:create">Criar</button></p>
+      <table class="aq-stats">${d.list.map((x) => `<tr><td>[${esc(x.tag)}] ${esc(x.name)}</td><td>${x.members}/50</td><td>${x.gp} GP</td><td>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : "fechada"}</td></tr>`).join("") || "<tr><td>Nenhuma guilda ainda.</td></tr>"}</table>${warHtml}</section>`;
+  return `<section><div class="guild-head"><h3>[${esc(g.tag)}] ${esc(g.name)}</h3><p>${g.gp || 0} GP · ${g.members.length}/50 membros · líder ${esc(g.owner)} · banco ${fmt(g.bank)} ouro${g.boost ? " · <b>boost +10% XP dos companheiros até " + new Date(g.boost).toLocaleDateString("pt-BR") + "</b>" : ""}</p></div>
+    <p><input id="soc-g-amount" type="number" min="1000" value="10000"> <button data-action="soc-guild:donate">Doar ao banco</button> <button data-action="soc-guild:boost">Ligar boost (2.000.000 do banco, 7 dias)</button> <button data-action="soc-guild:leave">Sair</button></p>
+    <table class="aq-stats">${g.members.sort((a, b) => b.online - a.online || b.power - a.power).map((m) => `<tr><td><span class="${m.online ? "dot-on" : "dot-off"}">●</span> <a href="#" data-action="soc-profile:${esc(m.username)}">${esc(m.username)}</a></td><td>${esc(m.role)}</td><td>Nv ${m.level}</td><td>poder ${fmt(m.power)}</td><td><button class="mini" data-action="soc-guild-kick:${esc(m.username)}">remover</button></td></tr>`).join("")}</table>${warHtml}</section>`;
+}
+function tourneyTab(d) {
+  if (!d) return "<p>Carregando torneios…</p>";
+  return `<section><h3>Torneios</h3><p class="muted">Inscreva o time atual do aquário. Na virada do período as chaves são simuladas; o pote de inscrições vai para o top 4 (50/25/15/10%) e os campeões ganham títulos.</p><div class="aq-grid">${d.list.map((t) => `<div class="aq-card tourney"><b>${esc(t.name)}</b><small>Inscrição ${fmt(t.fee)} ouro · peixes até nv ${t.maxLevel}${t.noSpecial ? " · sem Especiais" : ""} · pescador nv ${t.minPlayerLevel}+</small><small>Período ${esc(t.key)} · ${t.entries} inscritos</small>${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
+}
+function itemsTab(s, d) {
+  if (!d) return "<p>Carregando mercado…</p>";
+  const a = s.aqua || A.freshAqua();
+  return `<section class="items-mkt"><p class="muted">Itens do jogo entre jogadores, pagos em <b>ouro</b> (taxa de 5%). Anúncios duram 7 dias.</p>
+    <div class="mkt-cols"><div><b>Itens</b>${d.items.map((k) => { const sm = d.summary.find((x) => x.item === k); return `<button class="mkt-item${soc.itemSel === k ? " sel" : ""}" data-action="soc-item:${k}">${esc(A.ITEM_NAMES[k] || k)}<small>${sm ? `${fmt(sm.qty)} un. · a partir de ${fmt(sm.min)}` : "sem ofertas"}</small></button>`; }).join("")}</div>
+    <div>${soc.itemSel ? `<h4>${esc(A.ITEM_NAMES[soc.itemSel])} <small>você tem ${a.items[soc.itemSel] || 0}</small></h4>
+      <table class="aq-stats">${d.offers.map((o) => `<tr><td>${esc(o.seller)}</td><td>${fmt(o.qty)}×</td><td>${fmt(o.price)} ouro/un.</td><td>${o.mine ? `<button data-action="soc-item-cancel:${o.id}">Cancelar</button>` : `<input type="number" min="1" max="${o.qty}" value="1" id="q-${o.id}" class="qty"> <button data-action="soc-item-buy:${o.id}">Comprar</button>`}</td></tr>`).join("") || "<tr><td>Ninguém vendendo agora.</td></tr>"}</table>
+      <p>Anunciar: <input id="soc-sell-qty" type="number" min="1" value="1" class="qty"> × por <input id="soc-sell-price" type="number" min="1" value="100" class="qty"> ouro/un. <button data-action="soc-item-sell">Anunciar</button></p>` : "<p class='muted'>Escolha um item à esquerda.</p>"}
+      ${d.mine.length ? `<h4>Meus anúncios</h4>${d.mine.map((m) => `<div>${esc(A.ITEM_NAMES[m.item])} ${fmt(m.qty)}× ${fmt(m.price)} <button class="mini" data-action="soc-item-cancel:${m.id}">cancelar</button></div>`).join("")}` : ""}</div></div></section>`;
+}
+
+export function socialScreen(s, { online, vip, me }) {
+  const d = soc.data;
+  const needsOnline = soc.sub !== "passe";
+  const body = needsOnline && !online
+    ? "<p>Entre na sua conta para usar esta parte (ela vive no servidor).</p>"
+    : soc.sub === "votar" ? voteTab(d.vote, me)
+    : soc.sub === "ranking" ? rankTab(d.ranking)
+    : soc.sub === "perfil" ? profileTab(s, d.profile, me)
+    : soc.sub === "amigos" ? friendsTab(d.friends)
+    : soc.sub === "chat" ? chatTab(d.chat, !!d.guild?.mine)
+    : soc.sub === "guilda" ? guildTab(d.guild)
+    : soc.sub === "torneios" ? tourneyTab(d.tourney)
+    : soc.sub === "itens" ? itemsTab(s, d.items)
+    : passTab(s, vip);
+  return `<nav class="aq-tabs soc-tabs">${SUBS.map(([id, n]) => `<button data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}">${n}</button>`).join("")}</nav>${body}`;
+}
+export { cosmetic };

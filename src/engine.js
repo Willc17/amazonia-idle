@@ -1,3 +1,5 @@
+import { validateAqua } from "./aquarium.js";
+import { validateFeatures } from "./features.js";
 import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
 import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
 import { hitBoss } from "./bosses.js";
@@ -742,6 +744,8 @@ export function validate(o) {
   s.tournament.species = [...s.tournament.species];
   s.tournament.claims = [...s.tournament.claims];
   validateJourney(o, s);
+  if (o.aqua !== undefined) s.aqua = validateAqua(o.aqua);
+  validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");
   return s;
 }

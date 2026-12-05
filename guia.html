@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia PlanetFish IO · Fishdex, caça e evolução</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#0b2226; --panel:#123236; --line:#2c5552; --text:#dfe8df; --muted:#9fb7ad; --gold:#e8c57f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0e2b2f; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font:600 18px Georgia, serif; color:#f2e7bf; margin:0; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; }
+  nav button { background:transparent; color:var(--muted); border:1px solid transparent; border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
+  nav button.on, nav button:hover { color:var(--text); border-color:var(--line); background:var(--panel); }
+  main { max-width:1180px; margin:0 auto; padding:18px 16px 60px; }
+  section { display:none; } section.on { display:block; }
+  h2 { font:600 22px Georgia, serif; color:#f2e7bf; margin:4px 0 6px; } h3 { color:var(--gold); margin:18px 0 6px; font-size:16px; }
+  .note { color:var(--muted); font-size:13px; }
+  .draft { border:1px dashed var(--gold); border-radius:6px; padding:6px 10px; color:#f2e7bf; font-size:13px; margin:8px 0 14px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:end; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin:10px 0; }
+  label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); }
+  input, select { font:inherit; background:#0b2226; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 8px; min-width:90px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { padding:6px 8px; border-bottom:1px solid #1f4442; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; background:var(--bg); cursor:default; }
+  .wrap { overflow-x:auto; }
+  .el { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; color:#0b2226; font-weight:600; white-space:nowrap; }
+  .r1{color:#cfd8d3}.r2{color:#7fd38a}.r3{color:#6fb6ff}.r4{color:#c590ff}.r5{color:#ffc24d}
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .card b { color:#f2e7bf; } .big { font-size:24px; font-weight:700; color:var(--gold); }
+  .bad { color:#ff9a8a; } .good { color:#8fe39a; } .muted { color:var(--muted); }
+  a { color:var(--gold); }
+  .pager { display:flex; gap:8px; align-items:center; margin:8px 0; }
+  button.small { font:inherit; font-size:13px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:5px; padding:3px 10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎣 Guia PlanetFish IO</h1>
+  <nav id="tabs"></nav>
+  <a href="./" style="margin-left:auto">← Jogar</a>
+</header>
+<main>
+  <div class="draft">Prévia do sistema de peixes companheiros (proposta v1). Mapas e espécies são do jogo; níveis, caça, drops e evolução ainda estão em balanceamento e podem mudar.</div>
+
+  <section id="inicio">
+    <h2>Como funciona</h2>
+    <div class="cards" id="home-cards"></div>
+    <h3>Ciclo de elementos</h3>
+    <p id="cycle"></p>
+    <p class="note">Quem ataca com vantagem causa +30% de dano; com desvantagem, −23%.</p>
+    <h3>Pureza (sorteada na fisgada, nunca muda)</h3>
+    <div class="wrap"><table id="purity"></table></div>
+    <h3>Regras para vender por diamantes</h3>
+    <p id="market-rule"></p>
+  </section>
+
+  <section id="fishdex">
+    <h2>Fishdex</h2>
+    <p class="note">Todas as espécies, onde pescar, elemento e chance de fisgar com o equipamento escolhido.</p>
+    <div class="bar">
+      <label>Buscar <input id="fd-q" placeholder="nome ou científico"></label>
+      <label>Região <select id="fd-reg"></select></label>
+      <label>Elemento <select id="fd-el"></select></label>
+      <label>Raridade <select id="fd-rar"></select></label>
+      <label>Anzol <select id="fd-hook"></select></label>
+      <label>Vara (1–10) <input id="fd-rod" type="number" min="1" max="10" value="1"></label>
+    </div>
+    <div class="pager"><button class="small" id="fd-prev">‹</button><span id="fd-info" class="note"></span><button class="small" id="fd-next">›</button></div>
+    <div class="wrap"><table id="fd-table"></table></div>
+  </section>
+
+  <section id="mapas">
+    <h2>Mapas e zonas de caça</h2>
+    <p class="note">Cada ponto de pesca também é uma zona de caça do mesmo elemento. Chefes a cada 5 zonas.</p>
+    <div class="bar"><label>Continente <select id="mp-cont"></select></label><label>Elemento <select id="mp-el"></select></label></div>
+    <div class="wrap"><table id="mp-table"></table></div>
+  </section>
+
+  <section id="hunt">
+    <h2>Onde caçar?</h2>
+    <p class="note">Informe seu peixe e veja as zonas que mais rendem. Sem bônus; ritmo base de 900 abates/h.</p>
+    <div class="bar">
+      <label>Espécie <input id="ht-sp" list="species-list" placeholder="ex.: Tucunaré"></label>
+      <label>ou elemento <select id="ht-el"></select></label>
+      <label>Nível do peixe <input id="ht-lv" type="number" min="1" max="500" value="40"></label>
+      <label>Ordenar por <select id="ht-sort"><option value="xp">XP/h</option><option value="gold">Ouro/h</option><option value="drop">Escamas/h</option></select></label>
+    </div>
+    <div id="ht-summary" class="note"></div>
+    <div class="wrap"><table id="ht-table"></table></div>
+  </section>
+
+  <section id="xp">
+    <h2>Calculadora de XP</h2>
+    <div class="bar">
+      <label>Nível atual <input id="xp-from" type="number" min="1" max="500" value="1"></label>
+      <label>Meta <input id="xp-to" type="number" min="2" max="500" value="60"></label>
+      <label>Elemento do peixe <select id="xp-el"></select></label>
+      <label>Horas online por dia <input id="xp-h" type="number" min="1" max="24" value="6"></label>
+      <label>Bônus <select id="xp-b"><option value="1">nenhum</option><option value="1.2">VIP (+20%)</option><option value="1.5">Boost XP (+50%)</option><option value="1.8">VIP + Boost</option></select></label>
+    </div>
+    <div class="cards" id="xp-out"></div>
+    <h3>Rota sugerida</h3>
+    <div class="wrap"><table id="xp-route"></table></div>
+  </section>
+
+  <section id="evolucao">
+    <h2>Evolução e refino</h2>
+    <div class="wrap"><table id="ev-table"></table></div>
+    <h3>Onde conseguir cada item</h3>
+    <div class="wrap"><table id="ev-drops"></table></div>
+    <h3>Refino de status base</h3>
+    <p>+1 num status base custa <b>200 × N²</b> escamas do elemento (N = refinos já feitos naquele status), até +10 por status. Peixe refinado fica travado para venda até destravar (10% do gasto).</p>
+    <div class="wrap"><table id="ev-refine"></table></div>
+  </section>
+
+  <section id="nota">
+    <h2>Nota e valor</h2>
+    <p class="note">A nota (0–10) mede o quão perfeito é o exemplar para a espécie, sem contar o nível.</p>
+    <div class="bar" id="nt-bar"></div>
+    <div class="cards" id="nt-out"></div>
+  </section>
+</main>
+<datalist id="species-list"></datalist>
+<script type="module">
+import { fish, areas, geo, continents, regions, regionOf } from "./src/data.js";
+import * as C from "./src/companions.js";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const nf = (n) => Math.round(n).toLocaleString("pt-BR");
+const pct = (x) => (x * 100 >= 1 ? (x * 100).toFixed(1) : (x * 100).toPrecision(2)).replace(".", ",") + "%";
+const el = (i) => `<span class="el" style="background:${C.ELEMENTS[i].color}">${C.ELEMENTS[i].icon} ${C.ELEMENTS[i].name}</span>`;
+const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
+const elOpts = (all = "todos") => opt("", all) + C.ELEMENTS.map((e, i) => opt(i, e.icon + " " + e.name)).join("");
+
+// ---------- Abas ----------
+const TABS = [["inicio", "Início"], ["fishdex", "Fishdex"], ["mapas", "Mapas"], ["hunt", "Onde caçar?"], ["xp", "Calculadora de XP"], ["evolucao", "Evolução"], ["nota", "Nota e valor"]];
+$("tabs").innerHTML = TABS.map(([id, t]) => `<button data-t="${id}">${t}</button>`).join("");
+function show(id) {
+  if (!TABS.some((t) => t[0] === id)) id = "inicio";
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === id));
+}
+$("tabs").onclick = (e) => { const t = e.target.dataset?.t; if (t) location.hash = t; };
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+// ---------- Início ----------
+$("home-cards").innerHTML = [
+  ["1. Pesque", `Cada peixe nasce com <b>Pureza</b>, <b>Genes</b> (1–${C.GENE_MAX} em ${C.STATS.length} status), <b>Qualidade</b> (peso) e chance de <b>Especial</b> (1 em ${nf(C.SPECIAL_ODDS)}).`],
+  ["2. Adote", "Leve o peixe ao Aquário e monte um time de 5 (1 ativo)."],
+  ["3. Cace (online)", `O peixe ativo luta sozinho nas zonas de caça, ~${C.BASE_KILLS} abates/h, e junta XP, ouro e itens raros.`],
+  ["4. Evolua", "Alevino → Juvenil → Adulto → Ancestral, com nível mínimo e itens de caça."],
+  ["5. Viveiros", "Peixes fora do time ganham XP devagar (só com o jogo aberto). No próprio elemento, +25%."],
+  ["6. Arena", "Time contra time, assíncrono, com tiers Lambari → Lenda do Rio e temporadas mensais."],
+].map(([t, d]) => `<div class="card"><b>${t}</b><br>${d}</div>`).join("");
+$("cycle").innerHTML = C.ELEMENTS.map((_, i) => el(i)).join(" › ") + " › " + el(0);
+$("purity").innerHTML = "<tr><th>Pureza</th><th>Chance</th><th>1 em</th><th>Bônus nos status</th></tr>" + C.PURITY.map((p) => `<tr><td>${p.name}</td><td>${pct(p.chance)}</td><td>${nf(1 / p.chance)}</td><td>${p.bonus ? "+" + Math.round(p.bonus * 100) + "%" : "—"}</td></tr>`).join("");
+const MR = C.MARKET_RULE;
+$("market-rule").innerHTML = `Nota ≥ ${MR.grade} <b>ou</b> Pureza ≥ ${C.PURITY[MR.purity].name} <b>ou</b> Especial; nível ≥ ${MR.level}; conta com ${MR.accountDays}+ dias. Os demais vendem por ouro no mercado do servidor.`;
+
+// ---------- Fishdex ----------
+const regNames = regions.map((r) => r.name);
+$("fd-reg").innerHTML = opt("", "todas") + regNames.map((n, i) => opt(i, n)).join("");
+$("fd-el").innerHTML = elOpts();
+$("fd-rar").innerHTML = opt("", "todas") + C.RARITY.slice(1).map((r, i) => opt(i + 1, r.name)).join("");
+$("fd-hook").innerHTML = C.HOOKS.map((h, i) => opt(i, `${h.name} (×${h.mult})`)).join("");
+$("species-list").innerHTML = [...new Set(fish.map((f) => f.name))].map((n) => `<option value="${esc(n)}">`).join("");
+let page = 0;
+const PER = 50;
+function fishdex() {
+  const q = $("fd-q").value.trim().toLowerCase(), reg = $("fd-reg").value, eli = $("fd-el").value, rar = $("fd-rar").value, hook = +$("fd-hook").value, rod = +$("fd-rod").value || 1;
+  const list = fish.filter((f) => (!q || f.name.toLowerCase().includes(q) || f.scientific.toLowerCase().includes(q)) && (reg === "" || regionOf(f.area) === +reg) && (eli === "" || C.fishElement(f.id) === +eli) && (rar === "" || f.rarity === +rar));
+  page = Math.min(page, Math.max(0, Math.ceil(list.length / PER) - 1));
+  $("fd-info").textContent = `${nf(list.length)} espécies · página ${page + 1} de ${Math.max(1, Math.ceil(list.length / PER))}`;
+  const rows = list.slice(page * PER, page * PER + PER).map((f) => {
+    const a = areas[f.area], g = geo[f.area], ch = C.catchChance(f.rarity, hook, rod), locked = f.rarity > C.rodMaxRarity(rod);
+    return `<tr><td>#${String(f.id + 1).padStart(4, "0")}</td><td><b>${esc(f.name)}</b><br><i class="muted">${esc(f.scientific)}</i></td><td>${el(C.fishElement(f.id))}</td><td class="r${f.rarity}">${C.RARITY[f.rarity].name}</td><td>${g?.flag || ""} ${esc(a[0])}<br><span class="muted">${esc(g?.country || "")} · nv ${a[1]}</span></td><td>${locked ? `<span class="bad">vara ${f.rarity === 5 ? 10 : 6}+</span>` : pct(ch)}</td><td>${locked ? "—" : nf(1 / ch)}</td><td>1 em ${nf(C.SPECIAL_ODDS / ch)}</td><td>${String(f.max).replace(".", ",")} kg</td></tr>`;
+  }).join("");
+  $("fd-table").innerHTML = `<tr><th>#</th><th>Espécie</th><th>Elemento</th><th>Raridade</th><th>Onde pescar</th><th>Fisgada</th><th>Tentativas (média)</th><th>Especial (tentativas)</th><th>Peso máx.</th></tr>` + rows;
+}
+for (const id of ["fd-q", "fd-reg", "fd-el", "fd-rar", "fd-hook", "fd-rod"]) $(id).oninput = () => { page = 0; fishdex(); };
+$("fd-prev").onclick = () => { page = Math.max(0, page - 1); fishdex(); };
+$("fd-next").onclick = () => { page++; fishdex(); };
+fishdex();
+
+// ---------- Mapas ----------
+$("mp-cont").innerHTML = opt("", "todos") + continents.map((c) => opt(c.id, c.name)).join("");
+$("mp-el").innerHTML = elOpts();
+function mapas() {
+  const c = $("mp-cont").value, e = $("mp-el").value;
+  $("mp-table").innerHTML = "<tr><th>Ponto</th><th>País · bioma</th><th>Elemento</th><th>Nível de pesca</th><th>Caça: nível rec.</th><th>XP / ouro por abate</th><th>Espécies</th><th>Drops</th></tr>" +
+    C.huntZones.filter((z) => (c === "" || geo[z.id]?.continent === c) && (e === "" || z.element === +e)).map((z) => {
+      const g = geo[z.id], n = fish.filter((f) => f.area === z.id).length;
+      return `<tr><td><b>${esc(z.name)}</b>${z.boss ? ' <span title="chefe">👑</span>' : ""}</td><td>${g?.flag || ""} ${esc(g?.country)} · ${esc(g?.biome)}</td><td>${el(z.element)}</td><td>${areas[z.id][1]}</td><td>${z.rec}</td><td>${nf(z.xpKill)} / ${nf(z.goldKill)}</td><td>${n}</td><td class="note">${z.drops.map((d) => `${esc(d.item)} 1/${nf(d.odds)}`).join("<br>")}</td></tr>`;
+    }).join("");
+}
+$("mp-cont").oninput = $("mp-el").oninput = mapas;
+mapas();
+
+// ---------- Onde caçar ----------
+$("ht-el").innerHTML = elOpts("—");
+function hunt() {
+  const sp = fish.find((f) => f.name.toLowerCase() === $("ht-sp").value.trim().toLowerCase());
+  const eli = sp ? C.fishElement(sp.id) : $("ht-el").value === "" ? null : +$("ht-el").value, lv = Math.max(1, Math.min(500, +$("ht-lv").value || 1)), sort = $("ht-sort").value;
+  $("ht-summary").innerHTML = sp ? `${esc(sp.name)}: ${el(eli)} · vence ${el((eli + 1) % 6)} · perde para ${el((eli + 5) % 6)}` : eli !== null ? `Elemento ${el(eli)}` : "Sem elemento: rendimento neutro.";
+  const rows = C.huntZones.map((z) => ({ z, y: C.huntYield(lv, eli, z) })).filter((r) => !r.y.danger)
+    .map((r) => ({ ...r, drop: r.y.kills / r.z.drops[0].odds }))
+    .sort((a, b) => (sort === "gold" ? b.y.gold - a.y.gold : sort === "drop" ? b.drop - a.drop : b.y.xp - a.y.xp)).slice(0, 15);
+  $("ht-table").innerHTML = "<tr><th>#</th><th>Zona</th><th>Elemento</th><th>Nível rec.</th><th>Abates/h</th><th>XP/h</th><th>Ouro/h</th><th>Escamas/h</th></tr>" +
+    (rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.z.name)}</b>${r.z.boss ? " 👑" : ""}</td><td>${el(r.z.element)}${eli !== null && C.beats(eli, r.z.element) ? ' <span class="good">vantagem</span>' : eli !== null && C.beats(r.z.element, eli) ? ' <span class="bad">desvantagem</span>' : ""}</td><td>${r.z.rec}</td><td>${nf(r.y.kills)}</td><td>${nf(r.y.xp)}</td><td>${nf(r.y.gold)}</td><td>${r.drop.toFixed(1).replace(".", ",")}</td></tr>`).join("") : '<tr><td colspan="8" class="bad">Nenhuma zona segura nesse nível.</td></tr>');
+}
+for (const id of ["ht-sp", "ht-el", "ht-lv", "ht-sort"]) $(id).oninput = hunt;
+hunt();
+
+// ---------- XP ----------
+$("xp-el").innerHTML = elOpts("—");
+function xp() {
+  const from = Math.max(1, +$("xp-from").value || 1), to = Math.min(500, Math.max(from + 1, +$("xp-to").value || 2)), eli = $("xp-el").value === "" ? null : +$("xp-el").value, hpd = +$("xp-h").value || 6, bonus = +$("xp-b").value;
+  let L = from, hours = 0;
+  const route = [];
+  while (L < to) {
+    const best = C.huntZones.map((z) => ({ z, y: C.huntYield(L, eli, z) })).filter((r) => !r.y.danger).sort((a, b) => b.y.xp - a.y.xp)[0];
+    const per = best.y.xp * bonus;
+    let gained = 0, start = L, h = 0;
+    // Avança até a melhor zona mudar ou chegar à meta.
+    while (L < to) {
+      const nb = C.huntZones.map((z) => ({ z, y: C.huntYield(L, eli, z) })).filter((r) => !r.y.danger).sort((a, b) => b.y.xp - a.y.xp)[0];
+      if (nb.z.id !== best.z.id) break;
+      const need = C.xpToNext(L);
+      h += need / (nb.y.xp * bonus);
+      L++;
+    }
+    hours += h;
+    route.push({ z: best.z, from: start, to: L, h, per });
+  }
+  const days = hours / hpd;
+  $("xp-out").innerHTML = `<div class="card">XP necessário<div class="big">${nf(C.xpBetween(from, to))}</div></div><div class="card">Horas online<div class="big">${nf(hours)} h</div></div><div class="card">Com ${hpd} h por dia<div class="big">${days < 1 ? "menos de 1 dia" : nf(days) + " dias"}</div></div><div class="card">Próximo nível (${from}→${from + 1})<div class="big">${nf(C.xpToNext(from))} XP</div></div>`;
+  $("xp-route").innerHTML = "<tr><th>Níveis</th><th>Zona</th><th>Elemento</th><th>XP/h</th><th>Tempo</th></tr>" + route.map((r) => `<tr><td>${r.from} → ${r.to}</td><td>${esc(r.z.name)}</td><td>${el(r.z.element)}</td><td>${nf(r.per)}</td><td>${r.h < 1 ? nf(r.h * 60) + " min" : nf(r.h) + " h"}</td></tr>`).join("");
+}
+for (const id of ["xp-from", "xp-to", "xp-el", "xp-h", "xp-b"]) $(id).oninput = xp;
+xp();
+
+// ---------- Evolução ----------
+$("ev-table").innerHTML = "<tr><th>Fase</th><th>Nível mínimo</th><th>Custo</th><th>Status</th></tr>" + C.PHASES.map((p) => `<tr><td><b>${p.name}</b></td><td>${p.level}</td><td>${p.cost || "—"}</td><td>×${String(p.mult).replace(".", ",")}</td></tr>`).join("");
+const dropRows = [];
+for (const z of C.huntZones) for (const d of z.drops) dropRows.push({ ...d, z });
+const byItem = {};
+for (const r of dropRows) (byItem[r.item] ||= []).push(r);
+$("ev-drops").innerHTML = "<tr><th>Item</th><th>Chance por abate</th><th>Melhores zonas (nível rec.)</th></tr>" + Object.entries(byItem).map(([item, rs]) => `<tr><td><b>${esc(item)}</b></td><td>1 em ${nf(rs[0].odds)}</td><td class="note">${rs.slice(0, 8).map((r) => `${esc(r.z.name)} (${r.z.rec})`).join(", ")}${rs.length > 8 ? ` e mais ${rs.length - 8}` : ""}</td></tr>`).join("");
+let acc = 0;
+$("ev-refine").innerHTML = "<tr><th>Refino</th><th>Custo deste</th><th>Total acumulado</th></tr>" + Array.from({ length: 10 }, (_, i) => { const c = 200 * (i + 1) ** 2; acc += c; return `<tr><td>+${i + 1}</td><td>${nf(c)} escamas</td><td>${nf(acc)}</td></tr>`; }).join("");
+
+// ---------- Nota ----------
+$("nt-bar").innerHTML = C.STATS.map((s, i) => `<label>${s} <input id="g${i}" type="number" min="1" max="${C.GENE_MAX}" value="16"></label>`).join("") +
+  `<label>Pureza <select id="nt-p">${C.PURITY.map((p, i) => opt(i, p.name)).join("")}</select></label><label>Qualidade (peso %) <input id="nt-q" type="number" min="0" max="100" value="50"></label><label>Especial <select id="nt-s"><option value="0">não</option><option value="1">sim</option></select></label><label>Nível <input id="nt-l" type="number" min="1" max="500" value="50"></label>`;
+function nota() {
+  const genes = C.STATS.map((_, i) => Math.max(1, Math.min(C.GENE_MAX, +$("g" + i).value || 1))), purity = +$("nt-p").value, special = $("nt-s").value === "1", lv = +$("nt-l").value || 1;
+  const g = C.grade({ genes, purity, quality: (+$("nt-q").value || 0) / 100, special });
+  const label = g >= 9 ? "perfeito" : g >= 7 ? "excelente" : g >= 5 ? "bom" : g >= 3 ? "razoável" : "fraco";
+  const can = (g >= MR.grade || purity >= MR.purity || special) && lv >= MR.level;
+  $("nt-out").innerHTML = `<div class="card">Nota<div class="big">${String(g).replace(".", ",")} / 10</div>${label}</div><div class="card">Genes<div class="big">${genes.reduce((a, b) => a + b, 0)} / ${C.GENE_MAX * C.STATS.length}</div></div><div class="card">Mercado de diamantes<div class="big ${can ? "good" : "bad"}">${can ? "pode vender" : "só por ouro"}</div>${!can && lv < MR.level ? `precisa de nível ${MR.level}` : ""}</div>`;
+}
+$("nt-bar").oninput = nota;
+nota();
+</script>
+</body>
+</html>
