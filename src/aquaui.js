@@ -108,16 +108,20 @@ function huntTab(s, a) {
   const heal = [["pocao", "potion", "Poção"], ["pocao-forte", "potion2", "Poção forte"], ["reanimar", "revive", "Reanimar"]];
   return `${a.mission ? '<p class="aq-hint">🧭 A equipe está em missão. A expedição volta quando ela retornar.</p>' : ""}
   <section class="aq-panel"><div class="aq-head"><span>${gi("wave", 24)} EXPEDIÇÃO DA EQUIPE</span><small>a equipe toda viaja junta · avança com o jogo aberto</small></div>
-    <p class="aq-hint">Os ${A.TEAM_SIZE} peixes da equipe caçam juntos no oceano: todos ganham XP e cada um procura um material. Escolha abaixo o que cada peixe procura; quanto mais peixes procurando o mesmo item, mais fácil ele cai (+${Math.round(A.FOCUS_BONUS * 100)}% por peixe). Esses materiais servem para <b>evoluir</b> os peixes.</p>
-    ${stage(s, a, lead, Z, alive.length)}
-    <div class="ex-crew">${crewHtml}</div>
-    <div class="aq-hunt-stats"><span>${gi("sword", 20)} <b>${zr.kills ? fmt(zr.kills) + "/h" : "perigoso"}</b> abates</span><span>${gi("xp", 20)} <b>${fmt(zr.kills * (Z?.xpKill || 0) * (1 + A.TEAM_HUNT_SHARE * Math.max(0, alive.length - 1)) / Math.max(1, alive.length))}</b> XP/h por peixe</span><span>${gi("coin", 20)} <b>${fmt(zr.kills * (Z?.goldKill || 0))}</b>/h</span><span>${gi("trophy", 20)} ${fmt(a.stats.kills || 0)} abates</span></div>
-    <div class="ex-drops">${["escama", "perola", "fragmento", "ovo"].map((k) => `<span>${gi(SEEK_IC[k], 18)} ${k === "escama" && Z ? "Escama " + C.ELEMENTS[Z.element].name : A.FOCUS[k]}: <b>${dropOdds(k, zd(k))}</b></span>`).join("")}<span>${gi("ticket", 18)} Ficha de Chefe: <b>${dropOdds("ficha", 2500)}</b></span></div>
-    <div class="aq-zones">${zoneCards}</div><input type="hidden" id="aq-zone" value="${pick}">
+    <div class="ex-go"><small class="ex-step">1. Escolha o destino</small>
+    <div class="aq-zones ex-zones">${zoneCards}</div><input type="hidden" id="aq-zone" value="${pick}">
+<small class="ex-step">2. Parta com a equipe</small>
     <div class="aq-cta">${a.hunting ? `<button class="danger big" data-action="aq-stop">⏹ Chamar a equipe de volta</button>` : `<button class="primary big" data-action="aq-hunt" ${alive.length && !a.mission ? "" : "disabled"}>▶ Partir com ${alive.length} peixe${alive.length === 1 ? "" : "s"} para ${esc(C.huntZones[pick]?.name || "")}</button>`}
       ${heal.map(([k, ic, n]) => `<button class="aq-pill" data-action="aq-heal:${k}" ${a.items[k] ? "" : "disabled"} title="${n} (no peixe mais ferido)">${gi(ic, 22)} <b>${a.items[k]}</b></button>`).join("")}
       <button class="aq-pill" data-action="aq-incubate" ${a.items.ovo && !a.egg ? "" : "disabled"} title="Pôr ovo na chocadeira">${gi("egg", 22)} <b>${a.items.ovo}</b></button>
       ${a.egg ? `<button class="aq-pill egg ${a.egg.prog >= a.egg.need ? "ready" : ""}" data-action="aq-hatch" ${a.egg.prog >= a.egg.need ? "" : "disabled"}>${gi("egg", 22)} <span class="aq-mini"><i style="width:${Math.floor((100 * a.egg.prog) / a.egg.need)}%"></i></span> ${Math.floor((100 * a.egg.prog) / a.egg.need)}%</button>` : ""}</div>
+    </div>
+    ${stage(s, a, lead, Z, alive.length)}
+    <div class="aq-hunt-stats"><span>${gi("sword", 20)} <b>${zr.kills ? fmt(zr.kills) + "/h" : "perigoso"}</b> abates</span><span>${gi("xp", 20)} <b>${fmt(zr.kills * (Z?.xpKill || 0) * (1 + A.TEAM_HUNT_SHARE * Math.max(0, alive.length - 1)) / Math.max(1, alive.length))}</b> XP/h por peixe</span><span>${gi("coin", 20)} <b>${fmt(zr.kills * (Z?.goldKill || 0))}</b>/h</span><span>${gi("trophy", 20)} ${fmt(a.stats.kills || 0)} abates</span></div>
+<small class="ex-step">3. O que cada peixe procura</small>
+    <div class="ex-crew">${crewHtml}</div>
+    <div class="ex-drops">${["escama", "perola", "fragmento", "ovo"].map((k) => `<span>${gi(SEEK_IC[k], 18)} ${k === "escama" && Z ? "Escama " + C.ELEMENTS[Z.element].name : A.FOCUS[k]}: <b>${dropOdds(k, zd(k))}</b></span>`).join("")}<span>${gi("ticket", 18)} Ficha de Chefe: <b>${dropOdds("ficha", 2500)}</b></span></div>
+    <details class="ex-how"><summary>Como funciona?</summary><p class="aq-hint">Os ${A.TEAM_SIZE} peixes da equipe caçam juntos no oceano: todos ganham XP e cada um procura um material. Escolha abaixo o que cada peixe procura; quanto mais peixes procurando o mesmo item, mais fácil ele cai (+${Math.round(A.FOCUS_BONUS * 100)}% por peixe). Esses materiais servem para <b>evoluir</b> os peixes.</p></details>
     <details class="aq-capture" ${a.capture.on ? "open" : ""}><summary>${gi("hook", 22)} Captura automática <span class="aq-tag ${a.capture.on ? "on" : ""}">${a.capture.on ? "LIGADA" : "DESLIGADA"}</span></summary>
     <div class="aq-capgrid"><label class="aq-switch"><input type="checkbox" id="aq-cap-on" ${a.capture.on ? "checked" : ""}><span></span> Tentar capturar</label>
     <label>Raridade mín. <select id="aq-cap-min">${[1, 2, 3, 4, 5].map((r) => `<option value="${r}" ${a.capture.min === r ? "selected" : ""}>${"◆".repeat(r)} ${C.RARITY[r].name}</option>`).join("")}</select></label>
