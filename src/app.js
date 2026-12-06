@@ -1481,6 +1481,7 @@ if (typeof document !== "undefined" && document.body && !globalThis.__noChatDock
 if (typeof document !== "undefined" && document.body && /^https?:/.test(globalThis.location?.protocol || "")) {
   // Altura real do menu para as janelas ocuparem o resto da área central.
   const navH = () => { const n = document.getElementById("nav"), h = document.querySelector("body > header, header"), st = document.documentElement.style; if (n) { st.setProperty("--navh", n.offsetHeight + "px"); st.setProperty("--navb", Math.max(0, innerHeight - n.getBoundingClientRect().top) + "px"); } if (h) st.setProperty("--hdrh", h.getBoundingClientRect().bottom + "px"); };
+  document.addEventListener("scroll", (e) => { const n = e.target; if (n?.id === "nav") n.classList.toggle("at-end", n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }, { capture: true, passive: true });
   navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
   setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
   const tb = document.createElement("button");

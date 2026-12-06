@@ -2416,3 +2416,21 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
   .interior .hotspot span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:11px;line-height:1.15}
 }
 @media (max-width:760px){.interior .hotspot>span{display:none!important}}
+
+/* Equipe no celular: recursos numa linha rolável, abas fixas e compactas, banner baixo */
+@media (max-width:760px){
+.aq-root .aq-res{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px!important;padding:4px 2px!important;scrollbar-width:none}
+.aq-root .aq-res::-webkit-scrollbar{display:none}
+.aq-root .aq-res>*{flex:0 0 auto!important;min-width:0!important;padding:3px 8px!important;font-size:12px!important}
+.aq-root .aq-tabs{position:sticky!important;top:0!important;z-index:5!important;background:var(--panel,#102528)!important;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:4px!important;padding:4px 0!important;scrollbar-width:none;scroll-snap-type:x proximity}
+.aq-root .aq-tabs::-webkit-scrollbar{display:none}
+.aq-root .aq-tabs>button,.aq-root .aq-tabs>a{flex:0 0 auto!important;min-width:64px!important;min-height:48px!important;height:auto!important;padding:4px 6px!important;font-size:11px!important;scroll-snap-align:start}
+.aq-root .aq-tabs .ic svg{width:22px!important;height:22px!important}
+.aq-root .scene-banner{height:64px!important;min-height:0!important}
+.aq-root .scene-banner .sc-title{font-size:18px!important}
+.aq-root .tm-flow{gap:2px!important;padding:6px!important}
+.aq-root .tm-flow small{font-size:10px!important}
+}
+/* Celular: menu inferior mostra que rola para o lado (esmaece na borda) */
+@media (max-width:760px){#nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#nav.at-end{-webkit-mask-image:none;mask-image:none}
+.aq-root .aq-tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
