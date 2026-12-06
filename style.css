@@ -2409,3 +2409,10 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
   .center{position:relative}
   .center.window-open #content,.center.window-open #content.bag-window{position:absolute!important;top:calc(var(--navh,66px) + 8px)!important;left:0!important;right:0!important;bottom:0!important;height:auto!important;max-height:none!important;border-radius:14px;box-shadow:none;border:1px solid #f3c55a55;z-index:20;animation:none}
 }
+/* Celular: a tela aberta fica entre o topo (HUD) e o menu de baixo, sem cobrir o topo */
+@media (max-width:760px){
+  .center.window-open #content,.center.window-open #content.bag-window{position:fixed!important;top:var(--hdrh,60px)!important;left:0!important;right:0!important;bottom:var(--navb,60px)!important;height:auto!important;border-radius:14px 14px 0 0;border:1px solid #f3c55a55;border-bottom:0}
+  .interior .hotspot{width:auto!important;min-width:44px;max-width:120px;white-space:normal}
+  .interior .hotspot span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:11px;line-height:1.15}
+}
+@media (max-width:760px){.interior .hotspot>span{display:none!important}}

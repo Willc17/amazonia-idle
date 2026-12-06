@@ -58,7 +58,7 @@ export const baitTypes = [
   {
     id: "ceva",
     name: "Ceva",
-    description: "+8 pontos de chance; pacote10 por20 ouro.",
+    description: "+8 pontos de chance; pacote10 por 20 ouro.",
     cost: 20,
     bonus: 0.08,
     affinity: "all",
@@ -66,7 +66,7 @@ export const baitTypes = [
   {
     id: "fruit",
     name: "Frutos",
-    description: "+5 pontos; favorece frugívoros; pacote10 por16 ouro.",
+    description: "+5 pontos; favorece frugívoros; pacote10 por 16 ouro.",
     cost: 16,
     bonus: 0.05,
     affinity: "fruit",
@@ -74,7 +74,7 @@ export const baitTypes = [
   {
     id: "live",
     name: "Isca viva",
-    description: "+6 pontos; favorece predadores; pacote10 por25 ouro.",
+    description: "+6 pontos; favorece predadores; pacote10 por 25 ouro.",
     cost: 25,
     bonus: 0.06,
     affinity: "predator",
@@ -83,7 +83,7 @@ export const baitTypes = [
     id: "racao",
     name: "Ração de engorda",
     description:
-      "+10 pontos e exemplares 20% maiores; atrai peixes grandes. Pacote10 por60 ouro.",
+      "+10 pontos e exemplares 20% maiores; atrai peixes grandes. Pacote10 por 60 ouro.",
     cost: 60,
     bonus: 0.1,
     size: 1.2,

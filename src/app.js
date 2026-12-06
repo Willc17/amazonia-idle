@@ -1480,7 +1480,7 @@ if (typeof document !== "undefined" && document.body && !globalThis.__noChatDock
 // Tutorial guiado (novos jogadores) e botão para rever no rodapé.
 if (typeof document !== "undefined" && document.body && /^https?:/.test(globalThis.location?.protocol || "")) {
   // Altura real do menu para as janelas ocuparem o resto da área central.
-  const navH = () => { const n = document.getElementById("nav"); if (n) document.documentElement.style.setProperty("--navh", n.offsetHeight + "px"); };
+  const navH = () => { const n = document.getElementById("nav"), h = document.querySelector("body > header, header"), st = document.documentElement.style; if (n) { st.setProperty("--navh", n.offsetHeight + "px"); st.setProperty("--navb", Math.max(0, innerHeight - n.getBoundingClientRect().top) + "px"); } if (h) st.setProperty("--hdrh", h.getBoundingClientRect().bottom + "px"); };
   navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
   setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
   const tb = document.createElement("button");
