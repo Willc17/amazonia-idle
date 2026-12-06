@@ -491,6 +491,7 @@ function aquaAction(op, id) {
     case "team-rem": cmd("team", { uids: (state.aqua?.team || []).filter((u) => u !== id) }); break;
     case "hunt": cmd("hunt", { zone: Number(val("#aq-zone")) }); break;
     case "stop": cmd("stop", {}); break;
+    case "seek": cmd("focus", { uid: decodeURIComponent(x), key: y }); break;
     case "heal": cmd("heal", { item: id }); break;
     case "hatch": cmd("hatch", {}); break;
     case "incubate": cmd("incubate", {}); break;

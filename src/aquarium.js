@@ -59,6 +59,7 @@ export function freshAqua() {
     tower: { day: "", floor: 0, best: 0, week: "", weekBest: 0 },
     egg: null,
     mission: null,
+    focus: {},
     missionsDone: 0,
     log: [],
   };
@@ -158,8 +159,9 @@ export function setTeam(s, uids) {
   if (!Array.isArray(uids) || uids.length > TEAM_SIZE || new Set(uids).size !== uids.length) return "Time inválido (até 5 peixes diferentes).";
   if (uids.some((u) => !byUid(a, u))) return "Peixe fora do aquário.";
   if (uids.some((u) => a.nursery.some((n) => n.uid === u))) return "Tire o peixe do viveiro antes de pô-lo no time.";
-  if (a.hunting && uids[0] !== a.team[0]) stopHunt(s, "troca de peixe ativo");
   a.team = [...uids];
+  for (const u of Object.keys(a.focus || {})) if (!a.team.includes(u)) delete a.focus[u];
+  if (a.hunting && !party(s).length) stopHunt(s, "equipe vazia");
   return "";
 }
 export function releaseCompanion(s, uid) {
@@ -208,14 +210,15 @@ export function zoneOpen(s, z) {
   return Number.isInteger(z) && z >= 0 && z < C.huntZones.length && s.unlocked.includes(z);
 }
 export function startHunt(s, z, now) {
-  const a = aqua(s), c = activeOf(s);
-  if (!c) return "Escolha um peixe ativo no time.";
-  if (c.hp <= 0) return "Seu peixe ativo desmaiou. Use uma Reanimação.";
+  const a = aqua(s);
+  if (!a.team.length) return "Monte uma equipe primeiro.";
+  if (a.mission) return "A equipe está em missão. Espere ela voltar.";
+  if (!party(s).length) return "Toda a equipe está desmaiada. Use Reanimação.";
   if (!zoneOpen(s, z)) return "Libere esse ponto pescando antes de caçar nele.";
   a.zone = z;
   a.hunting = true;
   a.carry = 0;
-  logA(a, `Caça iniciada em ${areas[z][0]}.`, now);
+  logA(a, `A equipe (${party(s).length} peixes) partiu para ${areas[z][0]}.`, now);
   return "";
 }
 export function stopHunt(s, why = "") {
@@ -228,6 +231,28 @@ export function huntRate(c, z) {
   const st = stats(c), eff = c.lv * Math.max(0.5, Math.min(2.5, power(c, st) / expectedPower(c.lv)));
   const zone = C.huntZones[z];
   return C.huntYield(eff, C.fishElement(c.id), zone);
+}
+// Expedição em equipe: todos os peixes vivos da equipe viajam juntos.
+export const party = (s) => (s.aqua?.team || []).map((u) => byUid(s.aqua, u)).filter((c) => c && c.hp > 0);
+export const TEAM_HUNT_SHARE = 0.6; // cada peixe extra soma 60% do próprio ritmo
+export function teamHuntRate(s, z, members = party(s)) {
+  const rs = members.map((c) => huntRate(c, z)).filter((r) => r.kills > 0).sort((x, y) => y.kills - x.kills);
+  if (!rs.length) return { kills: 0, members: 0 };
+  return { kills: rs.reduce((n, r, i) => n + r.kills * (i ? TEAM_HUNT_SHARE : 1), 0), members: rs.length };
+}
+// O que cada peixe procura na expedição. Cada peixe focado soma +60% na chance daquele material.
+export const FOCUS = { escama: "Escamas do elemento", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", ficha: "Ficha de Chefe" };
+export const FOCUS_BONUS = 0.6;
+export function setFocus(s, uid, key) {
+  const a = aqua(s);
+  if (!a.team.includes(uid)) return "Esse peixe não está na equipe.";
+  if (!FOCUS[key]) return "Item de busca inválido.";
+  (a.focus ||= {})[uid] = key;
+  return "";
+}
+export const focusOf = (a, uid) => (a.focus && FOCUS[a.focus[uid]] ? a.focus[uid] : "escama");
+export function focusMult(s, key, members = party(s)) {
+  return 1 + FOCUS_BONUS * members.filter((c) => focusOf(s.aqua, c.uid) === key).length;
 }
 function pickSpecies(z, rng) {
   const pool = fishAt(z), w = pool.map((f) => 1 / (f.rarity * f.rarity));
@@ -257,38 +282,47 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
     const c = byUid(a, n.uid);
     if (c) gainXp(c, C.nurseryXpHour(c.lv, C.fishElement(c.id) === n.el) * (ms / 3600000) * (1 + 0.15 * (a.nurseryLv[n.el] - 1)) * mult.xp);
   }
-  const c = activeOf(s);
-  // Fora da caça, o peixe ativo se recupera (2% por minuto).
-  if (c && !a.hunting) c.hp = Math.min(1, c.hp + 0.02 * (ms / 60000));
-  if (!c || !a.hunting || a.zone < 0) return out;
-  const zone = C.huntZones[a.zone], y = huntRate(c, a.zone);
+  const team = a.team.map((u) => byUid(a, u)).filter(Boolean);
+  // Fora da caça, a equipe se recupera (2% por minuto).
+  if (!a.hunting) for (const c of team) c.hp = Math.min(1, c.hp + 0.02 * (ms / 60000));
+  if (!a.hunting || a.zone < 0) return out;
+  const zone = C.huntZones[a.zone];
+  let alive = party(s);
+  const y = teamHuntRate(s, a.zone, alive);
   if (y.kills <= 0) {
-    stopHunt(s, "zona perigosa demais para este peixe");
+    stopHunt(s, alive.length ? "zona perigosa demais para esta equipe" : "equipe desmaiada");
     return out;
   }
   a.carry += (y.kills * ms) / 3600000;
   const kills = Math.min(500, Math.floor(a.carry));
   a.carry -= kills;
-  const el = C.fishElement(c.id), dmg = (0.004 / Math.pow(y.ratio, 1.5)) / C.elementMult(el, zone.element);
+  const ratio = (c) => Math.max(0.05, huntRate(c, a.zone).ratio || 0.05);
   for (let k = 0; k < kills; k++) {
-    if (c.hp <= 0) break;
+    alive = alive.filter((c) => c.hp > 0);
+    if (!alive.length) break;
     const prey = pickSpecies(a.zone, rng);
     out.kills++;
     a.stats.kills++;
-    out.ups += gainXp(c, zone.xpKill * mult.xp);
-    out.xp += zone.xpKill * mult.xp;
+    // XP da expedição: cada peixe vivo ganha a parte dele.
+    const share = (zone.xpKill * mult.xp) / Math.max(1, alive.length) * (1 + TEAM_HUNT_SHARE * (alive.length - 1));
+    for (const c of alive) {
+      const before = c.lv;
+      out.ups += gainXp(c, share);
+      if (c.lv > before) logA(a, `${fish[c.id].name} subiu para o nível ${c.lv}.`, now);
+    }
+    out.xp += share * alive.length;
     const g = Math.round(zone.goldKill * mult.gold);
     s.coins += g;
     out.gold += g;
     for (const d of zone.drops) {
-      if (rng() < 1 / d.odds) {
-        const key = d.item.startsWith("Escama") ? "escama" : d.item === "Pérola Abissal" ? "perola" : d.item === "Fragmento Ancestral" ? "fragmento" : "ovo";
+      const key = d.item.startsWith("Escama") ? "escama" : d.item === "Pérola Abissal" ? "perola" : d.item === "Fragmento Ancestral" ? "fragmento" : "ovo";
+      if (rng() < focusMult(s, key, alive) / d.odds) {
         if (key === "escama") a.scales[zone.element]++;
         else a.items[key]++;
         out.drops[d.item] = (out.drops[d.item] || 0) + 1;
       }
     }
-    if (rng() < 1 / 2500) {
+    if (rng() < focusMult(s, "ficha", alive) / 2500) {
       a.items.ficha++;
       out.drops["Ficha de Chefe"] = (out.drops["Ficha de Chefe"] || 0) + 1;
     }
@@ -308,22 +342,24 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
         logA(a, `Capturou ${prey.name}! Nota ${identity(nc).grade}.`, now);
       }
     }
+    // O golpe do inimigo cai num peixe da equipe por vez.
+    const c = alive[Math.floor(rng() * alive.length)];
+    const dmg = (0.004 / Math.pow(ratio(c), 1.5)) / C.elementMult(C.fishElement(c.id), zone.element);
     c.hp -= dmg * (0.8 + rng() * 0.4);
-    // Poção automática.
     if (c.hp < 0.15 && a.items["pocao-forte"] > 0) (a.items["pocao-forte"]--, (c.hp = Math.min(1, c.hp + 0.7)));
     else if (c.hp < 0.35 && a.items.pocao > 0) (a.items.pocao--, (c.hp = Math.min(1, c.hp + 0.3)));
+    if (c.hp <= 0) { c.hp = 0; logA(a, `${fish[c.id].name} desmaiou em ${zone.name}.`, now); }
   }
-  if (c.hp <= 0) {
-    c.hp = 0;
+  if (!party(s).length) {
     a.hunting = false;
-    logA(a, `${fish[c.id].name} desmaiou em ${zone.name}. Use Reanimação.`, now);
+    logA(a, `A equipe inteira desmaiou em ${zone.name}. Use Reanimação.`, now);
   }
-  if (out.ups) logA(a, `${fish[c.id].name} subiu para o nível ${c.lv}.`, now);
   return out;
 }
 export function heal(s, item) {
-  const a = aqua(s), c = activeOf(s);
-  if (!c) return "Sem peixe ativo.";
+  const a = aqua(s), mem = a.team.map((u) => byUid(a, u)).filter(Boolean);
+  const c = item === "reanimar" ? mem.find((x) => x.hp <= 0) : mem.filter((x) => x.hp > 0).sort((x, y) => x.hp - y.hp)[0];
+  if (!c) return item === "reanimar" ? "Ninguém da equipe está desmaiado." : "Sem peixe para curar.";
   if (!["pocao", "pocao-forte", "reanimar"].includes(item) || !(a.items[item] > 0)) return "Você não tem esse item.";
   if (item === "reanimar" ? c.hp > 0 : c.hp <= 0) return item === "reanimar" ? "O peixe não está desmaiado." : "Peixe desmaiado: use Reanimação.";
   a.items[item]--;
@@ -529,6 +565,7 @@ export function validateAqua(o) {
     if (!ok(m) || !TEAM_MISSIONS.some((x) => x.id === m.id) || !int(m.at, 4102444800000) || !Array.isArray(m.team) || !m.team.length || m.team.length > TEAM_SIZE || m.team.some((u) => !seen.has(u)) || !num(m.power, 1e9)) fail("missão");
     a.mission = { id: m.id, at: m.at, team: [...m.team], power: m.power };
   }
+  if (ok(o.focus)) for (const [u, k] of Object.entries(o.focus)) if (a.team.includes(u) && FOCUS[k]) a.focus[u] = k;
   a.missionsDone = int(o.missionsDone, 1e9) ? o.missionsDone : 0;
   if (ok(o.stats)) for (const k of Object.keys(a.stats)) a.stats[k] = int(o.stats[k]) ? o.stats[k] : 0;
   if (Array.isArray(o.log)) a.log = o.log.filter((l) => ok(l) && typeof l.text === "string" && l.text.length <= 140 && int(l.at, 4102444800000)).slice(0, 30).map((l) => ({ at: l.at, text: l.text }));

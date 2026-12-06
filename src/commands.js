@@ -174,8 +174,9 @@ const handlers = {
       case "mission": return e(A.startMission(s, String(a.id), now), "Equipe partiu em missão!");
       case "mission-claim": { const x = A.claimMission(s, now, rng); return x.err ? r(false, x.err) : r(true, (x.won ? "Missão concluída! " : "Missão falhou, mas voltaram com algo. ") + "+" + x.gold + " ouro"); }
       case "team": return e(A.setTeam(s, Array.isArray(a.uids) ? a.uids.map(String) : null));
-      case "hunt": return e(A.startHunt(s, Number(a.zone), now), "Caça iniciada.");
+      case "hunt": return e(A.startHunt(s, Number(a.zone), now), "A equipe partiu em expedição!");
       case "stop": A.stopHunt(s); return r(true);
+      case "focus": return e(A.setFocus(s, String(a.uid), String(a.key)));
       case "buy": return e(A.buyItem(s, String(a.item), a.qty), "Comprado.");
       case "heal": return e(A.heal(s, String(a.item)));
       case "hatch": return e(A.hatchReady(s, now, rng), "O ovo chocou!");

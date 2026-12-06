@@ -2369,3 +2369,27 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
 .win-quick button i{font-style:normal;color:#f4e4be}
 @media (max-width:760px){.win-hint{font-size:11px}.win-quick button i{display:none}.win-quick button{width:32px!important;min-width:32px}}
 .tour[hidden]{display:none}
+/* Expedição da equipe */
+.ex-crew{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+.ex-mate{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:12px;background:#0003;border:1px solid #f3c55a33;text-align:center;min-width:0}
+.ex-mate>b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-mate .aq-body{width:56px;height:40px}
+.ex-mate .aq-hp{width:100%}
+.ex-mate.ko{opacity:.5;filter:grayscale(1)}
+.ex-mate.empty{justify-content:center;color:#9bb8b1;border-style:dashed;cursor:pointer;min-height:120px}
+.ex-seek{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.ex-seek button{width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:8px;border:1px solid #ffffff22;background:#0004;cursor:pointer}
+.ex-seek button.on{background:#f3c55a44;border-color:#f3c55a;box-shadow:0 0 8px #f3c55a66}
+.ex-looking{font-size:10px;color:#cfe3dc}
+.ex-drops{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#cfe3dc;margin:6px 0 10px}
+.ex-drops span{display:inline-flex;align-items:center;gap:4px}
+.ex-follow{position:absolute;left:8%;bottom:16%;display:flex;gap:4px;pointer-events:none}
+.ex-follow .aq-body{width:44px;height:30px;animation:exSwim 2.4s ease-in-out infinite}
+@keyframes exSwim{50%{transform:translateY(-6px)}}
+@media (max-width:760px){.ex-crew{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-mate.empty{min-height:64px}}
+@media (prefers-reduced-motion:reduce){.ex-follow .aq-body{animation:none}}
+.ex-mate .aq-body{position:relative!important;inset:auto!important;transform:none!important;flex:none}
+.ex-mate .aq-body img,.ex-mate .aq-body canvas,.ex-mate .aq-body svg{max-width:56px;max-height:40px}
+.ex-mate .aq-body{width:auto!important;height:auto!important}
+.ex-mate .aq-body .fish-thumb{width:64px!important;height:46px!important;display:block}
+.ex-follow .aq-body .fish-thumb{width:46px!important;height:32px!important;display:block}
