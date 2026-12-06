@@ -1,3 +1,4 @@
+import * as R from "./retention.js";
 // Comandos econômicos compartilhados por cliente (modo local e previsão) e servidor (modo online, autoritativo).
 // Cada comando recebe só dados serializáveis (nome, id, args) e devolve { ok, msg, go }.
 // "go" é uma dica de navegação para a interface ("fish" | "afk"); o servidor a ignora.
@@ -102,6 +103,22 @@ const handlers = {
   "gem-buy": (s, id) => (buyWithGems(s, id) ? r(true, "Troca feita com gemas.") : r(false, "Gemas insuficientes.")),
   "decor-buy": (s, id) => (buyFurniture(s, id) ? r(true, "Móvel comprado e colocado na casa.") : r(false, "Recursos insuficientes.")),
   "decor-toggle": (s, id) => r(toggleFurniture(s, id) !== false),
+  login(s, id, a, now) {
+    const x = R.claimLogin(s, Math.max(now, s.last));
+    return x ? r(true, `Dia ${x.day} da sequência · +${x.gold} ouro · +${x.gems} pérolas${x.bait ? " · +" + x.bait + " iscas" : ""}`) : r(false, "Prêmio de hoje já recebido. Volte amanhã!");
+  },
+  weekly(s, id, a, now) {
+    const x = R.claimWeekly(s, +id, Math.max(now, s.last));
+    return x ? r(true, `Meta semanal · +${x.gold} ouro · +${x.gems} pérolas`) : r(false, "Meta ainda não concluída.");
+  },
+  track(s, id, a, now) {
+    const x = R.claimTrack(s, Math.max(now, s.last));
+    return x ? r(true, `Trilha nível ${x.level}${x.gold ? " · +" + x.gold + " ouro" : ""}${x.gems ? " · +" + x.gems + " pérolas" : ""}${x.bait ? " · +" + x.bait + " iscas" : ""}${x.title ? " · título: " + x.title : ""}`) : r(false, "Nada para receber na trilha agora.");
+  },
+  wchest(s, id, a, now) {
+    const x = R.claimChest(s, Math.max(now, s.last));
+    return x ? r(true, `Baú da semana! +${x.gold} ouro · +${x.gems} pérolas · +${x.bait} iscas`) : r(false, "Conclua todas as metas da semana primeiro.");
+  },
   quest(s, id, a, now) {
     const x = claimQuest(s, +id, Math.max(now, s.last));
     return x ? r(true, `Missão concluída · +${x.coins} ouro · +${x.gems} pérola`) : r(false, "Missão ainda não concluída.");
@@ -153,6 +170,9 @@ const handlers = {
     a = a && typeof a === "object" ? a : {};
     switch (id) {
       case "adopt": return e(A.adopt(s, String(a.uid), now), "Peixe adotado.");
+      case "feed": { const x = A.feed(s, String(a.uid), Array.isArray(a.food) ? a.food : [], now); return x.err ? r(false, x.err) : r(true, `+${x.xp} XP${x.ups ? " · subiu " + x.ups + " nível(is)!" : ""}`); }
+      case "mission": return e(A.startMission(s, String(a.id), now), "Equipe partiu em missão!");
+      case "mission-claim": { const x = A.claimMission(s, now, rng); return x.err ? r(false, x.err) : r(true, (x.won ? "Missão concluída! " : "Missão falhou, mas voltaram com algo. ") + "+" + x.gold + " ouro"); }
       case "team": return e(A.setTeam(s, Array.isArray(a.uids) ? a.uids.map(String) : null));
       case "hunt": return e(A.startHunt(s, Number(a.zone), now), "Caça iniciada.");
       case "stop": A.stopHunt(s); return r(true);

@@ -120,12 +120,13 @@ export function worldMapView(s, selected, lv, an) {
     .join("");
   const ids = areas.map((_, i) => i).filter((i) => continentOf(i) === cont),
     countries = [...new Set(ids.map((i) => geo[i].country))];
+  const actionHtml = () => open ? (s.area === sel ? `<button class="primary wide" data-action="fish">Pescando aqui</button>` : `<button class="primary wide" data-action="travel:${sel}">Ir pescar aqui ▶</button>`) : `<button class="primary wide" data-action="unlock:${sel}" ${lv < a[1] || s.coins < a[2] || needBoat ? "disabled" : ""}>Desbloquear · ${fmt(a[2])} ◉</button><small class="muted">${lv < a[1] ? "Requer nível " + a[1] + ". " : ""}${needBoat ? "Requer canoa (Estaleiro). " : ""}</small>`;
   const card = (i) => {
     const ar = areas[i],
       st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked",
       known = fish.filter((f) => f.area === i && s.records[f.id]).length,
       total = fish.filter((f) => f.area === i).length;
-    return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><span class="spot-biome">${geo[i].biome}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>`;
+    return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><span class="spot-biome">${geo[i].biome}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>${i === sel ? `<div class="spot-inline ${st}"><div><b>${ar[0]}</b><small>${gi("xp", 14)} ${fmt(an.xpH)}/h · ${gi("coin", 14)} ${fmt(an.coinsH)}/h · ${gi("target", 14)} ${Math.round(an.captureRate * 100)}%</small></div>${actionHtml()}</div>` : ""}`;
   };
   const cards = countries
     .map((c) => {
@@ -144,7 +145,7 @@ export function worldMapView(s, selected, lv, an) {
       return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · até ${f.max} kg</small></span><b>${pct.toFixed(0)}%</b></div>`;
     })
     .join("")}</div>
-${open ? (s.area === sel ? `<button class="primary wide" data-action="fish">Pescando aqui</button>` : `<button class="primary wide" data-action="travel:${sel}">Ir pescar aqui ▶</button>`) : `<button class="primary wide" data-action="unlock:${sel}" ${lv < a[1] || s.coins < a[2] || needBoat ? "disabled" : ""}>Desbloquear · ${fmt(a[2])} ◉</button><small class="muted">${lv < a[1] ? "Requer nível " + a[1] + ". " : ""}${needBoat ? "Requer canoa (Estaleiro). " : ""}</small>`}
+${actionHtml()}
 </aside></div></section>`;
 }
 // Balcão de venda (Mercado): grade de espécies com quantidade, melhor nota e valor em ouro.
@@ -166,7 +167,7 @@ ${groups.some((g) => !g.gold) ? `<p class="muted tiny">🔒 ${groups.filter((g) 
 }
 
 // Quadro de missões do dia (coluna direita): objetivo curto, barra e coleta com um clique.
-import { syncQuests, questView, achievements, metrics, tierNames, tierGems } from "./progress.js";
+import { syncQuests, questView, achievements, metrics, tierNames, tierGems, tierGold } from "./progress.js";
 export function questBoard(s, now = Date.now()) {
   const q = syncQuests(s, now),
     left = 86400000 - (now % 86400000),
@@ -183,7 +184,7 @@ export function achievementsView(s) {
   const got = s.activities.ach || {},
     total = achievements.length * 3,
     have = Object.values(got).reduce((n, v) => n + v, 0);
-  return `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted">Cada medalha dá pérolas: bronze +${tierGems[0]}, prata +${tierGems[1]}, ouro +${tierGems[2]}.</p><div class="ach-grid">${achievements
+  return `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
     .map((a) => {
       const t = got[a.id] || 0,
         v = metrics[a.metric](s),
@@ -215,4 +216,21 @@ export function bossBar(s) {
   if (!st) return "";
   const max = bossMaxHp(r, st.tier);
   return `<b>⚔ ${bossSpecies[r].name} lendário · nv ${st.tier + 1}</b><div class="q-bar hp"><i style="width:${(st.hp / max) * 100}%"></i><span>${fmt(st.hp)}/${fmt(max)}</span></div>`;
+}
+
+// Entrada diária (7 dias) + metas semanais com baú. Só desenha.
+import { loginStatus, LOGIN_REWARDS, weeklyView, WEEKLY_CHEST, weekIndex, trackView, trackReward, TRACK_LEVELS, TRACK_STEP } from "./retention.js";
+export function retentionPanel(s, now = Date.now()) {
+  const L = loginStatus(s, now), W = weeklyView(s, now), all = W.every((w) => w.claimed), chest = s.activities.weekly?.chest;
+  const endsIn = (weekIndex(now) + 1) * 7 * 86400000 - 3 * 86400000 - now, dLeft = Math.floor(endsIn / 86400000), hLeft = Math.floor((endsIn % 86400000) / 3600000);
+  const T = trackView(s, now);
+  const track = T ? `<div class="panel-head">${H("crown", "Trilha da temporada")}<small title="${T.season.name}">${T.season.name}</small></div>
+<div class="trk"><b class="trk-lv">${T.lv}<small>/${TRACK_LEVELS}</small></b><div class="q-bar"><i style="width:${T.lv >= TRACK_LEVELS ? 100 : (T.into / TRACK_STEP) * 100}%"></i><span>${T.lv >= TRACK_LEVELS ? "completa" : fmt(T.into) + "/" + TRACK_STEP + " capturas"}</span></div>
+${T.next ? `<button class="q-claim trk-claim" data-action="track">${gi("chest", 16)} Nv ${T.next}</button>` : `<small class="muted" title="Próximo prêmio">${(() => { const r = trackReward(Math.min(TRACK_LEVELS, T.claimed + 1)); return r.title ? "🏆" : r.gold ? gi("coin", 14) + fmt(r.gold) : r.gems ? gi("pearl", 14) + r.gems : gi("bait", 14) + r.bait; })()}</small>`}</div>${T.titles.length ? `<p class="muted tiny">Títulos: ${T.titles.join(", ")}</p>` : ""}` : "";
+  return `<section class="ret-panel">${track}<div class="panel-head">${H("chest", "Prêmio diário")}<small title="Sequência">🔥 ${L.streak}</small></div>
+<div class="ret-days">${LOGIN_REWARDS.map((r, i) => { const st = i < L.day || (L.claimed && i === L.day) ? "got" : i === L.day && !L.claimed ? "now" : ""; return `<button class="ret-day ${st} ${i === 6 ? "big" : ""}" ${st === "now" ? 'data-action="login"' : "disabled"} title="Dia ${i + 1}: ${fmt(r.gold)} ouro, ${r.gems} pérolas${r.bait ? ", " + r.bait + " iscas" : ""}"><small>D${i + 1}</small>${gi(i === 6 ? "chest" : "coin", i === 6 ? 26 : 18)}<b>${st === "got" ? "✓" : fmt(r.gold)}</b></button>`; }).join("")}</div>
+${L.broken ? '<p class="muted tiny">A sequência reiniciou: entre todo dia para chegar ao baú do 7º dia.</p>' : ""}
+<div class="panel-head">${H("target", "Metas da semana")}<small title="Renova na segunda">⟳ ${dLeft}d${hLeft}h</small></div>
+${W.map((w, i) => `<div class="quest ${w.done ? "done" : ""} ${w.claimed ? "claimed" : ""}">${gi(w.icon, 22)}<div class="q-body"><b>${w.text}</b><div class="q-bar"><i style="width:${(w.progress / w.goal) * 100}%"></i><span>${fmt(w.progress)}/${fmt(w.goal)}</span></div></div>${w.claimed ? '<span class="q-ok">✓</span>' : `<button class="q-claim" data-action="weekly:${i}" ${w.done ? "" : "disabled"} title="+${fmt(w.gold)} ouro, +${w.gems} pérolas">${gi("coin", 14)}${fmt(w.gold)}</button>`}</div>`).join("")}
+<button class="ret-chest ${all && !chest ? "ready" : ""}" data-action="wchest" ${all && !chest ? "" : "disabled"}>${gi("chest", 30)}<span>${chest ? "Baú da semana aberto ✓" : `Baú da semana · ${fmt(WEEKLY_CHEST.gold)} ouro · ${WEEKLY_CHEST.gems} pérolas · ${WEEKLY_CHEST.bait} iscas`}</span></button></section>`;
 }

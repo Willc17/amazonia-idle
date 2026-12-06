@@ -23,7 +23,7 @@ export const areaArt = [
   "stream-ground",
   "expedition-ground",
 ];
-export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "species-atlas", "npcs", "boats-atlas2"];
+export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "fisher-hatless", "species-atlas", "npcs", "boats-atlas2"];
 let makeSurface = null;
 const cache = new Map();
 export function installArt(images, surfaceFactory) {
@@ -276,7 +276,8 @@ export function setFisherLook(look) {
 }
 export const currentLook = () => fisherLook;
 export function drawFisher(ctx, pose, x, y, height, flip = false, look = fisherLook) {
-  const image = art.images["fisher-poses"];
+  // Com chapéu equipado, usa o pescador sem o chapéu de palha: o acessório substitui, não sobrepõe.
+  const image = (look?.hat && art.images["fisher-hatless"]) || art.images["fisher-poses"];
   if (!image) return null;
   const [W, H] = FISHER.cell,
     k = height / H,

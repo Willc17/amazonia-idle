@@ -51,13 +51,16 @@ import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } f
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
 import { fishEn } from "./fish-en.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
-import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, achievementsView, bossesView, bossBar } from "./panels.js";
+import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js";
 import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
 import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
 import { mountChatDock } from "./chatdock.js";
+import { mountTutorial } from "./tutorial.js";
+import { upcoming } from "./events.js";
+import { foodPick as aqFoodPick } from "./aquarium.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
@@ -277,6 +280,7 @@ function save() {
   if (!storageOK) toast("Armazenamento indisponível. Exporte seu progresso.");
 }
 let modalReturn = null, windowReturn = null, returnAfterRender = false;
+const winHistory = [];
 function modal(html) {
   modalReturn = focusDescriptor(document.activeElement);
   $("modal-content").innerHTML = html;
@@ -470,11 +474,20 @@ function aquaAction(op, id) {
     case "zone": aqUi.zone = Number(id); break;
     case "focus": aqUi.focus = aqUi.focus === id ? null : id; break;
     case "adopt": cmd("adopt", { uid: id }); break;
+    case "feed": { const food = aqFoodPick(state, Number(y) || 5).map((c) => c.uid); if (food.length) cmd("feed", { uid: decodeURIComponent(x), food }); break; }
+    case "mission": cmd("mission", { id }); break;
+    case "mclaim": cmd("mission-claim", {}); break;
     case "team-add": {
       const team = (state.aqua?.team || []).filter((u) => u !== id);
       cmd("team", { uids: state.aqua?.team?.includes(id) ? [id, ...team] : [...(state.aqua?.team || []), id].slice(0, 5) });
       break;
     }
+    case "pick": aqUi.pick = Number(id); aqUi.pickTab = state.aqua?.list?.length > (state.aqua?.team?.length || 0) ? "reserva" : "pesca"; break;
+    case "pickclose": aqUi.pick = null; break;
+    case "picktab": aqUi.pickTab = id; break;
+    case "pickel": aqUi.pickEl = Number(id); break;
+    case "pickset": { const team = [...(state.aqua?.team || [])].filter((u) => u !== id); team.splice(Math.min(aqUi.pick ?? team.length, team.length), 0, id); aqUi.pick = null; cmd("team", { uids: team.slice(0, 5) }); break; }
+    case "pickadopt": aqUi.pick = null; cmd("adopt", { uid: id }); break;
     case "team-rem": cmd("team", { uids: (state.aqua?.team || []).filter((u) => u !== id) }); break;
     case "hunt": cmd("hunt", { zone: Number(val("#aq-zone")) }); break;
     case "stop": cmd("stop", {}); break;
@@ -574,8 +587,15 @@ function levelUp(lv) {
 const windowTitles = {
   map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
   afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
-  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "AQUÁRIO · COMPANHEIROS", look: "VISUAL DO PESCADOR", pockets: "MOCHILA", social: "COMUNIDADE",
+  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "MOCHILA", social: "COMUNIDADE",
 };
+// Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
+const WIN_SHORT = { map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
+const WIN_LINKS = { bag: ["market", "research", "aqua"], pockets: ["market", "research", "aqua"], market: ["bag", "workshop"], research: ["catalog", "bag"], catalog: ["research", "map"], workshop: ["market", "bag"], aqua: ["bag", "map"], map: ["catalog", "fish"], activities: ["achievements", "research"], achievements: ["activities"] };
+const WIN_IC = { bag: "backpack", pockets: "backpack", market: "shop", research: "book", catalog: "book", workshop: "hook", aqua: "team", map: "arena", fish: "fish", activities: "target", achievements: "trophy" };
+function winQuick(t) {
+  return `<span class="win-quick">${(WIN_LINKS[t] || []).map((x) => `<button data-tab="${x}" title="${windowTitles[x] || "Pescar"}" aria-label="Abrir ${windowTitles[x] || "pesca"}">${gi(WIN_IC[x] || "box", 20)}</button>`).join("")}</span>`;
+}
 // Janelas de menu flutuam sobre o mundo (como na referência); vila e pesca ficam abaixo dele.
 function placeWindow(win) {
   const el = $("content"),
@@ -624,9 +644,12 @@ function navigate(to) {
   if (to === "market") refreshMarket();
   if (to === "social") setTimeout(() => socLoad(), 0);
   if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
+  // Histórico de janelas: fechar volta para a janela anterior, não para a pesca.
+  if (!["town", "fish"].includes(tab) && !["town", "fish"].includes(to) && tab !== to) { winHistory.push(tab); if (winHistory.length > 8) winHistory.shift(); }
+  if (["town", "fish"].includes(to)) winHistory.length = 0;
   tab = to;
   contentDirty = true;
-  if (to === "town" || buildings.some(([id]) => id === to)) worldMode = "town";
+  if (to === "town") worldMode = "town";
   if (to === "fish") {
     worldMode = "fish";
     // Entrar no mapa de pesca já liga a rotina automática.
@@ -652,16 +675,26 @@ function revealContent() {
 }
 function announceAchievements() {
   if (!ownsSession?.()) return;
-  for (const { a, tier } of checkAchievements(state)) {
-    const el = $("levelup");
-    toast(`🏅 Conquista: ${a.name} · ${tierNames[tier]}`);
-    if (el?.classList) {
-      el.innerHTML = `<small>CONQUISTA · ${tierNames[tier].toUpperCase()}</small><b>🏅</b><span>${a.name}</span>`;
-      el.classList.remove("show");
-      void el.offsetWidth;
-      el.classList.add("show");
-    }
+  for (const { a, tier, goal, reward } of checkAchievements(state)) {
+    const prize = `+${fmt(reward.gold)} ouro · +${reward.gems} pérolas`;
+    toast(`🏅 ${a.name} (${tierNames[tier]}): ${fmt(goal)} ${a.unit} · ${prize}`);
+    achQueue.push(`<small>CONQUISTA ${tierNames[tier].toUpperCase()}</small><b class="ach-medal m${tier}">🏅</b><span>${a.name}</span><em>${fmt(goal)} ${a.unit}</em><i class="ach-prize">${gi("coin", 18)} +${fmt(reward.gold)} ${gi("pearl", 18)} +${reward.gems}</i>`);
+    sound.play(tier === 2 ? "legendary" : "complete");
   }
+  if (achQueue.length && !achBusy) showNextAch();
+}
+const achQueue = [];
+let achBusy = false;
+function showNextAch() {
+  const el = $("levelup"), html = achQueue.shift();
+  if (!html || !el?.classList) { achBusy = false; return; }
+  achBusy = true;
+  el.innerHTML = html;
+  el.classList.add("ach-pop");
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  setTimeout(() => { el.classList.remove("ach-pop"); showNextAch(); }, 4200);
 }
 function render() {
   announceAchievements();
@@ -679,13 +712,17 @@ function render() {
     ["map", "Mapa"],
     ["bag", "Mochila"],
     ["catalog", "Catálogo"],
+    ["research", "Ciência"],
+    ["workshop", "Oficina"],
+    ["market", "Mercado"],
     ["activities", "Atividades"],
-    ["aqua", "Aquário"],
+    ["aqua", "Equipe"],
+    ["achievements", "Conquistas"],
     ["social", "Comunidade", "Social"],
   ]
     .map(
       ([id, name, short]) =>
-        `<button data-tab="${id}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("fish", 24) : id === "social" ? gi("friends", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
+        `<button data-tab="${id}" title="${name}" aria-label="${name}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("team", 24) : id === "social" ? gi("friends", 24) : id === "research" ? gi("book", 24) : id === "workshop" ? gi("hook", 24) : id === "market" ? gi("shop", 24) : id === "achievements" ? gi("trophy", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
     )
     .join("");
   $("profile").innerHTML =
@@ -721,7 +758,7 @@ function render() {
   const oldStage = !keep && sameWindow ? document.querySelector?.("#content .aq-stage") : null;
   if (!keep) $("content").innerHTML =
     (win
-      ? `<div class="win-head"><b>${windowTitles[tab] || "Menu"}</b><button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
+      ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ ${WIN_SHORT[winHistory.at(-1)] || "voltar"}</button>` : ""}<b>${windowTitles[tab] || "Menu"}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
   if (oldStage) {
     // Mantém o palco animado da caça vivo entre atualizações (a animação não reinicia).
@@ -746,7 +783,7 @@ function render() {
   updateWorldLog();
   const rightUi = captureUi($("right")),
     rightFocus = active?.closest?.("#right") ? focusDescriptor(active) : null;
-  $("right").innerHTML = questBoard(state, Math.max(Date.now(), state.last)) + automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
+  $("right").innerHTML = retentionPanel(state, Math.max(Date.now(), state.last)) + questBoard(state, Math.max(Date.now(), state.last)) + automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
   for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather", "levelup", "world"]) translateTree($(id));
   // O04: restaurar depois da tradução para que chaves de texto (resumos) coincidam no idioma atual.
   restoreUi($("content"), contentUi);
@@ -792,7 +829,12 @@ function updateEvent() {
   el.textContent = info.label;
   el.setAttribute("title", [info.title, ...info.details].join("\n"));
   el.setAttribute("aria-label", `${info.title}. ${info.details.join(". ")}. ${t("Ver detalhes do evento")}`);
-  el.onclick = () => modal(`<h2>${escape(info.title)}</h2>${info.details.map(d => `<p>${escape(d)}</p>`).join("")}`);
+  el.onclick = () => {
+    const now = Math.max(Date.now(), state.last), ic = { piracema: "xp", cheia: "scale", lua: "fragment", cardume: "fish", dourado: "crown", noite: "pearl" };
+    modal(`<span class="tag">${gi("target", 16)} CALENDÁRIO DE EVENTOS</span><h2>${escape(info.title)}</h2>${info.details.map(d => `<p class="muted">${escape(d)}</p>`).join("")}
+      <p class="muted tiny">Um evento por 1h a cada 3h, igual para todos. Sábado e domingo: +25% XP extra em todo evento.</p>
+      <div class="ev-cal">${upcoming(now, 8).map(e => `<div class="ev-row ${e.live ? "live" : ""}">${gi(ic[e.id] || "wave", 30)}<div><b>${escape(t(e.name))}${e.weekend ? ' <i class="ev-wk">FIM DE SEMANA</i>' : ""}</b><small>${escape(t(e.text))}</small></div><span>${e.live ? "AGORA · termina em " + clock(e.end - now) : new Date(e.start).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " · em " + clock(e.start - now)}</span></div>`).join("")}</div>`);
+  };
 }
 function updateProgress() {
   updateEvent();
@@ -886,7 +928,12 @@ document.addEventListener("click", (e) => {
         }
         break;
       }
+      case "win-back":
+        tab = winHistory.pop() || (worldMode === "town" ? "town" : "fish");
+        contentDirty = true;
+        break;
       case "close-window":
+        winHistory.length = 0;
         tab = worldMode === "town" ? "town" : "fish";
         returnAfterRender = true;
         break;
@@ -1427,3 +1474,12 @@ setInterval(() => {
 
 // Chat global flutuante (Mundo/Comércio/Dúvidas/Guilda), visível só no modo online.
 if (typeof document !== "undefined" && document.body && !globalThis.__noChatDock) mountChatDock({ isOnline: () => online.on, toast, sound: (k) => sound.play(k) });
+
+// Tutorial guiado (novos jogadores) e botão para rever no rodapé.
+if (typeof document !== "undefined" && document.body && /^https?:/.test(globalThis.location?.protocol || "")) {
+  setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
+  const tb = document.createElement("button");
+  tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = gi("book", 18) + " Tutorial";
+  tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
+  document.querySelector("footer")?.insertBefore(tb, $("feedback"));
+}

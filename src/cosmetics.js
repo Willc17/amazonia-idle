@@ -1,5 +1,5 @@
 // Visuais do pescador (só aparência, sem vantagem no jogo). Compra por diamantes no servidor; desenho em canvas.
-// Acessórios são desenhados por cima do sprite "fisher-poses" usando âncoras da cabeça de cada pose.
+// Com chapéu, o pescador usa o sprite sem chapéu de palha (fisher-hatless) e o acessório é desenhado no crânio.
 
 export const SLOTS = [
   ["hat", "Chapéu"],
@@ -63,36 +63,98 @@ function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
 }
-function drawHat(ctx, c, x, y, s, t) {
-  const u = s / 10; // unidade
-  const top = y - 6.2 * u;
+// Crânio por pose (coordenadas da célula): centro e raio, medidos no sprite sem chapéu (tools/make-hatless.py).
+const SKULL = [[206, 294], [228, 300], [236, 336], [204, 296], [130, 330], [190, 296], [214, 302], [212, 314]];
+const SKULL_R = 37;
+function grad(ctx, x0, y0, x1, y1, stops) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach((c, i) => g.addColorStop(i / Math.max(1, stops.length - 1), c));
+  return g;
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), ch = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+function outline(ctx, w) {
+  ctx.lineWidth = w;
+  ctx.strokeStyle = "rgba(20,12,8,.85)";
+  ctx.stroke();
+}
+// Chapéus desenhados sobre o crânio (x,y = centro, R = raio em px de tela), com volume, sombra e contorno.
+function drawHat(ctx, c, x, y, R, t) {
+  const ow = Math.max(1, R * 0.06);
+  ctx.save();
+  ctx.lineJoin = "round";
   if (c.id === "bone-rio") {
-    px(ctx, x - 4.6 * u, top + 1.2 * u, 9.2 * u, 3.2 * u, c.c[0]);
-    px(ctx, x + 2 * u, top + 3.4 * u, 6 * u, 1.2 * u, c.c[1]);
-    px(ctx, x - 0.6 * u, top + 0.6 * u, 1.2 * u, 0.8 * u, "#fff");
+    ctx.beginPath();
+    ctx.ellipse(x + R * 0.95, y - R * 0.18, R * 0.75, R * 0.2, 0.08, 0, Math.PI * 2);
+    ctx.fillStyle = shade(c.c[1], 0.9); ctx.fill(); outline(ctx, ow);
+    ctx.beginPath();
+    ctx.arc(x, y - R * 0.05, R * 1.04, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.closePath();
+    ctx.fillStyle = grad(ctx, x, y - R, x, y, [shade(c.c[0], 1.25), c.c[0], shade(c.c[0], 0.75)]); ctx.fill(); outline(ctx, ow);
+    ctx.beginPath(); ctx.moveTo(x, y - R * 1.05); ctx.lineTo(x, y - R * 0.1); ctx.strokeStyle = shade(c.c[0], 0.65); ctx.lineWidth = ow; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - R * 1.07, R * 0.12, 0, Math.PI * 2); ctx.fillStyle = shade(c.c[0], 0.8); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(x - R * 0.55, y - R * 0.6, R * 0.34, R * 0.2);
   } else if (c.id === "bandana-pirata") {
-    px(ctx, x - 4.8 * u, top + 2.4 * u, 9.6 * u, 2.4 * u, c.c[0]);
-    px(ctx, x - 6.4 * u, top + 3.2 * u, 2 * u, 2.6 * u, c.c[1]);
-    for (let i = 0; i < 4; i++) px(ctx, x - 3.5 * u + i * 2.4 * u, top + 3 * u, 0.8 * u, 0.8 * u, "#fff");
+    ctx.beginPath();
+    ctx.arc(x, y - R * 0.02, R * 1.03, Math.PI * 1.0, Math.PI * 2.0);
+    ctx.quadraticCurveTo(x, y + R * 0.08, x - R * 1.03, y - R * 0.02);
+    ctx.fillStyle = grad(ctx, x, y - R, x, y, [shade(c.c[0], 1.2), c.c[0], shade(c.c[0], 0.7)]); ctx.fill(); outline(ctx, ow);
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x - R * 0.6 + i * R * 0.32, y - R * (0.45 + (i % 2) * 0.25), R * 0.07, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); }
+    const sw = Math.sin(t / 400) * R * 0.08;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.95, y - R * 0.1); ctx.lineTo(x - R * 1.45, y + R * 0.25 + sw); ctx.lineTo(x - R * 1.15, y + R * 0.45 + sw); ctx.closePath();
+    ctx.fillStyle = shade(c.c[1], 1); ctx.fill(); outline(ctx, ow);
+    ctx.beginPath(); ctx.arc(x - R * 0.98, y - R * 0.08, R * 0.13, 0, Math.PI * 2); ctx.fillStyle = c.c[1]; ctx.fill(); outline(ctx, ow);
   } else if (c.id === "coroa-tambaqui") {
-    px(ctx, x - 4 * u, top + 1.6 * u, 8 * u, 2 * u, c.c[0]);
-    for (let i = 0; i < 4; i++) px(ctx, x - 4 * u + i * 2.4 * u, top - 0.4 * u, 1.4 * u, 2 * u, c.c[0]);
-    px(ctx, x - 4 * u, top + 3.2 * u, 8 * u, 0.5 * u, c.c[1]);
-    px(ctx, x - 0.5 * u, top + 2 * u, 1 * u, 1 * u, "#e5483b");
-    if (Math.sin(t / 300) > 0.6) px(ctx, x + 3 * u, top - 1 * u, 0.7 * u, 0.7 * u, "#fff");
+    const by = y - R * 0.55, w = R * 0.95;
+    ctx.beginPath();
+    ctx.moveTo(x - w, by + R * 0.25);
+    [[-1, -0.55], [-0.6, -0.15], [-0.3, -0.7], [0, -0.2], [0.3, -0.7], [0.6, -0.15], [1, -0.55]].forEach(([px, py]) => ctx.lineTo(x + px * w, by + py * R));
+    ctx.lineTo(x + w, by + R * 0.25);
+    ctx.quadraticCurveTo(x, by + R * 0.4, x - w, by + R * 0.25);
+    ctx.fillStyle = grad(ctx, x, by - R * 0.7, x, by + R * 0.3, ["#fff4b0", c.c[0], c.c[1]]); ctx.fill(); outline(ctx, ow);
+    [["#e5483b", 0], ["#3c7bff", -0.5], ["#2fb36b", 0.5]].forEach(([col, dx]) => { ctx.beginPath(); ctx.arc(x + dx * w, by + R * 0.06, R * 0.11, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); });
+    if (Math.sin(t / 300) > 0.5) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + w * 0.6, by - R * 0.5, R * 0.07, 0, Math.PI * 2); ctx.fill(); }
   } else if (c.id === "cocar-penas") {
-    px(ctx, x - 4.8 * u, top + 3 * u, 9.6 * u, 1.4 * u, "#8a5a2b");
-    c.c.forEach((col, i) => px(ctx, x - 2.6 * u + i * 2 * u, top - 2.6 * u + (i === 1 ? -1 : 0) * u, 1.2 * u, 5.8 * u, col));
+    c.c.concat(c.c).forEach((col, i) => {
+      const a = -Math.PI / 2 + (i - 2.5) * 0.28, L = R * (1.1 + (i % 2) * 0.25);
+      const bx = x + Math.cos(a) * R * 0.75, byy = y - R * 0.2 + Math.sin(a) * R * 0.75;
+      ctx.save(); ctx.translate(bx, byy); ctx.rotate(a + Math.PI / 2 + Math.sin(t / 500 + i) * 0.04);
+      ctx.beginPath(); ctx.ellipse(0, -L / 2, R * 0.16, L / 2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad(ctx, 0, -L, 0, 0, [shade(col, 1.3), col, shade(col, 0.7)]); ctx.fill(); outline(ctx, ow * 0.8);
+      ctx.restore();
+    });
+    ctx.beginPath(); ctx.ellipse(x, y - R * 0.25, R * 1.02, R * 0.22, 0, 0, Math.PI * 2);
+    ctx.fillStyle = grad(ctx, x, y - R * 0.45, x, y, ["#b07a3e", "#7a4f24"]); ctx.fill(); outline(ctx, ow);
+    for (let i = -2; i <= 2; i++) { ctx.fillStyle = i % 2 ? "#ffd24a" : "#e5483b"; ctx.fillRect(x + i * R * 0.36 - R * 0.06, y - R * 0.3, R * 0.12, R * 0.12); }
   } else if (c.id === "gorro-gelo") {
-    px(ctx, x - 4.6 * u, top + 0.4 * u, 9.2 * u, 4 * u, c.c[1]);
-    px(ctx, x - 4.8 * u, top + 3.4 * u, 9.6 * u, 1.4 * u, c.c[0]);
-    px(ctx, x - 1 * u, top - 1.4 * u, 2 * u, 2 * u, c.c[0]);
+    ctx.beginPath();
+    ctx.moveTo(x - R * 1.05, y - R * 0.15);
+    ctx.bezierCurveTo(x - R * 1.1, y - R * 1.5, x + R * 1.1, y - R * 1.5, x + R * 1.05, y - R * 0.15);
+    ctx.closePath();
+    ctx.fillStyle = grad(ctx, x - R, y - R, x + R, y, [shade(c.c[1], 1.25), c.c[1], shade(c.c[1], 0.7)]); ctx.fill(); outline(ctx, ow);
+    ctx.strokeStyle = shade(c.c[1], 0.75); ctx.lineWidth = ow;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * R * 0.35, y - R * 0.35); ctx.lineTo(x + i * R * 0.25, y - R * 1.05); ctx.stroke(); }
+    ctx.beginPath(); ctx.roundRect?.(x - R * 1.12, y - R * 0.38, R * 2.24, R * 0.36, R * 0.15) ?? ctx.rect(x - R * 1.12, y - R * 0.38, R * 2.24, R * 0.36);
+    ctx.fillStyle = grad(ctx, x, y - R * 0.4, x, y, [c.c[0], shade(c.c[0], 0.8)]); ctx.fill(); outline(ctx, ow);
+    const bob = Math.sin(t / 350) * R * 0.05;
+    ctx.beginPath(); ctx.arc(x + R * 0.1, y - R * 1.22 + bob, R * 0.26, 0, Math.PI * 2); ctx.fillStyle = c.c[0]; ctx.fill(); outline(ctx, ow);
   } else if (c.id === "chapeu-mago") {
-    for (let i = 0; i < 6; i++) px(ctx, x - (3.6 - i * 0.6) * u, top + (3 - i * 1.3) * u, (7.2 - i * 1.2) * u, 1.4 * u, c.c[0]);
-    px(ctx, x - 6 * u, top + 3.4 * u, 12 * u, 1.2 * u, c.c[0]);
-    px(ctx, x - 1.4 * u, top + 0.6 * u, 0.9 * u, 0.9 * u, c.c[1]);
-    px(ctx, x + 1 * u, top - 2.4 * u, 0.7 * u, 0.7 * u, c.c[1]);
+    const tip = Math.sin(t / 600) * R * 0.15;
+    ctx.beginPath();
+    ctx.moveTo(x - R * 0.85, y - R * 0.35);
+    ctx.quadraticCurveTo(x - R * 0.2, y - R * 1.4, x + R * 0.55 + tip, y - R * 2.2);
+    ctx.quadraticCurveTo(x + R * 0.35, y - R * 1.2, x + R * 0.85, y - R * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = grad(ctx, x - R, y - R * 2, x + R, y, [shade(c.c[0], 1.35), c.c[0], shade(c.c[0], 0.65)]); ctx.fill(); outline(ctx, ow);
+    ctx.beginPath(); ctx.ellipse(x, y - R * 0.3, R * 1.45, R * 0.28, -0.05, 0, Math.PI * 2);
+    ctx.fillStyle = shade(c.c[0], 0.8); ctx.fill(); outline(ctx, ow);
+    ctx.fillStyle = shade(c.c[1], 0.85); ctx.fillRect(x - R * 0.82, y - R * 0.62, R * 1.64, R * 0.2);
+    [[-0.2, -1.1], [0.25, -1.6], [0.1, -0.85]].forEach(([dx, dy], i) => { ctx.fillStyle = c.c[1]; ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(t / 300 + i)); ctx.beginPath(); ctx.arc(x + dx * R, y + dy * R, R * 0.09, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
   }
+  ctx.restore();
 }
 function drawGlasses(ctx, c, x, y, s) {
   const u = s / 10;
@@ -198,7 +260,13 @@ export function drawLook(ctx, look, { pose, left, top, k, x, footY, flip, height
     ctx.translate(-cx, 0);
   }
   if (gl) drawGlasses(ctx, gl, cx, cy, s);
-  if (hat) drawHat(ctx, hat, cx, cy, s, t);
+  if (hat) {
+    const [sx, sy] = SKULL[pose] || SKULL[0];
+    let hx2 = left + sx * k;
+    if (flip) hx2 = 2 * x - hx2;
+    // dentro do espelhamento: converte de volta para a coordenada espelhada
+    drawHat(ctx, hat, flip ? 2 * cx - hx2 : hx2, top + sy * k, SKULL_R * k, t);
+  }
   ctx.restore();
   if (pet) drawPet(ctx, pet, x, footY, height, t, flip);
 }

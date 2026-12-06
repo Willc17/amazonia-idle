@@ -1,3 +1,4 @@
+import { validateRetention } from "./retention.js";
 import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf } from "./data.js";
 import {
   techniques,
@@ -913,7 +914,7 @@ export function validateJourney(input, base) {
       base.stats = p.stats;
       const bz = validateBosses(a.bosses, a.legends);
       const sz = validateSeasonal(a.pet, a.golden);
-      return { quests: p.quests, ach: p.ach, bosses: bz.bosses, legends: bz.legends, pet: sz.pet, golden: sz.golden };
+      return { quests: p.quests, ach: p.ach, bosses: bz.bosses, legends: bz.legends, pet: sz.pet, golden: sz.golden, ...validateRetention(a.login, a.weekly, a.track) };
     })(),
   };
   if (a.contract !== null) {

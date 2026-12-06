@@ -30,9 +30,11 @@ const LAYERS = {
 };
 const SCENES = {
   // Aquário
-  time: { sky: ["#0d5a7a", "#062433"], layer: "reef", p: "bubble", icon: "fish", t: "Time e caça", s: "Monte seu cardume e cace pelos oceanos" },
-  viveiros: { sky: ["#8fd8ff", "#cfeec0"], layer: "pond", p: "leaf", icon: "nursery", t: "Viveiros", s: "XP passivo para quem descansa" },
-  loja: { sky: ["#ffcf8a", "#f59a5a"], layer: "market", p: "sparkle", icon: "shop", t: "Loja do Aquário", s: "Anzóis, iscas e poções por ouro" },
+  time: { sky: ["#0d5a7a", "#062433"], layer: "reef", p: "bubble", icon: "fish", t: "Minha equipe", s: "Recrute o que você pesca, alimente e evolua" },
+  missoes: { sky: ["#ff9a5a", "#2d6fb8"], layer: "sunrise", p: "sparkle", icon: "target", t: "Missões", s: "Mande a equipe e volte para o prêmio" },
+  caca: { sky: ["#0d5a7a", "#062433"], layer: "reef", p: "bubble", icon: "wave", t: "Caça no oceano", s: "Seu líder caça enquanto o jogo está aberto" },
+  viveiros: { sky: ["#8fd8ff", "#cfeec0"], layer: "pond", p: "leaf", icon: "nursery", t: "Descanso", s: "Quem não está na equipe ganha XP aqui" },
+  loja: { sky: ["#ffcf8a", "#f59a5a"], layer: "market", p: "sparkle", icon: "shop", t: "Loja da Equipe", s: "Anzóis, iscas e poções por ouro" },
   chefes: { sky: ["#3a0d18", "#12060a"], layer: "cave", p: "ember", icon: "crown", t: "Covil dos Chefes", s: "Leve 5 peixes fortes — eles não perdoam" },
   torre: { sky: ["#1b1440", "#3a2a6a"], layer: "tower", p: "star", icon: "tower", t: "Torre Eterna", s: "100 andares, uma subida por dia" },
   treino: { sky: ["#bfe6ff", "#f3dfb0"], layer: "dojo", p: "leaf", icon: "target", t: "Treino", s: "Teste o time sem gastar nada" },

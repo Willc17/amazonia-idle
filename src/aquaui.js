@@ -24,7 +24,7 @@ function card(c, a, extra = "") {
     <b>${esc(sh.name)}${sh.idt.special ? " <i class=\"aq-spark\">✦</i>" : ""}</b>
     <small>${sh.phase} · ${gi("sword", 13)} ${fmt(sh.power)}</small>
     <span class="aq-grade">${"★".repeat(Math.max(1, Math.round(sh.idt.grade / 2)))}<em>${sh.idt.grade.toFixed(1)}</em></span>
-    <span class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></span>${on ? '<span class="aq-tag on">ATIVO</span>' : inTeam ? '<span class="aq-tag">TIME</span>' : nur ? '<span class="aq-tag nur">VIVEIRO</span>' : ""}${extra}</button>`;
+    <span class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></span>${on ? '<span class="aq-tag on">LÍDER</span>' : inTeam ? '<span class="aq-tag">EQUIPE</span>' : nur ? '<span class="aq-tag nur">VIVEIRO</span>' : ""}${extra}</button>`;
 }
 
 function detail(s, a, c, accountDays) {
@@ -55,7 +55,7 @@ function teamTab(s, a, accountDays) {
   const y = act && a.zone >= 0 ? A.huntRate(act, a.zone) : null;
   const teamSlots = Array.from({ length: A.TEAM_SIZE }, (_, i) => {
     const c = a.list.find((x) => x.uid === a.team[i]);
-    return c ? card(c, a, `<span class="aq-slot">${i === 0 ? "★ Ativo" : "Reserva " + i}</span>`) : `<div class="aq-card empty"><span class="aq-plus">＋</span><small>Vaga ${i + 1}</small></div>`;
+    return c ? card(c, a, `<span class="aq-slot">${i === 0 ? "★ Líder" : "Membro " + (i + 1)}</span>`) : `<button class="aq-card empty" data-action="aq-pick:${i}" title="Escolher peixe"><span class="aq-plus">＋</span><small>Escolher</small></button>`;
   }).join("");
   const focus = a.list.find((c) => c.uid === aqUi.focus);
   const pick = aqUi.zone ?? (a.zone >= 0 ? a.zone : zones[0]?.id ?? 0);
@@ -66,8 +66,37 @@ function teamTab(s, a, accountDays) {
     return `<button class="aq-zone ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color}" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${r ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
   }).join("");
   const heal = [["pocao", "potion", "Poção"], ["pocao-forte", "potion2", "Poção forte"], ["reanimar", "revive", "Reanimar"]];
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("team", 24)} TIME</span><small>o 1º luta; os outros entram se ele desmaiar</small></div><div class="aq-team">${teamSlots}</div>
-    ${focus ? `<div class="aq-focusbar"><button class="primary" data-action="aq-team-add:${enc(focus.uid)}">${a.team.includes(focus.uid) ? "⭐ Tornar ativo" : "➕ Pôr no time"}</button> ${a.team.includes(focus.uid) ? `<button data-action="aq-team-rem:${enc(focus.uid)}">Tirar do time</button>` : ""}</div>` : '<p class="aq-hint">👆 Toque num peixe do aquário para ver a ficha e pô-lo no time.</p>'}</section>
+  const free = s.bag.filter((x) => !x.protected);
+  const feedPanel = focus && a.team.includes(focus.uid) ? (() => {
+    const food = A.foodPick(s, 5), xp5 = food.reduce((n, x) => n + A.feedXp(focus, { id: x.id }, x.weight), 0);
+    const food20 = A.foodPick(s, A.FEED_MAX), xp20 = food20.reduce((n, x) => n + A.feedXp(focus, { id: x.id }, x.weight), 0);
+    return `<div class="tm-feed"><span class="tm-feed-ic">${gi("bait", 34)}</span><div><b>Alimentar ${esc(fish[focus.id].name)}</b><small>Usa os peixes livres mais comuns da mochila. Mesmo elemento rende +50% XP.</small></div>
+      <button class="primary" data-action="aq-feed:${enc(focus.uid)}|5" ${food.length ? "" : "disabled"}>${gi("fish", 18)} ×${food.length} <b>+${fmt(xp5)} XP</b></button>
+      <button data-action="aq-feed:${enc(focus.uid)}|${A.FEED_MAX}" ${food20.length > food.length ? "" : "disabled"}>${gi("fish", 18)} ×${food20.length} <b>+${fmt(xp20)} XP</b></button></div>`;
+  })() : "";
+  return `${flow(s, a)}${picker(s, a)}<section class="aq-panel"><div class="aq-head"><span>${gi("team", 24)} MINHA EQUIPE</span><small>${gi("sword", 14)} poder ${fmt(A.teamPower(s))} · o 1º luta primeiro</small></div><div class="aq-team">${teamSlots}</div>
+    ${focus ? `<div class="aq-focusbar"><button class="primary" data-action="aq-team-add:${enc(focus.uid)}">${a.team.includes(focus.uid) ? "⭐ Tornar líder" : "➕ Pôr na equipe"}</button> ${a.team.includes(focus.uid) ? `<button data-action="aq-team-rem:${enc(focus.uid)}">Tirar da equipe</button>` : ""}</div>${feedPanel}` : '<p class="aq-hint">👆 Toque num peixe para ver a ficha, alimentar e evoluir.</p>'}</section>
+  ${focus ? detail(s, a, focus, accountDays) : ""}
+  <section class="aq-panel recruit"><div class="aq-head"><span>${gi("backpack", 24)} RECRUTAR DA PESCA</span><small>${free.length} peixes livres na mochila · recrutar coloca direto na equipe</small></div><div class="aq-grid">${free.slice().sort((x, y) => fish[y.id].rarity - fish[x.id].rarity || y.weight - x.weight).slice(0, 24).map((c) => { const i = A.identity({ uid: c.uid, id: c.id, w: c.weight, b: "" }); return `<button class="aq-card adopt ${tierOf(i.grade)}${i.special ? " special" : ""}" style="--elc:${C.ELEMENTS[C.fishElement(c.id)].color}" data-action="aq-adopt:${enc(c.uid)}"><span class="aq-sprite">${fishThumb(c.id)}</span><b>${esc(fish[c.id].name)}${i.special ? ' <i class="aq-spark">✦</i>' : ""}</b><small>${"◆".repeat(fish[c.id].rarity)} · ${c.weight} kg</small><span class="aq-grade">${"★".repeat(Math.max(1, Math.round(i.grade / 2)))}<em>${i.grade.toFixed(1)}</em></span><span class="aq-tag on">RECRUTAR</span></button>`; }).join("") || '<p class="aq-hint">Pesque mais! Peixes livres (não protegidos) aparecem aqui.</p>'}</div></section>
+  <section class="aq-panel"><div class="aq-head"><span>${gi("fish", 24)} RESERVA</span><small>${a.list.length}/${a.cap}</small><span class="aq-cap"><i style="width:${(100 * a.list.length) / a.cap}%"></i></span>${a.cap < A.AQUA_MAX ? `<button class="aq-pill" data-action="aq-expand">+10 vagas · ${fmt(A.expandCost(a.cap))} ouro</button>` : ""}</div><div class="aq-grid">${a.list.map((c) => card(c, a)).join("") || '<p class="aq-hint">Recrute peixes da pesca acima.</p>'}</div></section>
+  ${focus ? detail(s, a, focus, accountDays) : ""}
+  <section class="aq-panel"><div class="aq-head"><span>${gi("backpack", 24)} ADOTAR DA MOCHILA</span><small>peixes livres (não protegidos)</small></div><div class="aq-grid">${s.bag.filter((c) => !c.protected).slice(0, 40).map((c) => { const i = A.identity({ uid: c.uid, id: c.id, w: c.weight, b: "" }); return `<button class="aq-card adopt ${tierOf(i.grade)}${i.special ? " special" : ""}" style="--elc:${C.ELEMENTS[C.fishElement(c.id)].color}" data-action="aq-adopt:${enc(c.uid)}"><span class="aq-sprite">${fishThumb(c.id)}</span><b>${esc(fish[c.id].name)}${i.special ? ' <i class="aq-spark">✦</i>' : ""}</b><small>${c.weight} kg · ${C.PURITY[i.purity].name}</small><span class="aq-grade">${"★".repeat(Math.max(1, Math.round(i.grade / 2)))}<em>${i.grade.toFixed(1)}</em></span><span class="aq-tag on">ADOTAR</span></button>`; }).join("") || '<p class="aq-hint">Mochila sem peixes livres (desprotegidos).</p>'}</div></section>
+  <section class="aq-panel"><div class="aq-head"><span>${gi("book", 24)} REGISTRO</span></div><div class="aq-log">${a.log.slice(0, 10).map((l) => `<div><small>${new Date(l.at).toLocaleTimeString("pt-BR")}</small> ${esc(l.text)}</div>`).join("") || '<p class="aq-hint">Nada ainda.</p>'}</div></section>`;
+}
+
+function huntTab(s, a) {
+  const act = A.activeOf(s);
+  const zones = C.huntZones.filter((z) => s.unlocked.includes(z.id));
+  const y = act && a.zone >= 0 ? A.huntRate(act, a.zone) : null;
+  const pick = aqUi.zone ?? (a.zone >= 0 ? a.zone : zones[0]?.id ?? 0);
+  const zr = act ? A.huntRate(act, pick) : null;
+  const zoneCards = zones.map((z) => {
+    const r = act ? A.huntRate(act, z.id) : null, E = C.ELEMENTS[z.element];
+    const risk = !r ? "" : !r.kills ? "perigo" : act.lv >= z.rec ? "facil" : act.lv + 10 >= z.rec ? "medio" : "dificil";
+    return `<button class="aq-zone ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color}" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${r ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
+  }).join("");
+  const heal = [["pocao", "potion", "Poção"], ["pocao-forte", "potion2", "Poção forte"], ["reanimar", "revive", "Reanimar"]];
+  return `${a.mission ? '<p class="aq-hint">🧭 A equipe está em missão. A caça volta quando ela retornar.</p>' : ""}
   <section class="aq-panel"><div class="aq-head"><span>${gi("wave", 24)} CAÇA NO OCEANO</span><small>avança só com o jogo aberto</small></div>
     ${stage(s, a, act, C.huntZones[a.hunting ? a.zone : pick])}
     <div class="aq-hunt-stats">${a.hunting && y ? `<span>${gi("sword", 20)} <b>${fmt(y.kills)}</b>/h</span><span>${gi("xp", 20)} <b>${fmt(y.kills * C.huntZones[a.zone].xpKill)}</b>/h</span><span>${gi("coin", 20)} <b>${fmt(y.kills * C.huntZones[a.zone].goldKill)}</b>/h</span>` : zr ? `<span>${gi("sword", 20)} Estimativa: ${zr.kills ? fmt(zr.kills) + "/h" : "perigoso"}</span>` : ""}<span>${gi("trophy", 20)} ${fmt(a.stats.kills || 0)} abates</span></div>
@@ -83,11 +112,7 @@ function teamTab(s, a, accountDays) {
     <label>Isca <select id="aq-cap-bait"><option value="">Natural</option>${["isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"].map((b) => `<option value="${b}" ${a.capture.bait === b ? "selected" : ""}>${A.ITEM_NAMES[b]} (${a.items[b]})</option>`).join("")}</select></label>
     <button class="primary" data-action="aq-capture">Salvar</button></div>
     <p class="aq-hint">Cada tentativa gasta 1 anzol; a isca só é gasta se o peixe vier. Vara ${s.gear.rod}: até ${C.RARITY[C.rodMaxRarity(s.gear.rod)].name}. Chance real = base × anzol × vara × ${A.CAPTURE_SCALE} (muito difícil).</p></details>
-  </section>
-  <section class="aq-panel"><div class="aq-head"><span>${gi("fish", 24)} AQUÁRIO</span><small>${a.list.length}/${a.cap}</small><span class="aq-cap"><i style="width:${(100 * a.list.length) / a.cap}%"></i></span>${a.cap < A.AQUA_MAX ? `<button class="aq-pill" data-action="aq-expand">+10 vagas · ${fmt(A.expandCost(a.cap))} ouro</button>` : ""}</div><div class="aq-grid">${a.list.map((c) => card(c, a)).join("") || '<p class="aq-hint">Vazio. Adote peixes da mochila abaixo.</p>'}</div></section>
-  ${focus ? detail(s, a, focus, accountDays) : ""}
-  <section class="aq-panel"><div class="aq-head"><span>${gi("backpack", 24)} ADOTAR DA MOCHILA</span><small>peixes livres (não protegidos)</small></div><div class="aq-grid">${s.bag.filter((c) => !c.protected).slice(0, 40).map((c) => { const i = A.identity({ uid: c.uid, id: c.id, w: c.weight, b: "" }); return `<button class="aq-card adopt ${tierOf(i.grade)}${i.special ? " special" : ""}" style="--elc:${C.ELEMENTS[C.fishElement(c.id)].color}" data-action="aq-adopt:${enc(c.uid)}"><span class="aq-sprite">${fishThumb(c.id)}</span><b>${esc(fish[c.id].name)}${i.special ? ' <i class="aq-spark">✦</i>' : ""}</b><small>${c.weight} kg · ${C.PURITY[i.purity].name}</small><span class="aq-grade">${"★".repeat(Math.max(1, Math.round(i.grade / 2)))}<em>${i.grade.toFixed(1)}</em></span><span class="aq-tag on">ADOTAR</span></button>`; }).join("") || '<p class="aq-hint">Mochila sem peixes livres (desprotegidos).</p>'}</div></section>
-  <section class="aq-panel"><div class="aq-head"><span>${gi("book", 24)} REGISTRO</span></div><div class="aq-log">${a.log.slice(0, 10).map((l) => `<div><small>${new Date(l.at).toLocaleTimeString("pt-BR")}</small> ${esc(l.text)}</div>`).join("") || '<p class="aq-hint">Nada ainda.</p>'}</div></section>`;
+  </section>`;
 }
 
 // Palco animado da caça. Só visual: o ritmo vem da taxa real de abates (huntRate), nada muda o estado.
@@ -110,6 +135,39 @@ function stage(s, a, act, z) {
   </div>`;
 }
 
+// Seletor de vaga: peixes disponíveis em ranking (poder), com abas Reserva / Da pesca e filtro por elemento.
+function picker(s, a) {
+  if (aqUi.pick == null) return "";
+  const tabSel = aqUi.pickTab || "reserva", elf = aqUi.pickEl ?? -1;
+  const res = a.list.filter((c) => !a.team.includes(c.uid) && (elf < 0 || C.fishElement(c.id) === elf)).map((c) => ({ c, sh: A.sheet(c) })).sort((x, y) => y.sh.power - x.sh.power);
+  const bag = s.bag.filter((c) => !c.protected && (elf < 0 || C.fishElement(c.id) === elf)).map((c) => ({ c, i: A.identity({ uid: c.uid, id: c.id, w: c.weight, b: "" }) })).sort((x, y) => y.i.grade - x.i.grade || fish[y.c.id].rarity - fish[x.c.id].rarity).slice(0, 40);
+  const medal = (n) => (n === 0 ? "🥇" : n === 1 ? "🥈" : n === 2 ? "🥉" : "#" + (n + 1));
+  const rows = tabSel === "reserva"
+    ? res.map(({ c, sh }, n) => `<button class="pk-row" style="--elc:${C.ELEMENTS[sh.idt.element].color}" data-action="aq-pickset:${enc(c.uid)}"><span class="pk-rank">${medal(n)}</span><span class="aq-sprite">${fishThumb(c.id)}</span><span class="pk-info"><b>${esc(sh.name)}</b><small>Nv ${sh.lv} · ${sh.phase} · ${"★".repeat(Math.max(1, Math.round(sh.idt.grade / 2)))}</small></span><span class="pk-pow">${gi("sword", 16)} ${fmt(sh.power)}</span><span class="pk-hp aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></span></button>`).join("") || '<p class="aq-hint">Nenhum peixe na reserva. Veja a aba "Da pesca".</p>'
+    : bag.map(({ c, i }, n) => `<button class="pk-row" style="--elc:${C.ELEMENTS[C.fishElement(c.id)].color}" data-action="aq-pickadopt:${enc(c.uid)}"><span class="pk-rank">${medal(n)}</span><span class="aq-sprite">${fishThumb(c.id)}</span><span class="pk-info"><b>${esc(fish[c.id].name)}${i.special ? " ✦" : ""}</b><small>${"◆".repeat(fish[c.id].rarity)} · ${c.weight} kg · nota ${i.grade.toFixed(1)}</small></span><span class="pk-pow tag-new">RECRUTAR</span></button>`).join("") || '<p class="aq-hint">Sem peixes livres na mochila. Pesque mais!</p>';
+  return `<div class="pk-back" data-action="aq-pickclose"></div><section class="pk-sheet" role="dialog" aria-label="Escolher peixe para a vaga ${aqUi.pick + 1}">
+    <header><b>${gi("team", 22)} Vaga ${aqUi.pick + 1}</b><button class="pk-x" data-action="aq-pickclose" aria-label="Fechar">✕</button></header>
+    <nav class="pk-tabs"><button class="${tabSel === "reserva" ? "on" : ""}" data-action="aq-picktab:reserva">${gi("fish", 18)} Reserva <i>${a.list.length - a.team.length}</i></button><button class="${tabSel === "pesca" ? "on" : ""}" data-action="aq-picktab:pesca">${gi("backpack", 18)} Da pesca <i>${s.bag.filter((c) => !c.protected).length}</i></button></nav>
+    <div class="pk-els"><button class="${elf < 0 ? "on" : ""}" data-action="aq-pickel:-1">Todos</button>${C.ELEMENTS.map((e, i) => `<button class="${elf === i ? "on" : ""}" style="--elc:${e.color}" data-action="aq-pickel:${i}" title="${e.name}">${e.icon}</button>`).join("")}</div>
+    <div class="pk-list">${rows}</div></section>`;
+}
+function flow(s, a) {
+  const steps = [["hook", "Pesque", "na pesca normal"], ["backpack", "Recrute", "peixes da mochila"], ["bait", "Alimente", "e suba de nível"], ["target", "Missões", "e caça"], ["crown", "Evolua", "e vença chefes"]];
+  const at = !a.list.length ? 1 : a.list.every((c) => c.lv < 5) ? 2 : !a.missionsDone && !a.stats.kills ? 3 : 4;
+  return `<div class="tm-flow">${steps.map(([ic, t, d], i) => `<div class="tm-step ${i < at ? "done" : i === at ? "now" : ""}"><span>${gi(ic, 26)}</span><b>${t}</b><small>${d}</small></div>`).join('<i class="tm-arrow">›</i>')}</div>`;
+}
+function missionsTab(s, a, now = Date.now()) {
+  const cur = a.mission, pw = A.teamPower(s);
+  const m = cur && A.TEAM_MISSIONS.find((x) => x.id === cur.id);
+  const left = cur ? A.missionLeft(s, now) : 0;
+  const hhmm = (ms) => { const t = Math.ceil(ms / 60000); return t >= 60 ? Math.floor(t / 60) + "h" + String(t % 60).padStart(2, "0") : t + "min"; };
+  const running = m ? `<section class="aq-panel tm-running ${left ? "" : "ready"}"><div class="tm-boat">${cur.team.map((u) => { const c = a.list.find((x) => x.uid === u); return c ? `<span class="aq-body">${fishThumb(c.id)}</span>` : ""; }).join("")}</div>
+      <b>${gi(m.icon, 22)} ${esc(m.name)}</b><span class="aq-cap"><i style="width:${(100 * (m.ms - left)) / m.ms}%"></i></span>
+      ${left ? `<small>Volta em ${hhmm(left)} · chance de sucesso ${Math.round(A.missionOdds(cur.power, m.power) * 100)}%</small>` : `<button class="primary big" data-action="aq-mclaim">${gi("chest", 22)} Receber recompensa</button>`}</section>` : "";
+  return `${flow(s, a)}${running}<section class="aq-panel"><div class="aq-head"><span>${gi("target", 24)} MISSÕES DA EQUIPE</span><small>${gi("sword", 14)} poder da equipe <b>${fmt(pw)}</b> · ${a.missionsDone || 0} concluídas</small></div>
+    <p class="aq-hint">Mande a equipe numa missão e volte depois. O tempo corre mesmo com o jogo fechado. Quanto mais poder, maior a chance de sucesso; se falhar, ainda volta com 30% do prêmio.</p>
+    <div class="aq-grid tm-missions">${A.TEAM_MISSIONS.map((x) => { const odds = A.missionOdds(pw, x.power); return `<div class="aq-card tm-mission ${odds >= 0.7 ? "good" : odds >= 0.4 ? "ok" : "hard"}"><span class="aq-shop-ic">${gi(x.icon, 40)}</span><b>${esc(x.name)}</b><small>⏱ ${hhmm(x.ms)} · poder ${fmt(x.power)}</small><span class="tm-odds"><i style="width:${Math.round(odds * 100)}%"></i><em>${Math.round(odds * 100)}%</em></span><small>${gi("coin", 14)} ${fmt(x.gold)} ${gi("scale", 14)} ${x.scales} ${gi("xp", 14)} ${fmt(x.xp)}${x.item ? " " + gi(ITEM_IC[x.item] || "box", 14) : ""}</small><button class="primary" data-action="aq-mission:${x.id}" ${cur || !a.team.length ? "disabled" : ""}>Enviar</button></div>`; }).join("")}</div></section>`;
+}
 function nurseryTab(s, a) {
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("nursery", 24)} VIVEIROS</span><small>XP passivo com o jogo aberto · +25% no próprio elemento</small></div><div class="aq-grid">${C.ELEMENTS.map((e, i) => {
     const lv = a.nurseryLv[i], here = a.nursery.filter((n) => n.el === i), cost = A.nurseryUpCost(lv);
@@ -118,7 +176,7 @@ function nurseryTab(s, a) {
   }).join("")}</div><p><small>Para colocar um peixe, abra a ficha dele em Time e escolha o viveiro.</small></p></section>`;
 }
 
-const ITEM_IC = { "anzol-ferro": "hook", "anzol-aco": "hook", "anzol-titanio": "hook", "anzol-abissal": "hook", "isca-porte": "bait", "isca-genetica": "bait", "isca-pura": "bait", "isca-crescimento": "bait", "isca-reluzente": "bait", pocao: "potion", "pocao-forte": "potion2", reanimar: "revive", ficha: "ticket", ovo: "egg", perola: "pearl", fragmento: "fragment" };
+var ITEM_IC = { "anzol-ferro": "hook", "anzol-aco": "hook", "anzol-titanio": "hook", "anzol-abissal": "hook", "isca-porte": "bait", "isca-genetica": "bait", "isca-pura": "bait", "isca-crescimento": "bait", "isca-reluzente": "bait", pocao: "potion", "pocao-forte": "potion2", reanimar: "revive", ficha: "ticket", ovo: "egg", perola: "pearl", fragmento: "fragment" };
 function shopTab(s, a) {
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("shop", 24)} LOJA</span><small>${gi("coin", 16)} você tem <b>${fmt(s.coins)}</b> ouro</small></div><div class="aq-grid">${Object.entries(A.ITEM_PRICES).map(([k, p]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ITEM_IC[k] || "box", 40)}</span><b>${A.ITEM_NAMES[k]}</b><small>${gi("coin", 14)} ${fmt(p)} · tem <b>${a.items[k]}</b></small><span class="aq-buy"><button data-action="aq-buy:${k}|1">+1</button><button data-action="aq-buy:${k}|10">+10</button><button data-action="aq-buy:${k}|100">+100</button></span></div>`).join("")}</div></section>
   <section class="aq-panel"><div class="aq-head"><span>${gi("fragment", 24)} MATERIAIS RAROS</span><small>só caçando</small></div><div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${gi("scale", 36, e.color)}</span><b>${e.name}</b><small>${fmt(a.scales[i])} escamas</small></div>`).join("")}${[["perola", "pearl"], ["fragmento", "fragment"], ["ovo", "egg"]].map(([k, ic]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ic, 36)}</span><b>${A.ITEM_NAMES[k]}</b><small>${a.items[k]}</small></div>`).join("")}</div></section>`;
@@ -188,13 +246,13 @@ function calcTab(s) {
 export { ITEM_IC };
 export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);
-  if (!online) return `<button data-action="aq-sub:calc">Abrir calculadora</button><section><h3>Peixes companheiros</h3><p>Aquário, caça no oceano, viveiros, evolução e arena funcionam só no modo online: o servidor guarda e calcula tudo, e o progresso só avança com o jogo aberto e logado.</p><p>Entre na sua conta (⚙ Configurações) para jogar.</p><p><a href="guia.html" target="_blank" rel="noopener">Ver o guia completo</a></p></section>`;
+  if (!online) return `<button data-action="aq-sub:calc">Abrir calculadora</button><section><h3>Equipe de peixes</h3><p>Sua equipe de peixes (recrutar, alimentar, missões, caça, evolução e arena) funciona só no modo online: o servidor guarda e calcula tudo, e o progresso só avança com o jogo aberto e logado.</p><p>Entre na sua conta (⚙ Configurações) para jogar.</p><p><a href="guia.html" target="_blank" rel="noopener">Ver o guia completo</a></p></section>`;
   const a = s.aqua || A.freshAqua();
-  const subs = [["time", "fish", "Time e caça"], ["viveiros", "nursery", "Viveiros"], ["loja", "shop", "Loja"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "target", "Treino"], ["arena", "trophy", "Arena"], ["calc", "calc", "Calculadora"]];
-  const badge = { time: a.hunting ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };
+  const subs = [["time", "team", "Equipe"], ["missoes", "target", "Missões"], ["caca", "wave", "Caça"], ["viveiros", "nursery", "Descanso"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "sword", "Treino"], ["arena", "trophy", "Arena"], ["loja", "shop", "Loja"], ["calc", "calc", "Calculadora"]];
+  const badge = { caca: a.hunting ? '<i class="aq-live"></i>' : "", missoes: a.mission && !A.missionLeft(s, Date.now()) ? '<i class="aq-badge">!</i>' : a.mission ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };
   const res = `<div class="aq-res">${C.ELEMENTS.map((e, i) => `<span title="Escamas ${e.name}" style="--elc:${e.color}">${gi("scale", 18, e.color)}<b>${fmt(a.scales[i])}</b></span>`).join("")}<span title="Pérolas Abissais">${gi("pearl", 18)}<b>${a.items.perola}</b></span><span title="Fragmentos Ancestrais">${gi("fragment", 18)}<b>${a.items.fragmento}</b></span><span title="Fichas de Chefe">${gi("ticket", 18)}<b>${a.items.ficha}</b></span><span title="Ovos de cardume">${gi("egg", 18)}<b>${a.items.ovo}</b></span><span title="Ouro">${gi("coin", 18)}<b>${fmt(s.coins)}</b></span></div>`;
   const entering = aqUi.shown !== aqUi.sub;
-  const body = aqUi.sub === "chefes" ? bossTab(s, a) : aqUi.sub === "torre" ? towerTab(s, a) : aqUi.sub === "treino" ? trainTab(s, a) : aqUi.sub === "calc" ? calcTab(s) : aqUi.sub === "viveiros" ? nurseryTab(s, a) : aqUi.sub === "loja" ? shopTab(s, a) : aqUi.sub === "arena" ? arenaTab(s, a) : teamTab(s, a, accountDays);
+  const body = aqUi.sub === "chefes" ? bossTab(s, a) : aqUi.sub === "torre" ? towerTab(s, a) : aqUi.sub === "treino" ? trainTab(s, a) : aqUi.sub === "calc" ? calcTab(s) : aqUi.sub === "viveiros" ? nurseryTab(s, a) : aqUi.sub === "loja" ? shopTab(s, a) : aqUi.sub === "arena" ? arenaTab(s, a) : aqUi.sub === "missoes" ? missionsTab(s, a) : aqUi.sub === "caca" ? huntTab(s, a) : teamTab(s, a, accountDays);
   return `<div class="aq-root">${res}<nav class="aq-tabs" role="tablist">${subs.map(([id, ic, n]) => `<button role="tab" aria-selected="${aqUi.sub === id}" data-action="aq-sub:${id}" class="${aqUi.sub === id ? "active" : ""}"><span class="ic">${gi(ic, 30)}</span><span>${n}</span>${badge[id] || ""}</button>`).join("")}<a class="aq-guide" href="guia.html" target="_blank" rel="noopener">${gi("book", 22)} Guia</a></nav>
     <div class="${entering ? "aq-enter" : ""}">${sceneBanner(aqUi.sub)}${body}</div></div>${((aqUi.shown = aqUi.sub), "")}`;
 }

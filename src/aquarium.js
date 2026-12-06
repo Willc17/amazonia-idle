@@ -58,6 +58,8 @@ export function freshAqua() {
     stats: { kills: 0, captured: 0, evolved: 0, bosses: 0 },
     tower: { day: "", floor: 0, best: 0, week: "", weekBest: 0 },
     egg: null,
+    mission: null,
+    missionsDone: 0,
     log: [],
   };
 }
@@ -147,7 +149,8 @@ export function adopt(s, uid, now) {
   if (c.protected) return "Desproteja o peixe para adotá-lo.";
   s.bag.splice(i, 1);
   a.list.push(newCompanion(c.id, c.uid, c.weight, "", "pesca", now, { area: c.area }));
-  logA(a, `${fish[c.id].name} entrou no aquário.`, now);
+  if (a.team.length < TEAM_SIZE) a.team.push(c.uid);
+  logA(a, `${fish[c.id].name} entrou na equipe.`, now);
   return "";
 }
 export function setTeam(s, uids) {
@@ -521,6 +524,12 @@ export function validateAqua(o) {
     if (!ok(o.egg) || !int(o.egg.at, 4102444800000) || !int(o.egg.need, 86400000)) fail("chocadeira");
     a.egg = { at: o.egg.at, need: o.egg.need, prog: num(o.egg.prog, 86400000) ? o.egg.prog : 0 };
   }
+  if (o.mission !== undefined && o.mission !== null) {
+    const m = o.mission;
+    if (!ok(m) || !TEAM_MISSIONS.some((x) => x.id === m.id) || !int(m.at, 4102444800000) || !Array.isArray(m.team) || !m.team.length || m.team.length > TEAM_SIZE || m.team.some((u) => !seen.has(u)) || !num(m.power, 1e9)) fail("missão");
+    a.mission = { id: m.id, at: m.at, team: [...m.team], power: m.power };
+  }
+  a.missionsDone = int(o.missionsDone, 1e9) ? o.missionsDone : 0;
   if (ok(o.stats)) for (const k of Object.keys(a.stats)) a.stats[k] = int(o.stats[k]) ? o.stats[k] : 0;
   if (Array.isArray(o.log)) a.log = o.log.filter((l) => ok(l) && typeof l.text === "string" && l.text.length <= 140 && int(l.at, 4102444800000)).slice(0, 30).map((l) => ({ at: l.at, text: l.text }));
   return a;
@@ -645,3 +654,68 @@ export function trainingFight(s, lv, area, rng) {
   const r = battle(team, foe, rng);
   return { won: r.winner === "A", log: r.log, foe };
 }
+
+// ---------- Equipe 2.0: alimentar e missões ----------
+// Alimentar: peixes livres da mochila viram XP para um membro da equipe (mesmo elemento rende +50%).
+export const FEED_MAX = 20;
+export function feedXp(c, f, weight) {
+  const sp = fish[f.id ?? f];
+  const base = (10 + sp.rarity * sp.rarity * 15) * (1 + Math.min(1, weight / sp.max));
+  return Math.round(base * (C.fishElement(sp.id) === C.fishElement(c.id) ? 1.5 : 1));
+}
+export function feed(s, uid, bagUids, now) {
+  const a = aqua(s), c = byUid(a, uid);
+  if (!c) return { err: "Escolha um peixe da equipe para alimentar." };
+  if (!Array.isArray(bagUids) || !bagUids.length) return { err: "Escolha peixes da mochila para servir de alimento." };
+  const ids = [...new Set(bagUids.map(String))].slice(0, FEED_MAX);
+  const food = ids.map((u) => s.bag.find((x) => x.uid === u));
+  if (food.some((x) => !x)) return { err: "Peixe não encontrado na mochila." };
+  if (food.some((x) => x.protected)) return { err: "Peixes protegidos não podem virar alimento." };
+  if (c.lv >= C.LEVEL_MAX) return { err: "Este peixe já está no nível máximo." };
+  let xp = 0;
+  for (const x of food) xp += feedXp(c, { id: x.id }, x.weight);
+  s.bag = s.bag.filter((x) => !ids.includes(x.uid));
+  const ups = gainXp(c, xp);
+  c.hp = Math.min(1, c.hp + 0.05 * food.length);
+  logA(a, `${fish[c.id].name} comeu ${food.length} peixe(s): +${xp} XP${ups ? `, +${ups} nível(is)` : ""}.`, now);
+  return { xp, ups, eaten: food.length };
+}
+
+// Missões: a equipe sai por um tempo e volta com recompensas. Sucesso depende do poder da equipe.
+export const TEAM_MISSIONS = [
+  { id: "patrulha", name: "Patrulha do cais", icon: "wave", ms: 15 * 60000, power: 60, gold: 120, scales: 2, xp: 200 },
+  { id: "resgate", name: "Resgate no igarapé", icon: "friends", ms: 60 * 60000, power: 160, gold: 450, scales: 6, xp: 900, item: "pocao" },
+  { id: "tesouro", name: "Tesouro afundado", icon: "chest", ms: 4 * 3600000, power: 420, gold: 1600, scales: 18, xp: 4000, item: "perola" },
+  { id: "abismo", name: "Expedição ao abismo", icon: "gem", ms: 8 * 3600000, power: 1000, gold: 4200, scales: 40, xp: 12000, item: "fragmento" },
+];
+export const teamPower = (s, uids = aqua(s).team) => uids.reduce((n, u) => { const c = byUid(aqua(s), u); return n + (c && c.hp > 0 ? power(c) : 0); }, 0);
+export const missionOdds = (pw, need) => Math.max(0.1, Math.min(0.95, 0.5 + 0.45 * Math.log2(Math.max(0.01, pw / need))));
+export function startMission(s, id, now) {
+  const a = aqua(s), m = TEAM_MISSIONS.find((x) => x.id === id);
+  if (!m) return "Missão inválida.";
+  if (a.mission) return "A equipe já está em missão.";
+  if (!a.team.length) return "Monte uma equipe primeiro.";
+  if (a.team.some((u) => (byUid(a, u)?.hp ?? 0) <= 0)) return "Há um peixe desmaiado na equipe. Cure-o antes.";
+  if (a.hunting) stopHunt(s, "equipe saiu em missão");
+  a.mission = { id, at: now, team: [...a.team], power: Math.round(teamPower(s)) };
+  logA(a, `Equipe partiu: ${m.name}.`, now);
+  return "";
+}
+export const missionLeft = (s, now) => { const a = aqua(s), m = a.mission && TEAM_MISSIONS.find((x) => x.id === a.mission.id); return m ? Math.max(0, a.mission.at + m.ms - now) : 0; };
+export function claimMission(s, now, rng) {
+  const a = aqua(s), cur = a.mission, m = cur && TEAM_MISSIONS.find((x) => x.id === cur.id);
+  if (!m) return { err: "Nenhuma missão em andamento." };
+  if (now < cur.at + m.ms) return { err: "A equipe ainda não voltou." };
+  const won = rng() < missionOdds(cur.power, m.power), k = won ? 1 : 0.3;
+  const gold = Math.round(m.gold * k), sc = Math.round(m.scales * k), got = [];
+  s.coins += gold;
+  const members = cur.team.map((u) => byUid(a, u)).filter(Boolean);
+  for (const c of members) { a.scales[C.fishElement(c.id)] += Math.max(won ? 1 : 0, Math.round(sc / members.length)); gainXp(c, (m.xp * k) / members.length); }
+  if (won && m.item) { a.items[m.item]++; got.push(ITEM_NAMES[m.item]); }
+  a.mission = null;
+  if (won) a.missionsDone++;
+  logA(a, `${m.name}: ${won ? "sucesso" : "voltaram cansados"} · +${gold} ouro${got.length ? " · " + got.join(", ") : ""}.`, now);
+  return { won, gold, scales: sc, got };
+}
+// Sugestão de alimento: peixes livres mais comuns e leves primeiro (nunca protegidos).
+export const foodPick = (s, n) => s.bag.filter((x) => !x.protected).sort((x, y) => fish[x.id].rarity - fish[y.id].rarity || x.weight - y.weight).slice(0, n);

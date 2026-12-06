@@ -69,24 +69,28 @@ export function claimQuest(s, index, now = Date.now()) {
 
 // ---------- Conquistas ----------
 const T = (id, name, icon, metric, goals, unit = "") => ({ id, name, icon, metric, goals, unit });
+// 1.9: metas bem mais altas (jogo de progresso lento). Faixas já ganhas continuam valendo.
 export const achievements = [
-  T("fisher", "Pescador", "rodpix", "caught", [100, 1000, 10000]),
-  T("collector", "Colecionador", "search", "species", [25, 250, 1000], "espécies"),
-  T("perfect", "Peixe perfeito", "star", "sGrade", [1, 25, 250], "nota S"),
-  T("merchant", "Comerciante", "coin", "gold", [5000, 100000, 2000000], "ouro"),
-  T("guardian", "Guardião do rio", "net", "released", [50, 500, 5000], "soltos"),
-  T("scholar", "Cientista", "researchbook", "studies", [25, 300, 3000], "estudos"),
-  T("explorer", "Explorador", "mappix", "spots", [5, 25, 50], "pontos"),
-  T("globetrotter", "Volta ao mundo", "compass", "regions", [3, 6, 10], "regiões"),
-  T("veteran", "Veterano", "energy", "level", [10, 50, 150], "nível"),
-  T("curator", "Curador", "trophy", "trophies", [1, 7, 13], "troféus"),
-  T("decorator", "Decorador", "house", "furniture", [1, 5, 10], "móveis"),
-  T("captain", "Capitão", "canoe", "boat", [1, 3, 6], "barco"),
-  T("courier", "Entregador", "kit", "orders", [1, 10, 50], "encomendas"),
-  T("pioneer", "Desbravador", "anchor", "expeditions", [1, 5, 25], "expedições"),
+  T("fisher", "Pescador", "rodpix", "caught", [5000, 50000, 500000], "peixes"),
+  T("collector", "Colecionador", "search", "species", [100, 500, 1000], "espécies"),
+  T("perfect", "Peixe perfeito", "star", "sGrade", [50, 1000, 20000], "nota S"),
+  T("merchant", "Comerciante", "coin", "gold", [500000, 20000000, 500000000], "ouro"),
+  T("guardian", "Guardião do rio", "net", "released", [2500, 50000, 500000], "soltos"),
+  T("scholar", "Cientista", "researchbook", "studies", [1000, 20000, 200000], "estudos"),
+  T("explorer", "Explorador", "mappix", "spots", [10, 30, 50], "pontos"),
+  T("globetrotter", "Volta ao mundo", "compass", "regions", [4, 7, 10], "regiões"),
+  T("veteran", "Veterano", "energy", "level", [100, 400, 1000], "nível"),
+  T("curator", "Curador", "trophy", "trophies", [3, 8, 13], "troféus"),
+  T("decorator", "Decorador", "house", "furniture", [3, 7, 10], "móveis"),
+  T("captain", "Capitão", "canoe", "boat", [2, 4, 6], "barco"),
+  T("courier", "Entregador", "kit", "orders", [25, 250, 2500], "encomendas"),
+  T("pioneer", "Desbravador", "anchor", "expeditions", [10, 100, 1000], "expedições"),
 ];
 export const tierNames = ["Bronze", "Prata", "Ouro"];
-export const tierGems = [3, 8, 20];
+export const tierGems = [15, 60, 250];
+// Prêmio de cada faixa (nunca diamantes): ouro + pérolas.
+export const tierGold = [5000, 75000, 1000000];
+export const tierReward = (t) => ({ gold: tierGold[t], gems: tierGems[t] });
 // Concede automaticamente as faixas alcançadas. Devolve a lista de novas faixas (para avisos).
 export function checkAchievements(s) {
   const got = (s.activities.ach ??= {}),
@@ -96,7 +100,8 @@ export function checkAchievements(s) {
     let t = got[a.id] || 0;
     while (t < 3 && v >= a.goals[t]) {
       s.wallet.gems += tierGems[t];
-      out.push({ a, tier: t });
+      s.coins += tierGold[t];
+      out.push({ a, tier: t, goal: a.goals[t], reward: tierReward(t) });
       t++;
     }
     got[a.id] = t;
