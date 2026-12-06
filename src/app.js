@@ -591,10 +591,11 @@ const windowTitles = {
 };
 // Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
 const WIN_SHORT = { map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
+const WIN_HINT = { map: "Escolha onde pescar. Pontos novos abrem conforme seu nível.", achievements: "Metas difíceis de longo prazo, com prêmio em ouro e pérolas.", bag: "Seus peixes pescados: venda, estude ou recrute para a equipe.", pockets: "Seus peixes pescados: venda, estude ou recrute para a equipe.", catalog: "Todas as espécies do mundo. Descubra para completar a coleção.", research: "Estude peixes para ganhar bônus permanentes de pesca.", activities: "Missões do dia, metas da semana e prêmios para coletar.", afk: "Regras do que fazer com os peixes enquanto você está fora.", report: "O que aconteceu enquanto você estava fora.", market: "Compre iscas e equipamentos; venda o que pescou.", workshop: "Melhore vara, linha e barco para pegar peixes melhores.", guild: "Junte-se a outros pescadores e dispute em grupo.", home: "Seu canto: decoração e descanso.", shipyard: "Barcos para chegar a águas mais distantes.", aqua: "Peixes que lutam por você: alimente, evolua e mande em missões.", look: "Mude o visual do seu pescador.", social: "Amigos, ranking e chat com outros jogadores." };
 const WIN_LINKS = { bag: ["market", "research", "aqua"], pockets: ["market", "research", "aqua"], market: ["bag", "workshop"], research: ["catalog", "bag"], catalog: ["research", "map"], workshop: ["market", "bag"], aqua: ["bag", "map"], map: ["catalog", "fish"], activities: ["achievements", "research"], achievements: ["activities"] };
 const WIN_IC = { bag: "backpack", pockets: "backpack", market: "shop", research: "book", catalog: "book", workshop: "hook", aqua: "team", map: "arena", fish: "fish", activities: "target", achievements: "trophy" };
 function winQuick(t) {
-  return `<span class="win-quick">${(WIN_LINKS[t] || []).map((x) => `<button data-tab="${x}" title="${windowTitles[x] || "Pescar"}" aria-label="Abrir ${windowTitles[x] || "pesca"}">${gi(WIN_IC[x] || "box", 20)}</button>`).join("")}</span>`;
+  return `<span class="win-quick">${(WIN_LINKS[t] || []).map((x) => `<button data-tab="${x}" title="${windowTitles[x] || "Pescar"}" aria-label="Abrir ${windowTitles[x] || "pesca"}">${gi(WIN_IC[x] || "box", 20)}<i>${WIN_SHORT[x] || "pescar"}</i></button>`).join("")}</span>`;
 }
 // Janelas de menu flutuam sobre o mundo (como na referência); vila e pesca ficam abaixo dele.
 function placeWindow(win) {
@@ -758,7 +759,7 @@ function render() {
   const oldStage = !keep && sameWindow ? document.querySelector?.("#content .aq-stage") : null;
   if (!keep) $("content").innerHTML =
     (win
-      ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ ${WIN_SHORT[winHistory.at(-1)] || "voltar"}</button>` : ""}<b>${windowTitles[tab] || "Menu"}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
+      ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ ${WIN_SHORT[winHistory.at(-1)] || "voltar"}</button>` : ""}<b>${windowTitles[tab] || "Menu"}${WIN_HINT[tab] ? `<small class="win-hint">${WIN_HINT[tab]}</small>` : ""}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
   if (oldStage) {
     // Mantém o palco animado da caça vivo entre atualizações (a animação não reinicia).

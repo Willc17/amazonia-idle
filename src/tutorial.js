@@ -43,19 +43,32 @@ export function mountTutorial(get, { force = false } = {}) {
       <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i < step ? "d" : i === step ? "n" : ""}"></i>`).join("")}</div>
       <div class="tour-act">${st.next ? `<button class="primary" data-tour="next">${st.next}</button>` : `<span class="tour-wait">${gi("target", 16)} faça a ação indicada</span>`}<button class="linkish" data-tour="skip">Pular tutorial</button></div></div>`;
   }
-  function advance() { step++; write({ step, done: false }); draw(); }
+  // Fica sempre acima do menu inferior (nav e botões flutuantes), nunca por cima.
+  function place() {
+    const nav = doc.getElementById?.("nav"), h = globalThis.innerHeight || 0;
+    const r = nav?.getBoundingClientRect?.();
+    const gap = r && r.height && r.top > h / 2 ? Math.max(8, h - r.top + 8) : 8;
+    if (box.style) box.style.bottom = gap + "px";
+  }
+  function advance() { step++; write({ step, done: false }); draw(); place(); }
   box.addEventListener?.("click", (e) => {
     const b = e.target.closest?.("[data-tour]");
     if (!b) return;
     if (b.dataset.tour === "next") advance();
     if (b.dataset.tour === "skip") finish();
   });
+  // Não disputa a tela com login/onboarding: espera qualquer janela modal fechar.
+  const blocked = () => [...(doc.querySelectorAll?.("dialog[open], #modal:not([hidden]), .onboarding") || [])].some((d) => d.offsetParent !== null || d.open);
   timer = setInterval(() => {
+    if (blocked()) { box.hidden = true; return; }
+    box.hidden = false;
     const st = TOUR[step];
     if (!st) return finish();
     try { if (st.done?.(get())) advance(); } catch { /* estado incompleto: tenta de novo */ }
     if (st.target && !hi?.isConnected) { hi = doc.querySelector?.(st.target); hi?.classList?.add("tour-hi"); }
+    place();
   }, 700);
   draw();
+  place();
   return { finish, get step() { return step; } };
 }
