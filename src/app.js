@@ -1479,6 +1479,9 @@ if (typeof document !== "undefined" && document.body && !globalThis.__noChatDock
 
 // Tutorial guiado (novos jogadores) e botão para rever no rodapé.
 if (typeof document !== "undefined" && document.body && /^https?:/.test(globalThis.location?.protocol || "")) {
+  // Altura real do menu para as janelas ocuparem o resto da área central.
+  const navH = () => { const n = document.getElementById("nav"); if (n) document.documentElement.style.setProperty("--navh", n.offsetHeight + "px"); };
+  navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
   setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
   const tb = document.createElement("button");
   tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = gi("book", 18) + " Tutorial";

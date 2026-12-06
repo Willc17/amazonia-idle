@@ -2404,3 +2404,8 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
 @media (max-width:760px){.ex-go{position:static}.aq-stage{max-height:170px}.ex-crew{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ex-mate{padding:6px 3px}.ex-seek button{width:24px;height:24px}.ex-mate .aq-body .fish-thumb{width:48px!important;height:34px!important}.ex-looking{display:none}}
 @media (min-width:761px){#nav>button{height:auto!important;min-height:56px!important;justify-content:center!important;overflow:visible!important}#nav>button>span:not(.icon):not(.nav-lg){display:block!important;font-size:11px!important;line-height:1.2!important;height:auto!important;opacity:1!important;visibility:visible!important}}
 @media (min-width:761px){#nav .nav-lg{display:none!important}}
+/* Janelas ocupam toda a área central (no lugar da tela principal), abaixo do menu */
+@media (min-width:761px){
+  .center{position:relative}
+  .center.window-open #content,.center.window-open #content.bag-window{position:absolute!important;top:calc(var(--navh,66px) + 8px)!important;left:0!important;right:0!important;bottom:0!important;height:auto!important;max-height:none!important;border-radius:14px;box-shadow:none;border:1px solid #f3c55a55;z-index:20;animation:none}
+}
