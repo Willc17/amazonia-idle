@@ -75,7 +75,9 @@ export const SHOP_TEST_MODE = false;
 // Loja aberta (Stripe aprovou Pix e cartão em 12/2026). false volta ao aviso "em breve".
 export const SHOP_OPEN = true;
 // Enquanto false, o botão de pagar com USDT fica oculto (ligar depois de configurar NOWPAYMENTS_* no servidor).
-export const CRYPTO_OPEN = false;
+export let CRYPTO_OPEN = false;
+// O servidor diz quais pagamentos têm chave configurada (GET /api/config); o botão USDT liga sozinho.
+export const setServerConfig = (c) => { CRYPTO_OPEN = !!c?.crypto; };
 
 export const shopTerms = [
   "Diamantes são usados só dentro do jogo. Não podem ser sacados, transferidos nem trocados por dinheiro ou criptomoeda.",

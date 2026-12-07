@@ -55,6 +55,7 @@ export function cloudLogout() {
 }
 // Loja premium: o servidor decide saldo e direitos. O cliente só pede.
 export const cloudCryptoCheckout = (pack) => call("/api/crypto/checkout", "POST", { pack });
+export const cloudConfig = () => call("/api/config");
 export const cloudWithdrawInfo = () => call("/api/withdraw");
 export const cloudWithdraw = (diamonds, address) => call("/api/withdraw", "POST", { diamonds, address });
 export const cloudTrade = (fishId) => call("/api/trade" + (Number.isInteger(fishId) ? "?fish=" + fishId : ""));
