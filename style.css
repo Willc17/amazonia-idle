@@ -2610,3 +2610,50 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 .tank-craft .frag-meter{flex-direction:row!important;align-items:center}
 .tank-craft .pbar,.aq-panel .pbar{height:18px!important;flex:1 1 140px;display:block;padding:0}
 .tank-craft .pbar>span{display:flex}
+/* Pontos da cena nunca se mexem no hover/clique (antes pulavam e o rótulo piscava). */
+.hotspot,.hotspot:hover,.hotspot:active,.hotspot:focus-visible{transform:translate(-50%,-50%)!important;filter:none!important;transition:none!important}
+.interior .hotspot{width:44px!important;height:44px!important;max-width:none!important}
+.interior .hotspot .spot-label{position:absolute!important;top:calc(100% + 4px)!important;left:50%!important;transform:translateX(-50%)!important}
+/* Uma barra de rolagem só (a da página) no computador: colunas crescem com o conteúdo. */
+@media (min-width:761px){
+  html,body{height:auto!important;overflow-y:auto!important}
+  main,#app,.layout{height:auto!important;max-height:none!important;overflow:visible!important}
+  #profile,#right,.center{height:auto!important;max-height:none!important;overflow:visible!important;align-self:start}
+  #profile,#right{position:static}
+}
+/* Mercado de itens estilo vitrine */
+.im-top{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.im-body{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:start}
+.im-cats{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:rgba(0,0,0,.25)}
+.im-cats button{display:flex;align-items:center;gap:6px;justify-content:flex-start;padding:7px 9px;border-radius:9px;background:transparent;border:1px solid transparent;font-size:12px;font-weight:700}
+.im-cats button.sel{background:linear-gradient(90deg,#e8b84a33,transparent);border-color:#f3c55a88;color:#ffe29a}
+.im-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.im-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px 8px;border-radius:12px;background:linear-gradient(180deg,#1d3b3d,#10292b);border:1px solid #f3c55a33;min-height:150px}
+.im-card .im-glow{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#f3c55a33,transparent 70%)}
+.im-card b{font-size:12px;text-align:center;line-height:1.15}
+.im-card .im-own{position:absolute;top:6px;left:6px;font-size:10px;opacity:.75;display:flex;gap:2px;align-items:center}
+.im-card .im-price{display:flex;gap:3px;align-items:center;font-weight:800;color:#ffd25a;font-size:13px}
+.im-card .im-qty{font-size:10px;opacity:.65}
+.im-card.none{opacity:.55}
+.im-card.sel{border-color:#ffd25a;box-shadow:0 0 0 2px #ffd25a66,0 6px 18px #0007}
+.im-card:hover{border-color:#f3c55a99}
+.im-detail{width:280px;padding:10px;border-radius:12px;background:#0f2426;border:1px solid #f3c55a55;display:flex;flex-direction:column;gap:8px}
+.im-dh{display:flex;gap:8px;align-items:center}.im-dh>div{flex:1;display:flex;flex-direction:column}
+.im-best{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:9px;background:#ffd25a1a;color:#ffd25a;font-size:16px}
+.im-offers{display:flex;flex-direction:column;gap:5px}
+.im-off{display:grid;grid-template-columns:1fr auto auto 46px auto;gap:5px;align-items:center;padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px}
+.im-off .qty{width:46px}
+.im-seller{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:3px;align-items:center}
+.im-sell{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px solid #ffffff1a}
+.im-sell label{display:flex;gap:3px;align-items:center}.im-sell .qty{width:70px}
+.im-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media (max-width:900px){.im-body{grid-template-columns:1fr}.im-cats{flex-direction:row;overflow-x:auto}.im-detail{width:auto}}
+.im-cats button{flex-direction:row!important;justify-content:flex-start!important;min-height:0!important}
+.server-market .market-sell,.player-market .market-sell{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.server-market .market-sell .cap,.player-market .market-sell .cap{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 6px;border-radius:12px;background:linear-gradient(180deg,#1d3b3d,#10292b);border:1px solid #f3c55a33}
+.server-market .market-sell .cap>span:not(.fish-thumb):not(.tank-mini),.player-market .market-sell .cap>span:not(.fish-thumb):not(.tank-mini){display:flex;flex-direction:column;font-weight:700;font-size:12px}
+.server-market .market-sell .cap small,.player-market .market-sell .cap small{font-weight:500;opacity:.7;font-size:10px}
+.server-market .market-sell .cap button,.player-market .market-sell .cap button{width:100%}
+.player-market .market-sell .cap input{width:100%}
+.server-market>p.muted,.player-market>p.muted{font-size:11px;opacity:.65}
+.market-sell .cap .fish-thumb{width:64px!important;height:48px!important;flex:none}

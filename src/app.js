@@ -405,6 +405,7 @@ function socialAction(op, id) {
     case "guild-kick": if (confirm("Remover " + id + " da guilda?")) socPost("guild", { op: "kick", username: id }, ["guild"]); return;
     case "tourney": if (confirm("Inscrever o time atual? A inscrição é cobrada agora.")) socPost("tourney", { id }, ["tourney"], "Inscrito!"); return;
     case "item": soc.itemSel = id; socLoad(["items"]); return;
+    case "item-f": soc.itemF = id; break;
     case "item-sell": socPost("items", { op: "sell", item: soc.itemSel, qty: Number(val("#soc-sell-qty")), price: Number(val("#soc-sell-price")) }, ["items"], "Anunciado."); return;
     case "item-buy": socPost("items", { op: "buy", id, qty: Number(val("#q-" + id)) }, ["items"], "Comprado."); return;
     case "item-cancel": socPost("items", { op: "cancel", id }, ["items"]); return;

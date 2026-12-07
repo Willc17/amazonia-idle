@@ -9,7 +9,7 @@ import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
 import { cosmetic } from "./cosmetics.js";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
-export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", profile: "" };
+export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", itemF: "todos", profile: "" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
 const when = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -97,15 +97,23 @@ function tourneyTab(d) {
   if (!d) return "<p>Carregando torneios…</p>";
   return `<section><h3>Torneios</h3><p class="muted">Inscreva o time atual do aquário. Na virada do período as chaves são simuladas; o pote de inscrições vai para o top 4 (50/25/15/10%) e os campeões ganham títulos.</p><div class="aq-grid">${d.list.map((t) => `<div class="aq-card tourney"><b>${esc(t.name)}</b><small>Inscrição ${fmt(t.fee)} ouro · peixes até nv ${t.maxLevel}${t.noSpecial ? " · sem Especiais" : ""} · pescador nv ${t.minPlayerLevel}+</small><small>Período ${esc(t.key)} · ${t.entries} inscritos</small>${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
 }
+const IT_IC = { "anzol-ferro": "hook", "anzol-aco": "hook", "anzol-titanio": "hook", "anzol-abissal": "hook", "isca-porte": "bait", "isca-genetica": "bait", "isca-pura": "bait", "isca-crescimento": "bait", "isca-reluzente": "bait", pocao: "potion", "pocao-forte": "potion", reanimar: "revive", ficha: "ticket", ovo: "egg", perola: "pearl", fragmento: "fragment", fragaq: "chest", xshare: "team" };
+const IT_CAT = (k) => (k.startsWith("anzol") ? "anzol" : k.startsWith("isca") ? "isca" : k.startsWith("poc") || k === "reanimar" ? "pocao" : "outros");
+const CATS = [["todos", "box", "Todos"], ["anzol", "hook", "Anzóis"], ["isca", "bait", "Iscas"], ["pocao", "potion", "Poções"], ["outros", "fragment", "Outros"], ["meus", "profile", "Meus anúncios"]];
 function itemsTab(s, d) {
-  if (!d) return "<p>Carregando mercado…</p>";
-  const a = s.aqua || A.freshAqua();
-  return `<section class="items-mkt"><p class="muted">Itens do jogo entre jogadores, pagos em <b>ouro</b> (taxa de 5%). Anúncios duram 7 dias.</p>
-    <div class="mkt-cols"><div><b>Itens</b>${d.items.map((k) => { const sm = d.summary.find((x) => x.item === k); return `<button class="mkt-item${soc.itemSel === k ? " sel" : ""}" data-action="soc-item:${k}">${esc(A.ITEM_NAMES[k] || k)}<small>${sm ? `${fmt(sm.qty)} un. · a partir de ${fmt(sm.min)}` : "sem ofertas"}</small></button>`; }).join("")}</div>
-    <div>${soc.itemSel ? `<h4>${esc(A.ITEM_NAMES[soc.itemSel])} <small>você tem ${a.items[soc.itemSel] || 0}</small></h4>
-      <table class="aq-stats">${d.offers.map((o) => `<tr><td>${esc(o.seller)}</td><td>${fmt(o.qty)}×</td><td>${fmt(o.price)} ouro/un.</td><td>${o.mine ? `<button data-action="soc-item-cancel:${o.id}">Cancelar</button>` : `<input type="number" min="1" max="${o.qty}" value="1" id="q-${o.id}" class="qty"> <button data-action="soc-item-buy:${o.id}">Comprar</button>`}</td></tr>`).join("") || "<tr><td>Ninguém vendendo agora.</td></tr>"}</table>
-      <p>Anunciar: <input id="soc-sell-qty" type="number" min="1" value="1" class="qty"> × por <input id="soc-sell-price" type="number" min="1" value="100" class="qty"> ouro/un. <button data-action="soc-item-sell">Anunciar</button></p>` : "<p class='muted'>Escolha um item à esquerda.</p>"}
-      ${d.mine.length ? `<h4>Meus anúncios</h4>${d.mine.map((m) => `<div>${esc(A.ITEM_NAMES[m.item])} ${fmt(m.qty)}× ${fmt(m.price)} <button class="mini" data-action="soc-item-cancel:${m.id}">cancelar</button></div>`).join("")}` : ""}</div></div></section>`;
+  if (!d) return `<p class="empty-ic">${gi("box", 40)}<small>…</small></p>`;
+  const a = s.aqua || A.freshAqua(), f = soc.itemF || "todos";
+  const sum = (k) => d.summary.find((x) => x.item === k);
+  const list = f === "meus" ? [...new Set(d.mine.map((m) => m.item))] : d.items.filter((k) => f === "todos" || IT_CAT(k) === f);
+  const card = (k) => { const sm = sum(k); return `<button class="im-card${soc.itemSel === k ? " sel" : ""}${sm ? "" : " none"}" data-action="soc-item:${k}" title="${esc(A.ITEM_NAMES[k] || k)}"><span class="im-glow">${gi(IT_IC[k] || "box", 44)}</span><b>${esc(A.ITEM_NAMES[k] || k)}</b><span class="im-own" title="Você tem">${gi("backpack", 12)} ${fmt(a.items[k] || 0)}</span>${sm ? `<span class="im-price">${gi("coin", 14)} ${fmt(sm.min)}</span><small class="im-qty">${fmt(sm.qty)} un.</small>` : `<small class="im-qty">—</small>`}</button>`; };
+  const k = soc.itemSel, side = k ? `<aside class="im-detail"><div class="im-dh">${gi(IT_IC[k] || "box", 40)}<div><b>${esc(A.ITEM_NAMES[k])}</b><small>${gi("backpack", 12)} ${a.items[k] || 0}</small></div><button class="linkish" data-action="soc-item:" title="Fechar">✕</button></div>
+      ${sum(k) ? `<div class="im-best">${gi("coin", 16)} <b>${fmt(sum(k).min)}</b><small>/un · ${fmt(sum(k).qty)} un.</small></div>` : ""}
+      <div class="im-offers">${d.offers.map((o) => `<div class="im-off"><span class="im-seller">${gi("profile", 14)} ${esc(o.seller)}</span><span>${fmt(o.qty)}×</span><b>${gi("coin", 12)} ${fmt(o.price)}</b>${o.mine ? `<button class="mini" data-action="soc-item-cancel:${o.id}">✕</button>` : `<input type="number" min="1" max="${o.qty}" value="1" id="q-${o.id}" class="qty"><button class="primary mini" data-action="soc-item-buy:${o.id}">Comprar</button>`}</div>`).join("") || `<p class="empty-ic">${gi("box", 28)}<small>0 ofertas</small></p>`}</div>
+      <div class="im-sell"><b>${gi("coin", 14)} Anunciar</b><label>${gi("box", 14)}<input id="soc-sell-qty" type="number" min="1" value="1" class="qty"></label><label>${gi("coin", 14)}<input id="soc-sell-price" type="number" min="1" value="100" class="qty"></label><button class="primary" data-action="soc-item-sell">+ Anunciar</button></div></aside>` : "";
+  return `<section class="items-mkt im"><div class="im-top"><span class="chip">${gi("coin", 14)} ${fmt(s.coins)}</span><span class="chip" title="Taxa sobre a venda">5%</span><span class="chip" title="Anúncios duram 7 dias">⏳ 7d</span><span class="chip" title="Seus anúncios">${gi("profile", 14)} ${d.mine.length}</span></div>
+    <div class="im-body"><nav class="im-cats">${CATS.map(([id, ic, n]) => `<button class="${f === id ? "sel" : ""}" data-action="soc-item-f:${id}">${gi(ic, 18)}<span>${n}</span></button>`).join("")}</nav>
+    <div class="im-grid">${list.map(card).join("") || `<p class="empty-ic">${gi("box", 40)}<small>vazio</small></p>`}</div>${side}</div>
+    ${d.mine.length && f !== "meus" ? "" : d.mine.length ? `<div class="im-mine">${d.mine.map((m) => `<span class="chip">${gi(IT_IC[m.item] || "box", 14)} ${fmt(m.qty)}× ${gi("coin", 12)}${fmt(m.price)} <button class="mini" data-action="soc-item-cancel:${m.id}">✕</button></span>`).join("")}</div>` : ""}</section>`;
 }
 
 export function socialScreen(s, { online, vip, me }) {
