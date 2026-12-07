@@ -63,11 +63,11 @@ export function catchChance(rarity, hook = 0, rod = 1) {
 }
 
 export const PURITY = [
-  { name: "Comum", chance: 0.8, bonus: 0 },
-  { name: "Fina", chance: 0.16, bonus: 0.05 },
-  { name: "Rara", chance: 0.035, bonus: 0.1 },
-  { name: "Épica", chance: 0.0049, bonus: 0.25 },
-  { name: "Mítica", chance: 0.0001, bonus: 1 },
+  { name: "Comum", chance: 0.85795, bonus: 0 },
+  { name: "Fina", chance: 0.12, bonus: 0.05 },
+  { name: "Rara", chance: 0.02, bonus: 0.1 },
+  { name: "Épica", chance: 0.002, bonus: 0.25 },
+  { name: "Mítica", chance: 0.00005, bonus: 1 },
 ];
 export const SPECIAL_ODDS = 4096;
 export const STATS = ["Vida", "Mordida", "Escama", "Instinto", "Fôlego", "Nado"];
