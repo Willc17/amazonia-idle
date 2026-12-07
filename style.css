@@ -2684,3 +2684,32 @@ button:not(:disabled):hover{filter:brightness(1.12)}
   .center.window-open #content .win-body{height:auto!important;max-height:none!important;overflow:visible!important}
   .center.window-open>*:not(#content):not(nav):not(#nav):not(.nav-wrap){display:none!important}
 }
+/* Pesca v2 */
+.fp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fp-head h2{margin:0;font-size:20px}
+.fp-bar{flex:1 1 180px}
+.chip.live{color:#6fe39a;border-color:#6fe39a66}
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+.sp-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:linear-gradient(180deg,#1d3b3d,#10292b);border:1px solid color-mix(in srgb,var(--rc) 55%,transparent);text-align:center}
+.sp-card b{font-size:11px;line-height:1.15}
+.sp-card small{font-size:10px;opacity:.7}
+.sp-rar{color:var(--rc);font-size:10px;letter-spacing:1px}
+.sp-card.unk .fish-thumb{filter:brightness(0) opacity(.55)}
+.sp-card.unk b{opacity:.5}
+/* Mapa v2 */
+.spot-prog{display:block;height:5px;border-radius:3px;background:#0006;overflow:hidden;margin-top:3px}
+.spot-prog i{display:block;height:100%;background:linear-gradient(90deg,#24985a,#6fe39a)}
+.spot-n{font-size:10px;opacity:.85}
+.mf-pct{position:relative;display:flex;align-items:center;justify-content:flex-end;min-width:56px;height:14px;border-radius:7px;background:#0005;overflow:hidden}
+.mf-pct i{position:absolute;inset:0 auto 0 0;background:#3a8ee899}
+.mf-pct b{position:relative;font-size:10px;padding-right:4px}
+/* Geral v2: menos texto corrido */
+.win-hint{display:none!important}
+.auto-where{font-size:11px!important;opacity:.75}
+.panel>p.muted,section>p.muted{font-size:11px;line-height:1.35;opacity:.7}
+.rs-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important;gap:8px}
+.rs-card{display:flex;flex-direction:column;gap:5px;padding:10px!important}
+.rs-card h3{font-size:13px;margin:0}
+.rs-stars{color:#ffd25a;letter-spacing:2px}.rs-stars i{font-style:normal;opacity:.35}
+.rs-bonus{font-size:11px;opacity:.8}
+.rs-card.ready{border-color:#ffd25a!important;box-shadow:0 0 12px #ffd25a44}

@@ -63,16 +63,14 @@ export function screenContent(ctx) {
     case "town":
       return (
         guidanceView(state) +
-        `<div class="services-strip">${buildings.map(([id, name, desc]) => `<button data-action="${id}">${icon(id)}<span>${name}<small>${desc}</small></span></button>`).join("")}</div>`
+        `<div class="services-strip">${buildings.map(([id, name, desc]) => `<button data-action="${id}" title="${desc}">${icon(id)}<span>${name}</span></button>`).join("")}</div>`
       );
-    case "fish":
-      return `<div class="panel"><span class="tag">${state.auto ? "PESCARIA EM ANDAMENTO" : "PONTO DE PESCA"}</span><h2 style="margin-top:12px">${areas[state.area][0]}</h2><p class="muted">${areas[state.area][3]}</p><div class="grid">${fish
-        .filter((f) => f.area === state.area)
-        .map(
-          (f) =>
-            `<div>${fishThumb(f.id, "small")} ${state.records[f.id] ? f.name : "Espécie desconhecida"} <small>· ${"◆".repeat(f.rarity)}</small></div>`,
-        )
+    case "fish": {
+      const sp = fish.filter((f) => f.area === state.area), got = sp.filter((f) => state.records[f.id]).length, RC = ["#a7b0b3", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
+      return `<div class="panel fish-panel"><div class="fp-head"><span class="chip ${state.auto ? "live" : ""}">${state.auto ? "● AO VIVO" : "⏸"}</span><h2>${areas[state.area][0]}</h2><span class="tip" title="${areas[state.area][3]}">ⓘ</span><div class="pbar green fp-bar" title="Espécies descobertas aqui"><i style="width:${(got / Math.max(1, sp.length)) * 100}%"></i><span>📖 ${got}/${sp.length}</span></div></div><div class="sp-grid">${sp
+        .map((f) => { const r = state.records[f.id]; return `<div class="sp-card ${r ? "" : "unk"}" style="--rc:${RC[f.rarity] || "#a7b0b3"}" title="${r ? f.name : "Espécie desconhecida"}">${fishThumb(f.id, "small")}<b>${r ? f.name : "???"}</b><span class="sp-rar">${"◆".repeat(f.rarity)}</span>${r ? `<small>🎣 ${r.count} · ⚖ ${r.weight}</small>` : ""}</div>`; })
         .join("")}</div></div>`;
+    }
     case "achievements":
       return achievementsView(state);
     case "map": {
@@ -86,7 +84,7 @@ export function screenContent(ctx) {
       const reg = catalogRegion ?? regionOf(state.area),
         list = fish.filter((f) => regionOf(f.area) === reg),
         got = list.filter((f) => state.records[f.id]).length;
-      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length} <span class="tag gold-tag">✦ ${state.activities.golden?.length || 0} dourados</span></h2><p class="muted">Espécies reais (chaves GBIF). Pesos, raridade e ponto de pesca são aproximações de jogo, sem valor de orientação de pesca real. ${fish.filter((f) => f.nameLang === "en").length} nomes populares estão em inglês por falta de nome em português na base.</p><div class="region-tabs">${regions
+      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length} <span class="tag gold-tag">✦ ${state.activities.golden?.length || 0} dourados</span></h2><span class="tip" title="Espécies reais (chaves GBIF). Pesos, raridade e ponto são aproximações de jogo. ${fish.filter((f) => f.nameLang === "en").length} nomes estão em inglês por falta de nome em português.">ⓘ</span><div class="pbar green" style="margin-top:6px"><i style="width:${(Object.keys(state.records).length / fish.length) * 100}%"></i><span>📖 ${Object.keys(state.records).length}/${fish.length}</span></div><div class="region-tabs">${regions
         .map((r, ri) => {
           const all = fish.filter((f) => regionOf(f.area) === ri),
             n = all.filter((f) => state.records[f.id]).length;
@@ -101,7 +99,7 @@ export function screenContent(ctx) {
     }
     case "workshop":
       return (
-        `<section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><p class="muted">Cada nível melhora a força do conjunto: mais capturas e peixes maiores.</p><div class="tile-grid">${recipes
+        `<section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><div class="tile-grid">${recipes
           .map((r) => {
             const n = state.gear[r.id],
               cost = { coins: r.base * n, [r.mat]: n * 2 },

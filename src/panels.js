@@ -126,7 +126,7 @@ export function worldMapView(s, selected, lv, an) {
       st = s.unlocked.includes(i) ? (s.area === i ? "here" : "open") : lv >= ar[1] ? "ready" : "locked",
       known = fish.filter((f) => f.area === i && s.records[f.id]).length,
       total = fish.filter((f) => f.area === i).length;
-    return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><span class="spot-biome">${geo[i].biome}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒 bloqueado" : st === "here" ? "● pescando aqui" : st === "ready" ? "pronto para abrir" : "aberto"} · ${known}/${total} peixes</small></button>${i === sel ? `<div class="spot-inline ${st}"><div><b>${ar[0]}</b><small>${gi("xp", 14)} ${fmt(an.xpH)}/h · ${gi("coin", 14)} ${fmt(an.coinsH)}/h · ${gi("target", 14)} ${Math.round(an.captureRate * 100)}%</small></div>${actionHtml()}</div>` : ""}`;
+    return `<button class="spot-card ${st} ${i === sel ? "sel" : ""}" data-action="analyze:${i}" style="background-image:url('${plateFor(i)}')"><span class="spot-lv">Nv ${ar[1]}</span><span class="spot-biome">${geo[i].biome}</span><b>${ar[0]}</b><small>${st === "locked" ? "🔒" : st === "here" ? "● 🎣" : st === "ready" ? "🔓" : "✓"}</small><span class="spot-prog"><i style="width:${(known / Math.max(1, total)) * 100}%"></i></span><small class="spot-n">📖 ${known}/${total}</small></button>${i === sel ? `<div class="spot-inline ${st}"><div><b>${ar[0]}</b><small>${gi("xp", 14)} ${fmt(an.xpH)}/h · ${gi("coin", 14)} ${fmt(an.coinsH)}/h · ${gi("target", 14)} ${Math.round(an.captureRate * 100)}%</small></div>${actionHtml()}</div>` : ""}`;
   };
   const cards = countries
     .map((c) => {
@@ -134,15 +134,15 @@ export function worldMapView(s, selected, lv, an) {
       return `<div class="country-block"><h4 class="country-name">${countryBadge(geo[list[0]])} ${c} <small>${list.length} ${list.length > 1 ? "pontos" : "ponto"}</small></h4><div class="spot-row">${list.map(card).join("")}</div></div>`;
     })
     .join("");
-  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">MAPA-MÚNDI</span><h2>Para onde vamos pescar?</h2></div><small class="muted">${s.unlocked.length}/${areas.length} pontos · ${new Set(geo.map((g) => g.country)).size} países · ${fish.length} espécies</small></div>
+  return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">🌍 MAPA</span></div><small class="muted"></small><div class="pbar gold" style="min-width:220px" title="Pontos abertos"><i style="width:${(s.unlocked.length / areas.length) * 100}%"></i><span>📍 ${s.unlocked.length}/${areas.length}</span></div></div>
 <div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${pins}</div>
 <h3 class="region-title">${continents[cont].name} · ${countries.length} países</h3>${cards}</div>
-<aside class="map-info"><span class="tag">NÍVEL RECOMENDADO ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${countryBadge(geo[sel])} ${geo[sel].country} · ${geo[sel].biome}</p><p class="muted">${a[3]}</p>
+<aside class="map-info"><span class="tag">⭐ Nv ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${countryBadge(geo[sel])} ${geo[sel].country} · ${geo[sel].biome}</p><span class="tip" title="${a[3]}">ⓘ</span>
 <div class="mini-stats"><div><b>${fmt(an.xpH)}</b>${M("xp","XP/h")}</div><div><b>${fmt(an.coinsH)}</b>${M("coin","ouro/h")}</div><div><b>${Math.round(an.captureRate * 100)}%</b>${M("target","captura")}</div></div>
-<small class="auto-group-title">PEIXES DESTE PONTO (${pool.length})</small><div class="map-fish">${pool
+<small class="auto-group-title">🐟 ${pool.length}</small><div class="map-fish">${pool
     .map((f) => {
       const pct = an.species.find((x) => x.id === f.id)?.pct || 0;
-      return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · até ${f.max} kg</small></span><b>${pct.toFixed(0)}%</b></div>`;
+      return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · ⚖ ${f.max}</small></span><span class="mf-pct"><i style="width:${Math.min(100, pct * 4)}%"></i><b>${pct.toFixed(0)}%</b></span></div>`;
     })
     .join("")}</div>
 ${actionHtml()}
