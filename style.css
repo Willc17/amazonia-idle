@@ -2572,3 +2572,6 @@ footer #tour-replay,footer #wiki-btn,footer #feedback,footer #settings{min-heigh
 #pull-box[data-in="1"] .pull-btn{box-shadow:0 0 14px #3fbf6a}
 .pull-btn{font-size:18px;font-weight:900;padding:10px}
 #pull-box a{color:#ffd86b}
+.aq-bar{grid-template-columns:60px minmax(60px,1fr) 46px 36px 22px auto!important}
+.aq-badges .bd small{color:#10202acc!important;opacity:1}
+@media (max-width:720px){.aq-bar{grid-template-columns:52px minmax(40px,1fr) 40px 32px 18px auto!important}}

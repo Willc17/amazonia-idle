@@ -61,6 +61,7 @@ import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
 import { foodPick as aqFoodPick, identity as aquaIdentity } from "./aquarium.js";
+import { pullMarker, pullInZone, PULL_ZONE } from "./engine.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
@@ -307,6 +308,7 @@ function applyServer(view) {
   state = view.state;
   online.ready = true;
   online.syncAt = Date.now();
+  if (Number.isFinite(view.serverNow)) online.skew = view.serverNow - Date.now();
   online.carry = (state.run?.carryMs || 0) / 1000;
   runtimeLast = online.syncAt;
   handleResults(view.results || [], view.attempts || 0, wasAuto, online.syncAt);
@@ -1390,12 +1392,12 @@ const pullUi = { key: "", miss: 0, busy: false, done: "" };
 function pullTick() {
   const h = state.hooked, box = document.getElementById("pull-box") || Object.assign(document.createElement("div"), { id: "pull-box", hidden: true });
   if (!box.isConnected) { document.body.appendChild(box); box.addEventListener("click", pullClick); }
-  const left = h ? h.exp - Date.now() : 0, key = h ? h.id + ":" + h.at : "";
+  const left = h ? h.exp - (Date.now() + (online.skew || 0)) : 0, key = h ? h.id + ":" + h.at : "";
   if (pullUi.key && pullUi.key !== key && pullUi.done !== pullUi.key) toast("Um peixe raro escapou da linha. Com VIP a disputa é automática.");
   if (!h || left <= 0) { if (h && left <= 0 && pullUi.done !== key) { pullUi.done = key; toast("Tarde demais: o peixe escapou. Com VIP a disputa é automática."); } pullUi.key = h && left > 0 ? key : ""; box.hidden = true; return; }
   pullUi.key = key;
-  const f = fish[h.id], r = f.rarity, zone = r >= 5 ? 10 : r >= 4 ? 14 : 20, t = Date.now() / (r >= 5 ? 320 : r >= 4 ? 420 : 520);
-  const pos = 50 + 46 * Math.sin(t), inZone = Math.abs(pos - 50) <= zone / 2;
+  const f = fish[h.id], r = f.rarity, zone = PULL_ZONE[r] || 20, st = Date.now() + (online.skew || 0);
+  const pos = pullMarker(h, st), inZone = pullInZone(h, st);
   box.dataset.in = inZone ? "1" : "";
   box.hidden = false;
   box.style.setProperty("--rc", RAR_C[r]);
@@ -1408,9 +1410,11 @@ async function pullClick(e) {
   if (e.target.closest?.("[data-pull-vip]")) { e.preventDefault(); document.querySelector('[data-tab="market"]')?.click(); return; }
   if (!e.target.closest?.("[data-pull]") || pullUi.busy) return;
   const box = document.getElementById("pull-box");
+  const at = Date.now() + (online.skew || 0);
   if (!box?.dataset.in) { pullUi.miss = Date.now() + 700; toast("Linha frouxa! Espere o marcador na faixa verde."); return; }
-  pullUi.busy = true; pullUi.done = pullUi.key;
-  try { await runCommand("pull"); } finally { pullUi.busy = false; pullTick(); }
+  pullUi.busy = true;
+  pullUi.done = pullUi.key;
+  try { await runCommand("pull", "", { at }); } finally { pullUi.busy = false; pullTick(); }
 }
 setInterval(pullTick, 60);
 setInterval(save, 15000);

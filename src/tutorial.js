@@ -10,16 +10,20 @@ export const TOUR = [
   { icon: "xp", title: "Paciência, é difícil!", text: "Peixes escapam muito, principalmente os raros (lendários ~1%). Mas <b>toda briga dá XP</b>, mesmo quando o peixe foge. Espere a primeira captura.", done: (g) => g.state.caught >= 1 },
   { icon: "pass", title: "Missões do dia", text: "No painel à direita ficam as missões diárias. Complete e toque para coletar o prêmio.", target: ".quest-board", next: "Entendi" },
   { icon: "team", title: "Monte sua equipe", text: "Os peixes que você pesca podem entrar na sua <b>Equipe</b>: recrute, alimente com outros peixes, mande em missões e evolua. Abra <b>Equipe</b> no menu.", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
-  { icon: "arena", title: "Explore o mundo", text: "Ao subir de nível, novos pontos de pesca abrem no <b>Mapa</b>, com peixes diferentes. São 50 pontos e 1000 espécies.", target: '[data-tab="map"]', next: "Legal" },
+  { icon: "arena", title: "Explore o mundo", text: "Ao subir de nível, novos pontos abrem no <b>Mapa</b> (do nível 1 ao 1500). Peixes raros precisam ser <b>puxados</b> na hora (VIP puxa sozinho).", target: '[data-tab="map"]', next: "Legal" },
   { icon: "chat", title: "Você não está sozinho", text: "Use o <b>chat global</b> (balão no canto) para conversar com o mundo e com sua guilda.", target: "#chat-dock", next: "Bora pescar!" },
 ];
 
-const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(KEY) || "null"); } catch { return null; } };
-const write = (v) => { try { globalThis.localStorage?.setItem(KEY, JSON.stringify(v)); } catch { /* sem storage: só nesta sessão */ } };
+// Progresso por conta (nome do pescador): conta nova no mesmo aparelho vê o tutorial de novo.
+let who = "";
+const k = () => KEY + (who ? ":" + who : "");
+const read = () => { try { return JSON.parse(globalThis.localStorage?.getItem(k()) || "null"); } catch { return null; } };
+const write = (v) => { try { globalThis.localStorage?.setItem(k(), JSON.stringify(v)); } catch { /* sem storage: só nesta sessão */ } };
 
 export function mountTutorial(get, { force = false } = {}) {
   const doc = globalThis.document;
   if (!doc?.createElement) return null;
+  who = String(get().state?.name || "").slice(0, 40);
   let saved = read();
   if (force) saved = { step: 0, done: false };
   if (!saved) saved = { step: 0, done: get().state.caught >= 20 }; // veteranos não veem

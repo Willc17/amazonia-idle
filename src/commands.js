@@ -62,7 +62,7 @@ const handlers = {
   boat: (s) => r(buildBoat(s) !== false),
   specialize: (s, id) => r(specialize(s, id) !== false),
   pull(s, id, a, now, rng) {
-    const x = pullHooked(s, rng, now);
+    const x = pullHooked(s, rng, now, Number(a?.at));
     return x.err ? r(false, x.err) : r(true, `Puxou! ${x.c.name} (${x.c.weight} kg) entrou.`);
   },
   "item-protect": (s, id) => item(s, id, "protect"),

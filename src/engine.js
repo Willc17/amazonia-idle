@@ -139,6 +139,10 @@ export const categories = [
 ];
 // Fisgada manual: sem VIP, peixe Raro ou melhor fica "na linha" e só entra se o jogador puxar a tempo.
 export const PULL_RARITY = 3, PULL_MS = 20000;
+// Marcador da barra de tensão: função só do tempo desde a fisgada (servidor e tela calculam igual).
+export const PULL_SPEED = [0, 900, 900, 900, 750, 600], PULL_ZONE = [0, 20, 20, 20, 14, 10], PULL_LAG = 400, PULL_MISS_MS = 700;
+export const pullMarker = (h, t) => 50 + 46 * Math.sin((t - h.at) / PULL_SPEED[fish[h.id]?.rarity || 3]);
+export const pullInZone = (h, t) => Math.abs(pullMarker(h, t) - 50) <= PULL_ZONE[fish[h.id]?.rarity || 3] / 2 + 1.5;
 export const needsPull = (s, f, now, options = {}) => !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
 export function catchFish(s, rng = Math.random, options = {}) {
   const now = options.now ?? Date.now();
@@ -409,11 +413,15 @@ export function release(s, includeProtected = false) {
   return n;
 }
 // Puxar a linha: só vale dentro da janela. O peixe entra como uma captura normal (XP, mochila, registros).
-export function pullHooked(s, rng = Math.random, now = Date.now()) {
+// `at` = instante do toque informado pela tela; o servidor só aceita até PULL_LAG ms no passado.
+export function pullHooked(s, rng = Math.random, now = Date.now(), at = now) {
   const h = s.hooked;
   if (!h) return { err: "Nenhum peixe na linha." };
+  if (now > h.exp) { s.hooked = null; return { err: "Tarde demais: o peixe escapou." }; }
+  if (h.miss && now < h.miss) return { err: "Linha frouxa! Espere um instante." };
+  const t = Number.isFinite(at) && at <= now && at >= now - PULL_LAG && at >= h.at ? at : now;
+  if (!pullInZone(h, t)) { h.miss = now + PULL_MISS_MS; return { err: "Linha frouxa! Puxe com o marcador na faixa verde.", miss: true }; }
   s.hooked = null;
-  if (now > h.exp) return { err: "Tarde demais: o peixe escapou." };
   const c = catchFish(s, rng, { now, store: false, forced: h });
   const route = routeCapture(s, c, { capacity: capacity(s), offline: false });
   updateActivities(s, c, now);
@@ -779,7 +787,7 @@ export function validate(o) {
   validateJourney(o, s);
   if (o.aqua !== undefined) s.aqua = validateAqua(o.aqua);
   const hk = o.hooked;
-  if (hk && typeof hk === "object" && Number.isInteger(hk.id) && fish[hk.id] && Number.isFinite(hk.weight) && hk.weight > 0 && hk.weight <= fish[hk.id].max && Number.isSafeInteger(hk.exp) && Number.isSafeInteger(hk.at)) s.hooked = { id: hk.id, weight: hk.weight, at: hk.at, exp: Math.min(hk.exp, hk.at + PULL_MS) };
+  if (hk && typeof hk === "object" && Number.isInteger(hk.id) && fish[hk.id] && Number.isFinite(hk.weight) && hk.weight > 0 && hk.weight <= fish[hk.id].max && Number.isSafeInteger(hk.exp) && Number.isSafeInteger(hk.at)) s.hooked = { id: hk.id, weight: hk.weight, at: hk.at, exp: Math.min(hk.exp, hk.at + PULL_MS), ...(Number.isSafeInteger(hk.miss) ? { miss: hk.miss } : {}) };
   validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");
   return s;
