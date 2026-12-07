@@ -2461,3 +2461,18 @@ footer>span{visibility:hidden}
 .wd-arrow{text-align:center;opacity:.6}.wd-out{font-size:14px}.wd-out b{font-size:22px;color:#6ff0a8}
 .wd-warn{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid #ff6b6b88;background:#5a141466;font-size:12px;line-height:1.5}
 .wd-box summary{cursor:pointer;font-weight:700;padding:6px 0}
+/* Cartão do jogador compacto: rosto + nome, online e bônus ativos */
+.me-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.avatar-art.face{position:relative;flex:0 0 52px;width:52px!important;height:52px!important;min-height:0!important;padding:0!important;border-radius:50%!important;overflow:hidden;border:2px solid #d8b25a;background:radial-gradient(circle at 50% 35%,#2f5a4e,#122a24)!important;cursor:pointer}
+.avatar-art.face canvas{position:absolute;width:110px!important;height:130px!important;left:50%;top:-4px;transform:translateX(-50%) scale(.9);transform-origin:50% 0;max-width:none!important}
+.me-id{min-width:0;display:grid;gap:2px}
+.me-id .name{font-size:16px!important;margin:0!important;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-id .lv-chip{display:inline-flex!important;align-items:center;gap:4px;justify-content:flex-start!important;margin:0!important}
+.me-status{margin-top:8px;display:grid;gap:6px}
+.me-online{display:flex;align-items:center;gap:6px;font-size:12px;color:#9ef0b4}
+.me-online i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+.me-buffs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.me-buffs li{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:#ffffff0d;border:1px solid #d8b25a33;font-size:12px}
+.me-buffs li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-buffs small{opacity:.7;font-size:10px}
+.me-none{margin:0;font-size:11px;opacity:.6}
