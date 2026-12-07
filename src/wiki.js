@@ -2,6 +2,7 @@
 // para o dono conferir chances, níveis, raridades e taxas. Só leitura; não muda o estado.
 import { areas, fish } from "./data.js";
 import { CATCH_BASE, CATCH_CAP, ESCAPE_XP, XP_MULT, catchChance } from "./engine.js";
+import * as E from "./engine.js";
 import * as C from "./companions.js";
 import * as RT from "./retention.js";
 import * as FT from "./features.js";
@@ -82,7 +83,7 @@ const CH = [
       ${table(["Elemento", "Forte contra", "Fraco contra"], C.ELEMENTS.map((e, i) => [e.icon + " " + e.name, C.ELEMENTS[(i + 1) % C.ELEMENTS.length].name, C.ELEMENTS[(i + C.ELEMENTS.length - 1) % C.ELEMENTS.length].name]))}`],
     ["eventos", "Eventos e ambiente", () => `<p>Um evento a cada ${H(EV.EVENT_CYCLE)}, durando ${H(EV.EVENT_LENGTH)}, em rodízio.</p>
       ${table(["Evento", "Efeito"], EV.worldEvents.map((e) => [e.name, e.text]))}`],
-    ["captura", "Captura", () => { const B = [0, 0.25, 0.5, 1, 2, 4]; return `<p>Cada tentativa: 1) sorteia a espécie (todas do ponto com o <b>mesmo peso</b>, salvo técnica, alvo ou isca do plano); 2) sorteia a captura pela <b>raridade</b>:</p>
+    ["captura", "Captura", () => { const B = [0, 0.25, 0.5, 1, 2, 4]; return `<p>Cada tentativa: 1) sorteia a espécie (todas do ponto com o <b>mesmo peso</b>, salvo técnica, alvo ou isca do plano); 2) sorteia a captura pela <b>raridade</b>; 3) <b>sem VIP</b>, o peixe fisgado fica na linha por ${E.PULL_MS / 1000}s e só entra se você clicar em <b>🎣 PUXAR!</b> com o marcador na faixa verde (com VIP é automático). Enquanto um peixe espera na linha, outro que fisgar escapa. A briga sempre paga ouro e XP. <b>Ponto de pesca:</b> toque num dos ${E.SPOTS} pontos da água; o que tem cardume (troca a cada ${E.SHOAL_MS / 60000} min) soma +${(E.SHOAL_BONUS * 100).toFixed(2).replace(".", ",")} ponto percentual na captura.</p>
       <pre class="wk-f">chance = base(raridade) × (1 + 2,5 × bônus)   limitada entre ${pct(0.0005)} e o teto da raridade</pre>
       ${table(["Raridade", "Base (sem bônus)", "Teto"], [1, 2, 3, 4, 5].map((r) => [R[r] + " " + RN[r], pct(CATCH_BASE[r]), pct(CATCH_CAP[r])]))}
       <h4>Chance por bônus</h4>${table(["Raridade", ...B.map((b) => "bônus " + b.toLocaleString("pt-BR"))], [1, 2, 3, 4, 5].map((r) => [R[r], ...B.map((b) => pct(catchChance(r, b)))]))}

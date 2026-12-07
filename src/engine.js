@@ -138,13 +138,21 @@ export const categories = [
     value: (s) => s.tournament.species.length,
   },
 ];
-// Fisgada manual: sem VIP, peixe Raro ou melhor fica "na linha" e só entra se o jogador puxar a tempo.
-export const PULL_RARITY = 3, PULL_MS = 20000;
+// Fisgada manual: sem VIP, TODO peixe fisgado fica "na linha" e só entra se o jogador puxar a tempo.
+export const PULL_RARITY = 1, PULL_MS = 20000;
+// Pontos de pesca na água (0–4). Um deles tem cardume, trocando a cada 10 min por área;
+// pescar no ponto do cardume soma SHOAL_BONUS (0,01 ponto percentual) à chance de captura.
+export const SPOTS = 5, SHOAL_MS = 600000, SHOAL_BONUS = 0.0001;
+export const shoalSpot = (area, now = Date.now()) => (Math.floor(now / SHOAL_MS) * 7 + (area | 0) * 3) % SPOTS;
+export const onShoal = (s, now = Date.now()) => Number.isInteger(s.spot) && s.spot === shoalSpot(s.area, now);
+export function setSpot(s, i) { i = Number(i); if (!Number.isInteger(i) || i < 0 || i >= SPOTS) return false; s.spot = i; return true; }
 // Marcador da barra de tensão: função só do tempo desde a fisgada (servidor e tela calculam igual).
 export const PULL_SPEED = [0, 900, 900, 900, 750, 600], PULL_ZONE = [0, 20, 20, 20, 14, 10], PULL_LAG = 400, PULL_MISS_MS = 700;
 export const pullMarker = (h, t) => 50 + 46 * Math.sin((t - h.at) / PULL_SPEED[fish[h.id]?.rarity || 3]);
 export const pullInZone = (h, t) => Math.abs(pullMarker(h, t) - 50) <= PULL_ZONE[fish[h.id]?.rarity || 3] / 2 + 1.5;
-export const needsPull = (s, f, now, options = {}) => !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
+// Testes/simulações que modelam um jogador que sempre puxa a tempo desligam a regra.
+export const PULL_RULE = { on: true };
+export const needsPull = (s, f, now, options = {}) => PULL_RULE.on && !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
 // Soma de bônus de captura (pura: não consome isca nem RNG). Usada pelo motor e pela explicação na tela.
 export function catchBonus(s, now = Date.now(), baitBonus = 0) {
   const pet = s.activities ? petBonus(s) : { chance: 0 };
@@ -178,7 +186,9 @@ export function catchFish(s, rng = Math.random, options = {}) {
     season = seasonAt(now),
     pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
   // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
-  const chance = catchChance(f.rarity, catchBonus(s, now, bait.bonus));
+  const chance = catchChance(f.rarity, catchBonus(s, now, bait.bonus)) + (onShoal(s, now) ? SHOAL_BONUS : 0);
+  // Sem VIP a linha só segura um peixe por vez: se já há um esperando o puxão, o novo escapa.
+  const pullIt = needsPull(s, f, now, options), lineBusy = pullIt && s.hooked && now < s.hooked.exp;
   const prem = premiumMult(now);
   const xpFull = () =>
     (12 + f.rarity * 5) * XP_MULT *
@@ -189,7 +199,22 @@ export function catchFish(s, rng = Math.random, options = {}) {
     pet.xp *
     prem.xp *
     (1 + (s.improvements?.lab || 0) * 0.08 + (s.research.ranks?.[s.area] || 0) * 0.02);
-  if (!options.forced && rng() > chance) {
+  const hookWeight = () => +(
+    f.max *
+    Math.min(
+      0.98,
+      (0.12 + rng() * 0.7) *
+        setup.size *
+        rodSize(s) *
+        (bait.used && bait.size ? bait.size : 1) *
+        (sanctuary ? 1.25 : 1) *
+        world.size *
+        prem.size *
+        (season?.size || 1),
+    )
+  ).toFixed(2);
+  const caught = options.forced || rng() <= chance;
+  if (!caught || lineBusy || pullIt) {
     // Consolação: a briga ensina algo — 60% do XP que o peixe daria (gemas de nível continuam valendo).
     const before = s.xp;
     s.xp += Math.round(xpFull() * ESCAPE_XP);
@@ -199,6 +224,11 @@ export function catchFish(s, rng = Math.random, options = {}) {
     const gold = Math.ceil((f.max * 1.8 + f.rarity * 4) * pet.gold * prem.gold * (season?.gold || 1));
     s.coins += gold;
     if (s.stats) s.stats.goldEarned += gold;
+    if (caught && pullIt && !lineBusy) {
+      // Fisgou! A briga já pagou ouro/XP; o peixe só entra se o jogador clicar em PUXAR a tempo.
+      s.hooked = { id: f.id, weight: hookWeight(), at: now, exp: now + PULL_MS };
+      return { escaped: true, hooked: true, coinsGain: gold, id: f.id, xpGain: s.xp - before, gems: up > 0 ? up * 2 : 0, name: f.name, rarity: f.rarity, baited, baitType: bait.id, spent: bait.spent, fallback: bait.fallback || false };
+    }
     return {
       escaped: true,
       coinsGain: gold,
@@ -213,25 +243,8 @@ export function catchFish(s, rng = Math.random, options = {}) {
       fallback: bait.fallback || false,
     };
   }
-  const weight = options.forced ? options.forced.weight : +(
-    f.max *
-    Math.min(
-      0.98,
-      (0.12 + rng() * 0.7) *
-        setup.size *
-        rodSize(s) *
-        (bait.used && bait.size ? bait.size : 1) *
-        (sanctuary ? 1.25 : 1) *
-        world.size *
-        prem.size *
-        (season?.size || 1),
-    )
-  ).toFixed(2);
+  const weight = options.forced ? options.forced.weight : hookWeight();
   const length = +(Math.cbrt(weight) * 26).toFixed(1);
-  if (needsPull(s, f, now, options)) {
-    s.hooked = { id: f.id, weight, at: now, exp: now + PULL_MS };
-    return { escaped: true, hooked: true, xpGain: 0, gems: 0, name: f.name, rarity: f.rarity, baited, baitType: bait.id, spent: bait.spent, fallback: bait.fallback || false };
-  }
   const c = {
     id: f.id,
     weight,
@@ -796,6 +809,7 @@ export function validate(o) {
   if (o.aqua !== undefined) s.aqua = validateAqua(o.aqua);
   const hk = o.hooked;
   if (hk && typeof hk === "object" && Number.isInteger(hk.id) && fish[hk.id] && Number.isFinite(hk.weight) && hk.weight > 0 && hk.weight <= fish[hk.id].max && Number.isSafeInteger(hk.exp) && Number.isSafeInteger(hk.at)) s.hooked = { id: hk.id, weight: hk.weight, at: hk.at, exp: Math.min(hk.exp, hk.at + PULL_MS), ...(Number.isSafeInteger(hk.miss) ? { miss: hk.miss } : {}) };
+  if (Number.isInteger(o.spot) && o.spot >= 0 && o.spot < SPOTS) s.spot = o.spot;
   validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");
   return s;

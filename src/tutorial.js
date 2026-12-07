@@ -7,10 +7,10 @@ export const TOUR = [
   { icon: "fish", title: "Bem-vindo, pescador!", text: "Aqui você pesca pelo mundo, monta uma equipe com os peixes que pega e evolui sem pressa. Vamos dar os primeiros passos juntos.", next: "Começar" },
   { icon: "hook", title: "Vá para a pesca", text: "Toque em <b>Pescar</b> no menu.", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
   { icon: "wave", title: "Ligue a pesca automática", text: "Toque em <b>▶ Pescar automático</b>. Seu pescador trabalha sozinho, até com o jogo fechado.", target: '#right [data-action="toggle"], #fab-auto', done: (g) => g.state.auto },
-  { icon: "xp", title: "Paciência, é difícil!", text: "Peixes escapam muito, principalmente os raros (lendários ~1%). Mas <b>toda briga dá XP</b>, mesmo quando o peixe foge. Espere a primeira captura.", done: (g) => g.state.caught >= 1 },
+  { icon: "xp", title: "Paciência, é difícil!", text: "Peixes escapam muito. Quando um <b>fisgar</b>, aparece o botão <b>🎣 PUXAR!</b>: clique com o marcador na faixa verde para capturar (com VIP é automático). Toda briga dá XP e ouro.", done: (g) => g.state.caught >= 1 },
   { icon: "pass", title: "Missões do dia", text: "No painel à direita ficam as missões diárias. Complete e toque para coletar o prêmio.", target: ".quest-board", next: "Entendi" },
   { icon: "team", title: "Monte sua equipe", text: "Os peixes que você pesca podem entrar na sua <b>Equipe</b>: recrute, alimente com outros peixes, mande em missões e evolua. Abra <b>Equipe</b> no menu.", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
-  { icon: "arena", title: "Explore o mundo", text: "Ao subir de nível, novos pontos abrem no <b>Mapa</b> (do nível 1 ao 1500). Peixes raros precisam ser <b>puxados</b> na hora (VIP puxa sozinho).", target: '[data-tab="map"]', next: "Legal" },
+  { icon: "arena", title: "Explore o mundo", text: "Ao subir de nível, novos pontos abrem no <b>Mapa</b> (do nível 1 ao 1500). Toque num <b>🎣 ponto da água</b> para escolher onde pescar; o ponto com <b>cardume</b> (bolhas) dá +0,01% de captura.", target: '[data-tab="map"]', next: "Legal" },
   { icon: "chat", title: "Você não está sozinho", text: "Use o <b>chat global</b> (balão no canto) para conversar com o mundo e com sua guilda.", target: "#chat-dock", next: "Bora pescar!" },
 ];
 

@@ -4,6 +4,9 @@ import { lineColor } from "./cosmetics.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
 import { t as tr } from "./i18n.js";
+import { SPOTS, shoalSpot } from "./engine.js";
+// Pontos de pesca na água (mesma ordem do motor: 0–4).
+export const SPOT_XY = [[560, 330], [690, 305], [825, 340], [615, 440], [775, 455]];
 
 export const defaultVisuals = () => ({
   effects: true,
@@ -1266,6 +1269,30 @@ export function startScene(
       c.restore();
     }
   }
+  // Pontos de pesca: anzol no ponto escolhido, bolhas e sombras no ponto com cardume.
+  function spots(view) {
+    const st = view.state, shoal = shoalSpot(st.area, Date.now()), sel = Number.isInteger(st.spot) ? st.spot : -1;
+    if (sel >= 0) castTarget = { x: SPOT_XY[sel][0], y: SPOT_XY[sel][1] };
+    for (let i = 0; i < SPOTS; i++) {
+      const [x, y] = SPOT_XY[i], on = i === sel, sh = i === shoal;
+      if (sh) {
+        for (let k = 0; k < 4; k++) {
+          const a = time * 1.3 + k * 1.7;
+          ellipse(x + Math.cos(a) * 18, y + Math.sin(a * 1.4) * 7, 9, 3.5, "rgba(10,30,40,.45)");
+          const by = y - ((time * 22 + k * 9) % 26);
+          ellipse(x - 12 + k * 8, by, 2.2, 2.2, "rgba(220,250,255,.75)");
+        }
+      }
+      ellipse(x, y, on ? 26 : 20, on ? 9 : 7, on ? "rgba(255,216,107,.4)" : "rgba(255,255,255,.22)");
+      if (on) {
+        const bob = Math.sin(time * 3) * 3;
+        line([[x, y - 34 + bob], [x, y - 14 + bob]], "#e8eef0", 2);
+        line([[x, y - 14 + bob], [x + 3, y - 6 + bob], [x - 4, y - 4 + bob], [x - 7, y - 10 + bob]], "#e8eef0", 2.5);
+        text(sh ? "📍 você · cardume" : "📍 você pesca aqui", x, y - 42 + bob, 14, "#ffd86b");
+      } else text(sh ? "🐟 cardume" : "🎣", x, y - 14, sh ? 14 : 16, sh ? "#bff6ff" : "#ffffff");
+      if (on && sh) text("+0,01% captura", x, y + 22, 11, "#7be3a2");
+    }
+  }
   function captureCard() {
     if (!result || resultAge > 2.7) return;
     const enter = clamp(resultAge / 0.24, 0, 1),
@@ -1403,6 +1430,7 @@ export function startScene(
         1,
       );
     }
+    if (!town) spots(view);
     atmosphere(view);
     drawParticles();
     if (!town) {
@@ -1548,6 +1576,14 @@ export function startScene(
       if (view.state.auto) onAction("pause");
       sim.moveTo(p.x, p.y);
     } else if (p.y > 180) {
+      const near = SPOT_XY.map(([x, y], i) => [Math.hypot(p.x - x, (p.y - y) * 1.6), i]).sort((a, b) => a[0] - b[0])[0];
+      if (near[0] < 70) {
+        const [x, y] = SPOT_XY[near[1]];
+        castTarget = { x, y };
+        burst(x, y, 10);
+        onAction("spot", near[1]);
+        return;
+      }
       castTarget = { x: clamp(p.x, 515, 860), y: clamp(p.y, 285, 480) };
       burst(castTarget.x, castTarget.y, 8);
       onAction("target");
