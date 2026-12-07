@@ -2575,3 +2575,38 @@ footer #tour-replay,footer #wiki-btn,footer #feedback,footer #settings{min-heigh
 .aq-bar{grid-template-columns:60px minmax(60px,1fr) 46px 36px 22px auto!important}
 .aq-badges .bd small{color:#10202acc!important;opacity:1}
 @media (max-width:720px){.aq-bar{grid-template-columns:52px minmax(40px,1fr) 40px 32px 18px auto!important}}
+
+/* ===== Repaginada 1.9: chips, barras e menos texto ===== */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:12px;font-weight:700;white-space:nowrap}
+.chip.big{font-size:15px;padding:4px 12px}
+.tip{font-style:normal;opacity:.6;cursor:help;font-size:13px;margin-left:4px}
+.pbar{position:relative;height:18px;border-radius:9px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);overflow:hidden;flex:1;min-width:80px}
+.pbar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2f8fd8,#5fd0ff);border-radius:9px;transition:width .4s}
+.pbar.gold>i{background:linear-gradient(90deg,#c98a14,#ffd25a)}
+.pbar.green>i{background:linear-gradient(90deg,#24985a,#6fe39a)}
+.pbar>span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;height:100%;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
+.frag-meter{display:flex;align-items:center;gap:8px;flex:1;min-width:160px}
+.tank-craft{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tank-odds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.tank-odds span{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:10px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);font-weight:800;font-size:13px;line-height:1.15}
+.tank-odds b{color:var(--tc);font-size:16px}
+.tank-odds small{opacity:.65;font-size:10px;font-weight:600}
+.empty-ic{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.55;padding:18px}
+.arena-stats,.icon-row,.def-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.def-row .aq-sprite{position:relative}
+.def-row .aq-sprite small{position:absolute;right:-2px;bottom:-2px;font-size:10px;font-weight:800;background:#0009;border-radius:6px;padding:0 3px}
+.tank-btns{display:flex;gap:6px;align-items:center;margin-top:6px}
+.tank-btns .tank-price{width:70px}
+.tank-mini{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:2px solid var(--tc);font-size:18px}
+.tank-mini b{font-size:10px;color:var(--tc)}
+/* menos parágrafos explicativos: ficam como dica ao passar o mouse */
+.aq-panel>p.muted:not(.keep){font-size:12px;line-height:1.35;opacity:.75}
+section .section-title{letter-spacing:.06em}
+button{transition:transform .08s,filter .15s}
+button:not(:disabled):active{transform:scale(.96)}
+button:not(:disabled):hover{filter:brightness(1.12)}
+.frag-meter .pbar{flex:1 1 140px;min-width:120px}
+.tank-craft>button{flex:0 0 auto}
+.tank-craft .frag-meter{flex-direction:row!important;align-items:center}
+.tank-craft .pbar,.aq-panel .pbar{height:18px!important;flex:1 1 140px;display:block;padding:0}
+.tank-craft .pbar>span{display:flex}

@@ -43,7 +43,7 @@ export const ITEM_PRICES = {
 export const ITEM_NAMES = {
   "anzol-ferro": "Anzol de ferro", "anzol-aco": "Anzol de aço", "anzol-titanio": "Anzol de titânio", "anzol-abissal": "Anzol abissal",
   "isca-porte": "Isca de Porte", "isca-genetica": "Isca Genética", "isca-pura": "Isca Pura", "isca-crescimento": "Isca de Crescimento", "isca-reluzente": "Isca Reluzente",
-  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", fragaq: "Fragmento de Aquário",
+  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", fragaq: "Fragmento de Aquário", xshare: "Exp. Share",
 };
 const HOOK_IDS = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal"];
 const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"];
@@ -51,7 +51,7 @@ const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescime
 export const RELIC_NAMES = ["Coroa de Escamas", "Dente do Trovão", "Olho de Âmbar", "Barbatana Ancestral", "Pérola Negra Viva", "Espinho de Coral Rubro", "Lâmina de Gelo Eterno", "Coração do Abismo", "Lanterna do Fundo", "Cetro das Marés"];
 const RELIC_KEYS = RELIC_NAMES.map((_, i) => "rel" + i);
 RELIC_NAMES.forEach((n, i) => (ITEM_NAMES["rel" + i] = "Relíquia: " + n));
-const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", "fragaq", ...RELIC_KEYS];
+const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", "fragaq", "xshare", ...RELIC_KEYS];
 // Aquários (XP compartilhado): cada aquário tem postos; o peixe registrado recebe uma fatia do XP
 // de cada abate do peixe que está na expedição. A fatia é EXTRA: o peixe da expedição leva 100% sempre.
 export const TANKS = [
@@ -343,6 +343,7 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
       out.tankXp = (out.tankXp || 0) + part;
       if (c.lv > before) logA(a, `${fish[c.id].name} subiu para o nível ${c.lv} no aquário.`, now);
     }
+    for (const c of a.list) if (c.xs && !alive.includes(c)) { out.ups += gainXp(c, share * XSHARE); out.tankXp = (out.tankXp || 0) + share * XSHARE; }
     const g = Math.round(zone.goldKill * mult.gold);
     s.coins += g;
     out.gold += g;
@@ -453,19 +454,19 @@ export function nurseryUp(s, el) {
 
 // ---------- Aquários ----------
 const tankBy = (a, n) => (a.tanks || []).find((t) => t.n === n);
-const newTank = (a, r) => { a.tanks ||= []; const t = { n: ++a.tankSeq, r, on: false, slots: Array(TANKS[r].slots).fill("") }; if (a.tanks.filter((x) => x.on).length < TANK_IN_USE) t.on = true; a.tanks.push(t); return t; };
-export function craftTank(s, rng) {
+const newTank = (a, r, num) => { a.tanks ||= []; const n = Number.isSafeInteger(num) && num > 0 ? num : ++a.tankSeq; a.tankSeq = Math.max(a.tankSeq, n); const t = { n, r, on: false, slots: Array(TANKS[r].slots).fill("") }; if (a.tanks.filter((x) => x.on).length < TANK_IN_USE) t.on = true; a.tanks.push(t); return t; };
+export function craftTank(s, rng, nextNum) {
   const a = aqua(s);
   if ((a.items.fragaq || 0) < TANK_FRAGS) return { err: `Precisa de ${TANK_FRAGS} Fragmentos de Aquário (caem na Fossa dos Troféus).` };
   if ((a.tanks || []).length >= TANK_MAX) return { err: "Você já tem aquários demais." };
   a.items.fragaq -= TANK_FRAGS;
   let x = rng(), r = 0;
   for (let i = TANKS.length - 1; i >= 0; i--) { const acc = TANKS.slice(i).reduce((n, t) => n + t.chance, 0); if (x < acc) { r = i; break; } }
-  const t = newTank(a, r);
+  const t = newTank(a, r, nextNum?.());
   return { tank: t };
 }
 // 5 aquários da mesma raridade viram 1 da seguinte (só até Raro). Usa os vazios/guardados primeiro.
-export function mergeTanks(s, r) {
+export function mergeTanks(s, r, nextNum) {
   const a = aqua(s);
   r = Number(r);
   if (!(Number.isInteger(r) && r >= 0 && r <= 1)) return { err: "Só Comum→Incomum e Incomum→Raro podem ser fabricados." };
@@ -473,7 +474,7 @@ export function mergeTanks(s, r) {
   if (pool.length < TANK_MERGE) return { err: `Precisa de ${TANK_MERGE} aquários ${TANKS[r].name}.` };
   const used = new Set(pool.slice(0, TANK_MERGE).map((t) => t.n));
   a.tanks = a.tanks.filter((t) => !used.has(t.n));
-  return { tank: newTank(a, r + 1) };
+  return { tank: newTank(a, r + 1, nextNum?.()) };
 }
 export function tankUse(s, n) {
   const a = aqua(s), t = tankBy(a, Number(n));
@@ -494,8 +495,37 @@ export function tankSet(s, n, slot, uid) {
     if (!byUid(a, uid)) return "Peixe não encontrado.";
     if (a.team[0] === uid) return "O peixe da expedição não pode ficar no aquário: ele já leva 100% do XP.";
     if (a.tanks.some((x) => x.slots.includes(uid))) return "Esse peixe já está registrado num aquário.";
+    if (byUid(a, uid).xs) return "Esse peixe segura um Exp. Share: tire o item antes (é um ou outro).";
   }
   t.slots[slot] = uid;
+  return "";
+}
+// Tira o aquário do save para ir ao Mercado (só guardado e vazio). Devolve o item da custódia.
+export function takeTank(s, n) {
+  const a = aqua(s), t = tankBy(a, Number(n));
+  if (!t) return { err: "Aquário não encontrado." };
+  if (t.on) return { err: "Guarde o aquário (fora de uso) antes de anunciar." };
+  a.tanks = a.tanks.filter((x) => x !== t);
+  return { tank: { n: t.n, r: t.r } };
+}
+export function giveTank(s, t) {
+  const a = aqua(s);
+  if ((a.tanks || []).length >= TANK_MAX) return "Você já tem aquários demais.";
+  if (a.tanks.some((x) => x.n === t.n)) return "Aquário repetido.";
+  a.tanks.push({ n: t.n, r: t.r, on: false, slots: Array(TANKS[t.r].slots).fill("") });
+  a.tankSeq = Math.max(a.tankSeq || 0, t.n);
+  return "";
+}
+// Exp. Share: item da loja (diamantes). O peixe que segura ganha +5% do XP de cada abate, esteja onde estiver.
+export const XSHARE = 0.05, XSHARE_SWAP_MS = 60000;
+export function xshareToggle(s, uid, now) {
+  const a = aqua(s), c = byUid(a, uid);
+  if (!c) return "Peixe não encontrado.";
+  if (c.xsAt && now - c.xsAt < XSHARE_SWAP_MS) return "Espere 1 minuto entre equipar e desequipar.";
+  if (c.xs) { c.xs = false; a.items.xshare++; c.xsAt = now; return ""; }
+  if (!(a.items.xshare > 0)) return "Você não tem Exp. Share (compre na Loja de diamantes).";
+  if ((a.tanks || []).some((t) => t.slots.includes(uid))) return "Esse peixe está num aquário: é um ou outro.";
+  a.items.xshare--; c.xs = true; c.xsAt = now;
   return "";
 }
 const clearTanks = (a, uid) => { for (const t of a.tanks || []) t.slots = t.slots.map((u) => (u === uid ? "" : u)); };
@@ -619,6 +649,8 @@ export function validateAqua(o) {
     if (int(c.area, areas.length - 1)) out.area = c.area;
     if (int(c.spent)) out.spent = c.spent;
     if (c.unl === true) out.unl = true;
+    if (c.xs === true) out.xs = true;
+    if (int(c.xsAt, 4102444800000)) out.xsAt = c.xsAt;
     if (typeof c.by === "string" && c.by.length <= 20) out.by = c.by;
     return out;
   });

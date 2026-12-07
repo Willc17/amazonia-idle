@@ -70,6 +70,7 @@ export const cloudProfile = (name) => call("/api/profile?username=" + encodeURIC
 export const cloudEquip = (look) => call("/api/shop/equip", "POST", { look });
 export const cloudArena = (op = "") => call("/api/arena" + (op ? "/" + op : ""), op ? "POST" : "GET", op ? {} : undefined);
 export const cloudListCompanion = (uid, price) => call("/api/trade/list", "POST", { uid, price, companion: true });
+export const cloudListTank = (n, price) => call("/api/trade/list", "POST", { tank: n, price });
 export const cloudGame = () => call("/api/game");
 export const cloudCmd = (cmds) => call("/api/game/cmd", "POST", { cmds });
 const MODE = "planetfish-mode";

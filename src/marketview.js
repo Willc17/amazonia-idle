@@ -22,6 +22,8 @@ export function serverMarketView(state, online) {
 
 // Mercado entre jogadores (diamantes). Sem saque: diamantes não viram dinheiro.
 let trade = null;
+const tankTile = (l) => `<span class="tank-mini" style="--tc:${["#a7b0b3","#3fbf6a","#3a8ee8","#b06cff","#ffb020"][l.tank.r]}">🐠<b>${Math.round(l.tank.share * 100)}%</b></span>`;
+const tankName = (l) => `Aquário ${l.tank.name} #${String(l.tank.n).padStart(6, "0")}`;
 export const setTradeView = (t) => (trade = t && Array.isArray(t.listings) ? t : null);
 export function playerMarketView(state, online) {
   if (!online) return "";
@@ -30,8 +32,8 @@ export function playerMarketView(state, online) {
   const free = state.bag.filter((c) => !c.protected).slice(0, 30);
   return `<section class="panel player-market"><h2>Mercado de jogadores <span class="tag">♦ DIAMANTES</span></h2>
 <p class="muted">Anuncie peixes por diamantes e compre de outros jogadores. O peixe anunciado fica guardado pelo servidor até vender ou você cancelar (7 dias). Taxa de ${Math.round(trade.fee * 100)}% sobre a venda. Diamantes não podem ser sacados nem trocados por dinheiro. Você tem <b>♦ ${fmt(trade.diamonds)}</b>.</p>
-<h3>À venda</h3>${trade.listings.filter((l) => !l.mine).length ? `<div class="market-sell">${trade.listings.filter((l) => !l.mine).map((l) => `<div class="cap">${fishThumb(l.fish, "small")}<span>${nm(l.fish)}<small>${l.weight} kg · nota ${l.grade} · por ${l.seller}</small></span><button data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>♦ ${fmt(l.price)}</button></div>`).join("")}</div>` : '<p class="muted">Nenhum anúncio de outros jogadores agora.</p>'}
-<h3>Seus anúncios</h3>${trade.mine.length ? `<div class="market-sell">${trade.mine.map((l) => `<div class="cap">${fishThumb(l.fish, "small")}<span>${nm(l.fish)}<small>♦ ${fmt(l.price)}${l.expired ? " · expirado" : ""}</small></span><button data-action="trade-cancel:${l.id}">Cancelar</button></div>`).join("")}</div>` : '<p class="muted">Você não tem anúncios.</p>'}
+<h3>À venda</h3>${trade.listings.filter((l) => !l.mine).length ? `<div class="market-sell">${trade.listings.filter((l) => !l.mine).map((l) => `<div class="cap">${l.kind === "tank" ? tankTile(l) : fishThumb(l.fish, "small")}<span>${l.kind === "tank" ? tankName(l) : nm(l.fish)}<small>${l.kind === "tank" ? `${Math.round(l.tank.share * 100)}% do XP · ${l.tank.slots} posto(s)` : `${l.weight} kg · nota ${l.grade}`} · por ${l.seller}</small></span><button data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>♦ ${fmt(l.price)}</button></div>`).join("")}</div>` : '<p class="muted">Nenhum anúncio de outros jogadores agora.</p>'}
+<h3>Seus anúncios</h3>${trade.mine.length ? `<div class="market-sell">${trade.mine.map((l) => `<div class="cap">${l.kind === "tank" ? tankTile(l) : fishThumb(l.fish, "small")}<span>${l.kind === "tank" ? tankName(l) : nm(l.fish)}<small>♦ ${fmt(l.price)}${l.expired ? " · expirado" : ""}</small></span><button data-action="trade-cancel:${l.id}">Cancelar</button></div>`).join("")}</div>` : '<p class="muted">Você não tem anúncios.</p>'}
 <h3>Anunciar</h3>${free.length ? `<div class="market-sell">${free.map((c) => `<div class="cap">${fishThumb(c.id, "small")}<span>${fish[c.id].name}<small>${c.weight} kg</small></span>${gradeBadge(c.id, c.weight)}<input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("")}</div>` : '<p class="muted">Nenhum peixe livre na mochila (protegidos não podem ser anunciados).</p>'}</section>`;
 }
 

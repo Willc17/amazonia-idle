@@ -22,6 +22,7 @@ export const shopItems = [
   { id: "q1h", kind: "quality", ms: HOUR, price: 40, name: "Isca de troféu", text: "Exemplares 15% maiores (mais notas A/S) por 1 hora", icon: "star" },
   { id: "q8h", kind: "quality", ms: 8 * HOUR, price: 240, name: "Isca de troféu longa", text: "Exemplares 15% maiores por 8 horas", icon: "star" },
   { id: "combo4h", kind: "combo", ms: 4 * HOUR, price: 180, name: "Expedição completa", text: "XP, ouro e qualidade juntos por 4 horas", icon: "kit" },
+  { id: "xshare", kind: "xshare", price: 60, name: "Exp. Share", text: "Um peixe segurando ganha +5% do XP de cada abate da expedição, em qualquer lugar", icon: "team" },
   { id: "vip30", kind: "vip", ms: 30 * DAY, price: 400, name: "VIP 30 dias", text: "Benefícios VIP por 30 dias", icon: "trophy" },
 ];
 

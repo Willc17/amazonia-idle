@@ -56,7 +56,7 @@ import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
 import { analyzeArea } from "./analyser.js";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudListTank, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
 import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
@@ -522,6 +522,12 @@ function aquaAction(op, id) {
     case "tankcraft": cmd("tank-craft", {}); break;
     case "tankmerge": cmd("tank-merge", { r: Number(id) }); break;
     case "tankuse": cmd("tank-use", { n: Number(id) }); break;
+    case "xshare": cmd("xshare", { uid: id }); break;
+    case "tanklist": {
+      const price = Math.floor(Number(val("#tp-" + id)));
+      cloudListTank(Number(id), price).then((r) => { if (r.status !== 200) return toast(r.json.error || "Não foi possível anunciar."); applyServer({ state: r.json.state, rev: r.json.state.rev }); toast("Aquário anunciado no Mercado."); contentDirty = true; render(); });
+      break;
+    }
     case "nadd": cmd("nursery-add", { uid: x, el: Number(y) }); break;
     case "nrem": cmd("nursery-remove", { uid: id }); break;
     case "nup": cmd("nursery-up", { el: Number(id) }); break;
