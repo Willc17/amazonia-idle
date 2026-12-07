@@ -17,6 +17,13 @@
   .stats { display: flex; flex-wrap: wrap; gap: 10px; } .stat { background: #0f1a17; padding: 8px 12px; border-radius: 6px; min-width: 110px; }
   .stat b { display: block; font-size: 20px; } .muted { color: #9fb3aa; } .warn { color: #ffcf7a; } .bad { color: #ff8f8f; }
   #msg { min-height: 1.2em; }
+  .wd-tabs { display: flex; gap: 6px; margin-bottom: 8px; } .wd-tabs .on { background: #3d7a68; }
+  .wd-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .wd-card { background: #0f1a17; border: 1px solid #2a443c; border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+  .wd-card.pendente { border-color: #c9a227; } .wd-card .big { font-size: 22px; font-weight: 700; color: #6ff0a8; }
+  .wd-card code { word-break: break-all; background: #0a1210; padding: 4px 6px; border-radius: 4px; font-size: 12px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .ok { color: #8fe3a6; }
+  .pay { background: #2d6b3a; } .no { background: #6b2d2d; }
 </style>
 </head>
 <body>
@@ -29,7 +36,9 @@
 <main id="app" hidden>
   <section><h2>Visão geral</h2><div id="stats" class="stats"></div></section>
   <section><h2>Sinais de abuso (revisar)</h2><div id="flags"></div></section>
-  <section><h2>Saques</h2><div id="wd"></div></section>
+  <section><h2>Saques <span id="wd-sum" class="muted"></span></h2>
+    <p class="muted">Como pagar: 1) confira jogador e identidade; 2) copie o endereço e o valor; 3) envie o USDT pela rede <b>Solana</b> na sua carteira; 4) cole o ID da transação e confirme. Recusar devolve os diamantes ao jogador.</p>
+    <div class="wd-tabs"><button data-f="pendente" class="on">Pendentes</button><button data-f="pago">Pagos</button><button data-f="recusado">Recusados</button><button data-f="">Todos</button></div><div id="wd"></div></section>
   <section><h2>Jogadores</h2><p><input id="q" placeholder="usuário ou e-mail"> <button id="find">Buscar</button></p><div id="users"></div><div id="detail"></div></section>
   <section><h2>Últimas trocas</h2><div id="trades"></div></section>
 </main>
@@ -70,13 +79,44 @@ async function load() {
   const f = (await call("/api/admin/flags")).flags;
   put("flags", table(f, [[(r) => when(r.at), "Quando"], ["kind", "Tipo"], ["buyer", "Comprador"], ["seller", "Vendedor"], [(r) => r.price ?? r.count ?? "", "Valor/qtd"], ["status", "Situação"]],
     (r) => [["Normal", () => call("/api/admin/flag", { id: r.id, status: "ok" })], ["Abuso", () => call("/api/admin/flag", { id: r.id, status: "abuso" })], ["Bloquear comprador", () => call("/api/admin/lock", { username: r.buyer, reason: "abuso no mercado (" + r.kind + ")" })]]));
-  const w = (await call("/api/admin/withdrawals")).withdrawals.slice().reverse();
-  put("wd", table(w, [[(r) => when(r.at || r.created), "Quando"], ["username", "Jogador"], ["diamonds", "💎"], ["usdt", "USDT"], ["address", "Carteira"], ["status", "Situação"], ["txid", "txid"]],
-    (r) => r.status !== "pendente" ? [] : [["Marcar pago", () => { const txid = prompt("txid da transferência (Solana):"); if (txid) return call("/api/admin/withdrawal", { id: r.id, action: "pago", txid: txid.trim() }); }], ["Recusar (devolve)", () => confirm("Recusar e devolver os diamantes?") && call("/api/admin/withdrawal", { id: r.id, action: "recusar" })]]));
+  await withdrawals();
   await users();
   const t = (await call("/api/admin/trades")).trades;
   put("trades", table(t.slice(0, 50), [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["fish", "Espécie"], ["price", "Preço 💎"], ["fee", "Taxa"]]));
 }
+let wdFilter = "pendente";
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const copyBtn = (label, text) => { const b = el("button", { textContent: label }); b.onclick = async () => { await navigator.clipboard.writeText(String(text)); msg("Copiado: " + label); }; return b; };
+async function withdrawals() {
+  const all = (await call("/api/admin/withdrawals")).withdrawals.slice().reverse();
+  const pend = all.filter((r) => r.status === "pendente");
+  $("wd-sum").textContent = `· ${pend.length} pendente(s) · ${pend.reduce((t, r) => t + r.usdt, 0).toFixed(2)} USDT a pagar`;
+  const list = all.filter((r) => !wdFilter || r.status === wdFilter);
+  if (!list.length) return put("wd", el("p", { className: "muted", textContent: "Nada por aqui." }));
+  put("wd", el("div", { className: "wd-cards" }, ...list.map((r) => {
+    const okAll = r.kyc === "verificado" && !r.locked && (r.age ?? 0) >= 18;
+    const card = el("div", { className: "wd-card " + r.status },
+      el("div", { className: "row" }, el("b", { textContent: r.username || "?" }), el("span", { className: "muted", textContent: when(r.created) + " · " + r.status })),
+      el("div", { className: "big", textContent: r.usdt.toFixed(2) + " USDT" }),
+      el("div", { className: "muted", textContent: `${r.diamonds} 💎 · taxa ${Math.round((r.fee || 0) * 100)}% · rede Solana` }),
+      el("div", { className: okAll ? "ok" : "warn", textContent: `Identidade: ${r.kyc} · idade: ${r.age ?? "?"} · investido: R$ ${((r.invested || 0) / 100).toFixed(2)}${r.locked ? " · CONTA BLOQUEADA" : ""}` }),
+      el("code", { textContent: r.address }),
+      el("div", { className: "row" }, copyBtn("Copiar endereço", r.address), copyBtn("Copiar valor", r.usdt.toFixed(2)), el("a", { href: "https://solscan.io/account/" + encodeURIComponent(r.address), target: "_blank", rel: "noopener noreferrer", textContent: "ver carteira" })));
+    if (r.txid) card.append(el("a", { href: "https://solscan.io/tx/" + encodeURIComponent(r.txid), target: "_blank", rel: "noopener noreferrer", textContent: "ver transação" }));
+    if (r.status === "pendente") {
+      const tx = el("input", { placeholder: "ID da transação (txid) depois de pagar", size: 40 });
+      const pay = el("button", { className: "pay", textContent: "Confirmar pago" });
+      pay.onclick = () => run(() => { if (!tx.value.trim()) throw Error("Cole o ID da transação antes."); if (!confirm(`Confirmar que você já enviou ${r.usdt.toFixed(2)} USDT para ${r.username}?`)) return; return call("/api/admin/withdrawal", { id: r.id, action: "pago", txid: tx.value.trim() }); });
+      const no = el("button", { className: "no", textContent: "Recusar (devolve 💎)" });
+      no.onclick = () => run(() => confirm("Recusar e devolver os diamantes ao jogador?") && call("/api/admin/withdrawal", { id: r.id, action: "recusar" }));
+      const kyc = el("button", { textContent: "Aprovar identidade" });
+      kyc.onclick = () => run(() => call("/api/admin/kyc", { username: r.username, status: "verificado" }));
+      card.append(tx, el("div", { className: "row" }, pay, no, r.kyc !== "verificado" ? kyc : ""));
+    }
+    return card;
+  })));
+}
+document.querySelectorAll(".wd-tabs button").forEach((b) => (b.onclick = () => { wdFilter = b.dataset.f; document.querySelectorAll(".wd-tabs button").forEach((x) => x.classList.toggle("on", x === b)); run(withdrawals); }));
 async function users() {
   const u = (await call("/api/admin/users?q=" + encodeURIComponent($("q").value))).users;
   put("users", table(u, [["username", "Usuário"], ["email", "E-mail"], ["age", "Idade"], [(r) => when(r.created), "Criada"], [(r) => when(r.seen), "Visto"], ["diamonds", "💎"], ["earned", "Ganho"], ["kyc", "KYC"], [(r) => (r.locked ? "bloqueada: " + r.locked.reason : ""), "Bloqueio"]],
