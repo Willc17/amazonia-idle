@@ -128,7 +128,8 @@ function huntTab(s, a) {
     <label>Anzol <select id="aq-cap-hook">${C.HOOKS.map((h, i) => `<option value="${i}" ${a.capture.hook === i ? "selected" : ""}>${h.name} ×${h.mult} (${a.items["anzol-" + h.id]})</option>`).join("")}</select></label>
     <label>Isca <select id="aq-cap-bait"><option value="">Natural</option>${["isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"].map((b) => `<option value="${b}" ${a.capture.bait === b ? "selected" : ""}>${A.ITEM_NAMES[b]} (${a.items[b]})</option>`).join("")}</select></label>
     <button class="primary" data-action="aq-capture">Salvar</button></div>
-    <p class="aq-hint">Cada tentativa gasta 1 anzol; a isca só é gasta se o peixe vier. Vara ${s.gear.rod}: até ${C.RARITY[C.rodMaxRarity(s.gear.rod)].name}. Chance real = base × anzol × vara × ${A.CAPTURE_SCALE} (muito difícil).</p></details>
+    <p class="aq-hint">Cada tentativa gasta 1 anzol; a isca só é gasta se o peixe vier. Vara ${s.gear.rod}: até ${C.RARITY[C.rodMaxRarity(s.gear.rod)].name}. Capturar é <b>muito difícil</b>: chance = base × anzol × vara × força da equipe (nível médio ÷ raridade×20), nunca acima de 1%.</p>
+    <div class="cap-odds">${[1, 2, 3, 4, 5].map((r) => { const p = A.huntCaptureChance(s, r, a.capture.hook, s.gear.rod); return `<span class="r${r}"><b>${C.RARITY[r].name}</b>${r > C.rodMaxRarity(s.gear.rod) ? "vara fraca" : p > 0 ? "1 em " + Math.round(1 / p).toLocaleString("pt-BR") : "—"}</span>`; }).join("")}</div></details>
   </section>`;
 }
 

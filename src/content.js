@@ -180,7 +180,7 @@ export const expeditions = [
     limit: 240,
     reward: 240,
     research: 12,
-    description: "Registre18 capturas no lago. Requer1 kit.",
+    description: "Registre 18 capturas no lago. Requer 1 kit.",
   },
   {
     id: "diversity",
@@ -192,7 +192,7 @@ export const expeditions = [
     limit: 300,
     reward: 380,
     research: 20,
-    description: "Registre4 espécies no igarapé. Requer1 kit.",
+    description: "Registre 4 espécies no igarapé. Requer 1 kit.",
   },
   {
     id: "giants",
@@ -200,11 +200,11 @@ export const expeditions = [
     area: 4,
     level: 12,
     kind: "weight",
-    goal: 80,
-    limit: 360,
+    goal: 20,
+    limit: 480,
     reward: 650,
     research: 30,
-    description: "Registre80kg no canal. Requer1 kit e canoa.",
+    description: "Registre 20 kg no canal. Requer 1 kit e canoa.",
   },
 ];
 export const contracts = [

@@ -26,7 +26,14 @@ export function seeded(seed) {
 }
 
 export const AQUA_BASE = 30, AQUA_MAX = 120, TEAM_SIZE = 5, NURSERY_MAX = 4;
-export const CAPTURE_SCALE = 0.01; // captura na caça: fração da chance de fisgada (bem difícil)
+export const CAPTURE_SCALE = 0.01, CAPTURE_MAX = 0.01; // captura na caça: fração da chance de fisgada, nunca acima de 1%
+// A equipe precisa ser forte: nível médio da equipe ÷ (raridade × 20). Lendário (5) só rende o máximo com média 100.
+export const teamCaptureFactor = (s, rarity, members = party(s)) => {
+  if (!members.length) return 0;
+  const avg = members.reduce((t, c) => t + (c.lv || 1), 0) / members.length;
+  return Math.max(0.02, Math.min(1, avg / (Math.max(1, rarity) * 20)));
+};
+export const huntCaptureChance = (s, rarity, hook, rod, members = party(s)) => Math.min(CAPTURE_MAX, C.catchChance(rarity, hook, rod) * CAPTURE_SCALE * teamCaptureFactor(s, rarity, members));
 export const PRESENCE_MS = 90000;
 export const ITEM_PRICES = {
   "anzol-ferro": 5, "anzol-aco": 20, "anzol-titanio": 50, "anzol-abissal": 130,
@@ -330,7 +337,7 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
     const cap = a.capture, hook = HOOK_IDS[cap.hook];
     if (cap.on && prey.rarity >= cap.min && prey.rarity <= C.rodMaxRarity(rod) && a.items[hook] > 0 && a.list.length < a.cap) {
       a.items[hook]--;
-      if (rng() < C.catchChance(prey.rarity, cap.hook, rod) * CAPTURE_SCALE) {
+      if (rng() < huntCaptureChance(s, prey.rarity, cap.hook, rod)) {
         const bait = cap.bait && a.items[cap.bait] > 0 ? cap.bait : "";
         if (bait) a.items[bait]--;
         let w = prey.max * (0.12 + rng() * 0.86);

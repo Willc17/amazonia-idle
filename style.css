@@ -2434,3 +2434,10 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
 /* Celular: menu inferior mostra que rola para o lado (esmaece na borda) */
 @media (max-width:760px){#nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#nav.at-end{-webkit-mask-image:none;mask-image:none}
 .aq-root .aq-tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+/* Rodada de polimento: botão voltar legível, alvos de toque mínimos */
+.win-back{text-transform:capitalize;min-height:36px;display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.aq-guide,a.aq-guide,#content a[href="guia.html"]{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px}
+@media (max-width:760px){.win-back{padding:6px 8px;font-size:13px}}
+.cap-odds{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin-top:6px}
+.cap-odds span{display:flex;flex-direction:column;padding:6px 8px;border-radius:10px;background:#0003;border:1px solid #ffffff1f;font-size:12px}
+.cap-odds b{font-size:11px;opacity:.85}

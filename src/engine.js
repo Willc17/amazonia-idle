@@ -32,9 +32,10 @@ import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 
 // Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
-export const CATCH_BASE = [0.3, 0.3, 0.15, 0.06, 0.025, 0.01],
-  CATCH_CAP = [0.65, 0.65, 0.4, 0.2, 0.1, 0.04],
-  ESCAPE_FLOOR = 0.005, ESCAPE_XP = 0.6, XP_MULT = 3;
+// Captura muito difícil (1.10): lendário começa em 0,15% e chega no máximo a 1% com tudo no topo.
+export const CATCH_BASE = [0.2, 0.2, 0.08, 0.025, 0.006, 0.0015],
+  CATCH_CAP = [0.45, 0.45, 0.2, 0.06, 0.02, 0.01],
+  ESCAPE_FLOOR = 0.0005, ESCAPE_XP = 0.6, XP_MULT = 3;
 export const catchChance = (rarity, bonus) => {
   const r = Math.max(1, Math.min(5, rarity | 0)), base = CATCH_BASE[r];
   return Math.max(ESCAPE_FLOOR, Math.min(CATCH_CAP[r], base * (1 + 2.5 * Math.max(-0.5, bonus))));
