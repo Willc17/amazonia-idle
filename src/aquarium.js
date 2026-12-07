@@ -99,11 +99,11 @@ export function identity(c) {
   const f = fish[c.id];
   const rnd = seeded(fnv(c.uid + "|" + c.id));
   const b = c.b || "";
-  const pRoll = rnd(), pure = b === "isca-pura" ? 2 : 1;
+  const pRoll = rnd(), pure = b === "isca-pura" ? 2 : 1, v2 = c.v === 2, ladder = v2 ? C.PURITY_V2 : C.PURITY.map((p) => p.chance);
   let purity = 0, acc = 0;
   // Fina ou melhor fica `pure` vezes mais provável (o resto sai de Comum).
   for (let i = C.PURITY.length - 1; i >= 1; i--) {
-    acc += C.PURITY[i].chance * pure;
+    acc += ladder[i] * pure;
     if (pRoll < acc) {
       purity = i;
       break;
@@ -113,8 +113,9 @@ export function identity(c) {
     const g = 1 + Math.floor(rnd() * C.GENE_MAX), g2 = 1 + Math.floor(rnd() * C.GENE_MAX);
     return b === "isca-genetica" ? Math.max(g, g2) : g;
   });
-  const special = rnd() < (b === "isca-reluzente" ? 3 : 1) / C.SPECIAL_ODDS;
-  const quality = f ? Math.max(0, Math.min(1, c.w / f.max)) : 0;
+  const special = rnd() < (b === "isca-reluzente" ? 3 : 1) / (v2 ? C.SPECIAL_ODDS_V2 : C.SPECIAL_ODDS);
+  // v2 (peixes adotados desde 08/12/2026): qualidade sorteada numa escada de faixas, independente do porte.
+  const quality = v2 ? C.rollQuality(rnd()) : f ? Math.max(0, Math.min(1, c.w / f.max)) : 0;
   return { purity, genes, special, quality, element: C.fishElement(c.id), born: C.grade({ genes, purity, quality, special }), grade: C.finalNota(C.grade({ genes, purity, quality, special }), c.rf || []) };
 }
 
@@ -164,7 +165,7 @@ export function sheet(c) {
 const byUid = (a, uid) => a.list.find((c) => c.uid === uid);
 export const activeOf = (s) => (s.aqua?.team?.length ? byUid(s.aqua, s.aqua.team[0]) : null);
 function newCompanion(id, uid, w, b, src, now, extra = {}) {
-  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, ...extra };
+  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, v: 2, ...extra };
 }
 export function adopt(s, uid, now) {
   const a = aqua(s), i = s.bag.findIndex((c) => c.uid === uid);

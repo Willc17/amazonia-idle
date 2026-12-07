@@ -2713,3 +2713,6 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 .rs-stars{color:#ffd25a;letter-spacing:2px}.rs-stars i{font-style:normal;opacity:.35}
 .rs-bonus{font-size:11px;opacity:.8}
 .rs-card.ready{border-color:#ffd25a!important;box-shadow:0 0 12px #ffd25a44}
+.sp-odds{display:flex;gap:4px;font-size:10px;font-weight:800}
+.sp-odds i{font-style:normal;padding:0 4px;border-radius:6px;background:#0005}
+.sp-odds .cap-low{color:#ff7a6a}.sp-odds .cap-mid{color:#ffd25a}.sp-odds .cap-ok{color:#6fe39a}

@@ -70,6 +70,20 @@ export const PURITY = [
   { name: "Mítica", chance: 0.00005, bonus: 1 },
 ];
 export const SPECIAL_ODDS = 4096;
+// Curva de nascimento v2 (peixes novos): mesma forma de dificuldade da referência pedida pelo dono.
+// Pureza 74,5/20/5/0,5/0,005%; Especial 1 em 24.000; qualidade por faixas (10% fraca … ~1% lendária).
+export const PURITY_V2 = [0.74495, 0.2, 0.05, 0.005, 0.00005];
+export const SPECIAL_ODDS_V2 = 24000;
+export const QUALITY_BANDS = [[0.05, 0, 0.1], [0.05, 0.1, 0.2], [0.34, 0.2, 0.3], [0.2, 0.3, 0.4], [0.1, 0.4, 0.5], [0.1, 0.5, 0.6], [0.1, 0.6, 0.7], [0.05, 0.7, 0.8], [0.0067, 0.9, 1], [0.0033, 1, 1]];
+export function rollQuality(u) {
+  const tot = QUALITY_BANDS.reduce((n, b) => n + b[0], 0);
+  let x = Math.max(0, Math.min(0.999999, u)) * tot;
+  for (const [w, lo, hi] of QUALITY_BANDS) {
+    if (x < w) return Math.round((lo + (hi - lo) * (x / w)) * 1000) / 1000;
+    x -= w;
+  }
+  return 1;
+}
 export const STATS = ["Vida", "Mordida", "Escama", "Instinto", "Fôlego", "Nado"];
 export const GENE_MAX = 31;
 

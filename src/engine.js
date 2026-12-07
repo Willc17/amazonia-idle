@@ -33,8 +33,9 @@ import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 // Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
 // Captura muito difícil (1.10): lendário começa em 0,15% e chega no máximo a 1% com tudo no topo.
-export const CATCH_BASE = [0.2, 0.2, 0.06, 0.012, 0.0025, 0.0005],
-  CATCH_CAP = [0.45, 0.45, 0.15, 0.03, 0.008, 0.003],
+// Captura no molde da referência (08/12/2026, pedido do dono): 0,3–2,9% por tentativa, teto 10%.
+export const CATCH_BASE = [0.015, 0.015, 0.011, 0.008, 0.005, 0.002],
+  CATCH_CAP = [0.1, 0.1, 0.08, 0.06, 0.03, 0.01],
   ESCAPE_FLOOR = 0.0005, ESCAPE_XP = 0.6, XP_MULT = 3;
 export const catchChance = (rarity, bonus) => {
   const r = Math.max(1, Math.min(5, rarity | 0)), base = CATCH_BASE[r];
@@ -144,6 +145,16 @@ export const PULL_SPEED = [0, 900, 900, 900, 750, 600], PULL_ZONE = [0, 20, 20, 
 export const pullMarker = (h, t) => 50 + 46 * Math.sin((t - h.at) / PULL_SPEED[fish[h.id]?.rarity || 3]);
 export const pullInZone = (h, t) => Math.abs(pullMarker(h, t) - 50) <= PULL_ZONE[fish[h.id]?.rarity || 3] / 2 + 1.5;
 export const needsPull = (s, f, now, options = {}) => !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
+// Soma de bônus de captura (pura: não consome isca nem RNG). Usada pelo motor e pela explicação na tela.
+export function catchBonus(s, now = Date.now(), baitBonus = 0) {
+  const pet = s.activities ? petBonus(s) : { chance: 0 };
+  return power(s) * 0.055 + baitBonus + rodChance(s) + eventAt(now).chance + pet.chance + profile(s).chance + environmentAt(now, s.area).chance + (s.research.ranks?.[s.area] || 0) * 0.005;
+}
+// Explicação por espécie do ponto atual: chance de aparecer (peso no sorteio) e de capturar (sem isca).
+export function areaOdds(s, now = Date.now()) {
+  const pool = fishAt(s.area), w = poolWeights(s, pool), tot = w.reduce((n, x) => n + x, 0) || 1, bonus = catchBonus(s, now, 0);
+  return pool.map((f, i) => ({ id: f.id, rarity: f.rarity, encounter: w[i] / tot, capture: catchChance(f.rarity, bonus), pull: f.rarity >= PULL_RARITY }));
+}
 export function catchFish(s, rng = Math.random, options = {}) {
   const now = options.now ?? Date.now();
   const sanctuary = s.supplies ? inSanctuary(s) : false;
@@ -167,17 +178,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     season = seasonAt(now),
     pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
   // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
-  const chance = catchChance(
-    f.rarity,
-    power(s) * 0.055 +
-      bait.bonus +
-      rodChance(s) +
-      world.chance +
-      pet.chance +
-      setup.chance +
-      environmentAt(now, s.area).chance +
-      (s.research.ranks?.[s.area] || 0) * 0.005,
-  );
+  const chance = catchChance(f.rarity, catchBonus(s, now, bait.bonus));
   const prem = premiumMult(now);
   const xpFull = () =>
     (12 + f.rarity * 5) * XP_MULT *
@@ -194,8 +195,15 @@ export function catchFish(s, rng = Math.random, options = {}) {
     s.xp += Math.round(xpFull() * ESCAPE_XP);
     const up = s.wallet ? level(s) - (1 + Math.floor(Math.sqrt(before / 35))) : 0;
     if (up > 0) s.wallet.gems += up * 2;
+    // Ouro da briga (como o ouro de cada abate da referência): captura é rara, o ouro não depende dela.
+    const gold = Math.ceil((f.max * 1.8 + f.rarity * 4) * pet.gold * prem.gold * (season?.gold || 1));
+    s.coins += gold;
+    if (s.stats) s.stats.goldEarned += gold;
     return {
       escaped: true,
+      coinsGain: gold,
+      id: f.id,
+      rarity: f.rarity,
       xpGain: s.xp - before,
       gems: up > 0 ? up * 2 : 0,
       name: f.name,

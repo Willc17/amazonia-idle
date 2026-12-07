@@ -1,7 +1,7 @@
 // Telas das janelas (extraídas do app.js na 1.5). Recebem o estado e helpers por `ctx`.
 import { areas, fish, recipes, buildings, regions, regionOf } from "./data.js";
 import { boats } from "./content.js";
-import { level, capacity, cycleSeconds, missions, categories } from "./engine.js";
+import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js";
 import { featureView, workshopExtras, guidanceView, boatView } from "./views.js";
 import { speciesRoute } from "./journey.js";
 import { serverMarketView, playerMarketView, withdrawView } from "./marketview.js";
@@ -66,9 +66,10 @@ export function screenContent(ctx) {
         `<div class="services-strip">${buildings.map(([id, name, desc]) => `<button data-action="${id}" title="${desc}">${icon(id)}<span>${name}</span></button>`).join("")}</div>`
       );
     case "fish": {
+      const odds = Object.fromEntries(areaOdds(state).map((o) => [o.id, o])), pc = (x) => (x >= 0.1 ? Math.round(x * 100) : x >= 0.01 ? (x * 100).toFixed(1) : (x * 100).toFixed(2)) + "%";
       const sp = fish.filter((f) => f.area === state.area), got = sp.filter((f) => state.records[f.id]).length, RC = ["#a7b0b3", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
-      return `<div class="panel fish-panel"><div class="fp-head"><span class="chip ${state.auto ? "live" : ""}">${state.auto ? "● AO VIVO" : "⏸"}</span><h2>${areas[state.area][0]}</h2><span class="tip" title="${areas[state.area][3]}">ⓘ</span><div class="pbar green fp-bar" title="Espécies descobertas aqui"><i style="width:${(got / Math.max(1, sp.length)) * 100}%"></i><span>📖 ${got}/${sp.length}</span></div></div><div class="sp-grid">${sp
-        .map((f) => { const r = state.records[f.id]; return `<div class="sp-card ${r ? "" : "unk"}" style="--rc:${RC[f.rarity] || "#a7b0b3"}" title="${r ? f.name : "Espécie desconhecida"}">${fishThumb(f.id, "small")}<b>${r ? f.name : "???"}</b><span class="sp-rar">${"◆".repeat(f.rarity)}</span>${r ? `<small>🎣 ${r.count} · ⚖ ${r.weight}</small>` : ""}</div>`; })
+      return `<div class="panel fish-panel"><div class="fp-head"><span class="chip ${state.auto ? "live" : ""}">${state.auto ? "● AO VIVO" : "⏸"}</span><h2>${areas[state.area][0]}</h2><span class="tip" title="${areas[state.area][3]} · 👁 = chance de aparecer · 🎯 = chance de capturar quando aparece. Raridade (◆) muda a captura, não o encontro: todas as espécies do ponto aparecem com a mesma frequência, salvo técnica, alvo e isca do plano.">ⓘ</span><div class="pbar green fp-bar" title="Espécies descobertas aqui"><i style="width:${(got / Math.max(1, sp.length)) * 100}%"></i><span>📖 ${got}/${sp.length}</span></div></div><div class="sp-grid">${sp
+        .map((f) => { const r = state.records[f.id]; return `<div class="sp-card ${r ? "" : "unk"}" style="--rc:${RC[f.rarity] || "#a7b0b3"}" title="${r ? f.name : "Espécie desconhecida"}">${fishThumb(f.id, "small")}<b>${r ? f.name : "???"}</b><span class="sp-rar">${"◆".repeat(f.rarity)}</span>${r ? `<small>🎣 ${r.count} · ⚖ ${r.weight}</small>` : ""}<span class="sp-odds" title="Aparece em ${pc(odds[f.id]?.encounter || 0)} das tentativas. Se aparecer, captura em ${pc(odds[f.id]?.capture || 0)} (equipamento atual, sem isca).${odds[f.id]?.pull && state.wallet ? " Raro+: precisa puxar na faixa verde (VIP puxa sozinho)." : ""}"><i>👁 ${pc(odds[f.id]?.encounter || 0)}</i><i class="cap-${(odds[f.id]?.capture || 0) < 0.01 ? "low" : (odds[f.id]?.capture || 0) < 0.05 ? "mid" : "ok"}">🎯 ${pc(odds[f.id]?.capture || 0)}</i></span></div>`; })
         .join("")}</div></div>`;
     }
     case "achievements":
