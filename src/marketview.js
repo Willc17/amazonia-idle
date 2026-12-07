@@ -40,9 +40,23 @@ let wd = null;
 export const setWithdrawView = (w) => (wd = w && typeof w.earned === "number" ? w : null);
 export function withdrawView(online) {
   if (!online || !wd) return "";
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
-  const reqs = wd.requests.length ? `<ul class="wd-list">${wd.requests.map((r) => `<li>${fmt(r.diamonds)} ♦ → ${r.usdt} USDT · <b>${r.status}</b>${r.txid ? ` · <a href="https://solscan.io/tx/${encodeURIComponent(r.txid)}" target="_blank" rel="noopener noreferrer">transação</a>` : ""}</li>`).join("")}</ul>` : "";
-  if (!wd.enabled) return `<section class="panel withdraw"><h3>Saque de diamantes</h3><p class="muted">Ainda não disponível. Diamantes ganhos vendendo no mercado de jogadores: <b>♦ ${fmt(wd.earned)}</b>. Diamantes comprados não podem ser sacados.</p>${reqs}</section>`;
-  const blocked = wd.locked ? "Conta bloqueada para saques." : wd.kyc !== "verificado" ? "Verificação de identidade pendente: fale com o suporte para liberar saques." : "";
-  return `<section class="panel withdraw"><h3>Saque de diamantes (USDT · Solana)</h3><p class="muted">Só diamantes ganhos vendendo no mercado de jogadores podem ser sacados (♦ ${fmt(wd.earned)} disponíveis). Cotação: 1 ♦ = ${wd.rate} USDT. Mínimo ${wd.min} ♦. Cada pedido passa por análise manual. Envio para endereço errado não tem volta.</p>${blocked ? `<p class="notice">${blocked}</p>` : `<p><label>Diamantes <input id="wd-amount" type="number" min="${wd.min}" max="${wd.earned}" step="1"></label> <label>Endereço Solana (USDT) <input id="wd-address" maxlength="44" autocomplete="off" spellcheck="false"></label> <button data-action="dia-withdraw" ${wd.earned < wd.min ? "disabled" : ""}>Pedir saque</button></p>`}${reqs}</section>`;
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), brl = (c) => "R$ " + fmt(c / 100);
+  const fee = wd.fee || 0, inv = wd.invested || 0, minInv = wd.minInvest || 0;
+  const reqs = wd.requests.length ? `<details class="wd-box" open><summary>Meus saques</summary><ul class="wd-list">${wd.requests.map((r) => `<li>${fmt(r.diamonds)} ♦ → ${r.usdt} USDT · <b>${r.status}</b>${r.txid ? ` · <a href="https://solscan.io/tx/${encodeURIComponent(r.txid)}" target="_blank" rel="noopener noreferrer">ver transação</a>` : ""}</li>`).join("")}</ul></details>` : "";
+  const steps = [
+    [wd.adult !== false, "Ter 18 anos ou mais (data de nascimento no perfil)"],
+    [inv >= minInv, `Ter investido ${brl(minInv)} na loja (você: ${brl(inv)})`],
+    [wd.kyc === "verificado", "Identidade verificada pelo suporte"],
+    [wd.earned >= wd.min, `Ter ${fmt(wd.min)} ♦ ganhos vendendo a outros jogadores (você: ${fmt(wd.earned)} ♦)`],
+    [!wd.locked, "Conta sem bloqueio"],
+  ];
+  const ready = wd.enabled && steps.every(([ok]) => ok);
+  const head = `<div class="wd-head"><h3>Saque: diamantes para USDT</h3><span class="wd-bal">♦ ${fmt(wd.earned)} <small>sacáveis</small></span></div>`;
+  const checklist = `<ol class="wd-steps">${steps.map(([ok, t]) => `<li class="${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${t}</li>`).join("")}</ol>`;
+  const warn = `<div class="wd-warn"><b>Antes de mexer com dinheiro de verdade:</b> só diamantes <b>ganhos vendendo no mercado</b> podem ser sacados; diamantes comprados não. O pagamento sai em <b>USDT na rede Solana</b>, depois de análise manual (até 2 dias úteis). Endereço errado = dinheiro perdido: transferência em blockchain não pode ser desfeita. Não arbitramos acordos feitos fora do mercado do jogo.</div>`;
+  if (!wd.enabled) return `<section class="panel withdraw">${head}<p class="notice">Saques ainda não estão abertos. Requisitos quando abrirem:</p>${checklist}${warn}${reqs}</section>`;
+  const calc = ready ? `<div class="wd-calc" data-rate="${wd.rate}" data-fee="${fee}"><label>Você saca <input id="wd-amount" type="number" min="${wd.min}" max="${wd.earned}" step="1" value="${wd.min}"> ♦</label><span class="wd-arrow">↓</span><div class="wd-out">Você recebe <b id="wd-out">${(Math.floor(wd.min * wd.rate * (1 - fee) * 100) / 100).toFixed(2)}</b> USDT <small>(1 ♦ = ${wd.rate} USDT · taxa ${Math.round(fee * 100)}%)</small></div>
+    <label>Endereço da sua carteira Solana (USDT) <input id="wd-address" maxlength="44" autocomplete="off" spellcheck="false" placeholder="ex.: 7EcD…FLtV"></label>
+    <button class="primary big" data-action="dia-withdraw">Pedir saque</button></div>` : `<p class="notice">Complete os requisitos acima para liberar o saque.</p>`;
+  return `<section class="panel withdraw">${head}${checklist}${calc}${warn}${reqs}</section>`;
 }

@@ -1482,6 +1482,7 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   // Altura real do menu para as janelas ocuparem o resto da área central.
   const navH = () => { const n = document.getElementById("nav"), h = document.querySelector("body > header, header"), st = document.documentElement.style; if (n) { st.setProperty("--navh", n.offsetHeight + "px"); st.setProperty("--navb", Math.max(0, innerHeight - n.getBoundingClientRect().top) + "px"); } if (h) st.setProperty("--hdrh", h.getBoundingClientRect().bottom + "px"); };
   document.addEventListener("scroll", (e) => { const n = e.target; if (n?.id === "nav") n.classList.toggle("at-end", n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }, { capture: true, passive: true });
+  document.addEventListener("input", (e) => { if (e.target?.id !== "wd-amount") return; const box = e.target.closest(".wd-calc"), out = document.getElementById("wd-out"); if (!box || !out) return; const d = Math.max(0, Math.floor(Number(e.target.value) || 0)); out.textContent = (Math.floor(d * Number(box.dataset.rate) * (1 - Number(box.dataset.fee)) * 100) / 100).toFixed(2); });
   navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
   setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
   const tb = document.createElement("button");

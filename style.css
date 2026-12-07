@@ -2450,3 +2450,14 @@ body>header .online-count{font-size:12px}
 footer>span{visibility:hidden}
 }
 @media (min-width:761px){body{grid-template-rows:minmax(0,1fr) auto!important}body>main{padding-top:8px!important}}
+/* Saque estilo carteira: requisitos, calculadora e avisos */
+.withdraw .wd-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.withdraw .wd-bal{font-size:20px;font-weight:800;color:#ff9be0}.withdraw .wd-bal small{font-size:11px;opacity:.7}
+.wd-steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.wd-steps li{padding:6px 10px;border-radius:8px;background:#0003;font-size:13px;opacity:.8}
+.wd-steps li.ok{opacity:1;color:#9ef0b4;background:#1d4a2c66}
+.wd-calc{display:grid;gap:8px;padding:12px;border-radius:12px;background:#0004;border:1px solid #ffffff1a;margin:8px 0}
+.wd-calc label{display:grid;gap:4px;font-size:12px}.wd-calc input{font-size:18px;padding:8px}
+.wd-arrow{text-align:center;opacity:.6}.wd-out{font-size:14px}.wd-out b{font-size:22px;color:#6ff0a8}
+.wd-warn{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid #ff6b6b88;background:#5a141466;font-size:12px;line-height:1.5}
+.wd-box summary{cursor:pointer;font-weight:700;padding:6px 0}
