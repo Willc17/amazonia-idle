@@ -107,6 +107,21 @@ export const huntZones = areas.map((a, i) => {
     ],
   };
 });
+// Fossa dos Troféus: único lugar onde cai a Ficha de Chefe. XP e ouro fixos e baixos (de zona inicial);
+// a chance de ficha cresce com o nível do pescador (×1 no nível 20 até ×4 no nível 1.500). Escolha: dropar ou upar.
+export const TOKEN_ZONE_LEVEL = 20, TOKEN_ODDS = 800;
+export const tokenMult = (playerLevel) => Math.min(4, 1 + Math.max(0, playerLevel - TOKEN_ZONE_LEVEL) / 490);
+huntZones.push({
+  id: huntZones.length,
+  name: "Fossa dos Troféus",
+  element: 3,
+  rec: 15,
+  boss: false,
+  tokens: true,
+  xpKill: 60,
+  goldKill: 2,
+  drops: [{ item: "Ficha de Chefe", odds: TOKEN_ODDS }],
+});
 // Rendimento estimado de um peixe numa zona (nível e elemento; sem bônus).
 export function huntYield(level, element, zone) {
   const ratio = level / zone.rec,
@@ -116,7 +131,7 @@ export function huntYield(level, element, zone) {
 }
 // Viveiros: XP passivo (só online) = 1/5 da caça na zona recomendada do nível, +25% no próprio elemento.
 export function nurseryXpHour(level, sameElement) {
-  const z = huntZones.reduce((b, z) => (z.rec <= Math.max(1, level) ? z : b), huntZones[0]);
+  const z = huntZones.reduce((b, z) => (!z.tokens && z.rec <= Math.max(1, level) ? z : b), huntZones[0]);
   return Math.round((BASE_KILLS * z.xpKill) / 5 * (sameElement ? 1.25 : 1));
 }
 // Nota 0–10: genes 50%, pureza 30%, qualidade 15%, especial 5%.
@@ -126,3 +141,21 @@ export function grade({ genes = [], purity = 0, quality = 0.5, special = false }
   return Math.round((g * 5 + p * 3 + Math.min(1, Math.max(0, quality)) * 1.5 + (special ? 0.5 : 0)) * 10) / 10;
 }
 export const MARKET_RULE = { grade: 5, purity: 2, level: 50, accountDays: 7 };
+// Escada da nota (0–10): 10 faixas. Na captura a nota vai no máximo até Mítico (abaixo de 8);
+// Lendário e Divino ficam visíveis, mas só se alcançam refinando o peixe (cada +1 de refino soma nota).
+export const NOTA_TIERS = [
+  { min: 0, id: "t0", name: "Extremamente fraco", color: "#a7b0b3" },
+  { min: 1, id: "t1", name: "Fraco", color: "#e0525a" },
+  { min: 2, id: "t2", name: "Mediano", color: "#f08a3c" },
+  { min: 3, id: "t3", name: "Razoável", color: "#3fbf6a" },
+  { min: 4, id: "t4", name: "Bom", color: "#7be3a2" },
+  { min: 5, id: "t5", name: "Forte", color: "#2ff0b5" },
+  { min: 6, id: "t6", name: "Poderoso", color: "#b9a6ff" },
+  { min: 7, id: "t7", name: "Mítico", color: "#c77dff" },
+  { min: 8, id: "t8", name: "Lendário", color: "#ff8ad8" },
+  { min: 9, id: "t9", name: "Divino", color: "#ffd86b" },
+];
+export const DROP_CAP = 7.99, REFINE_NOTA = 2 / 60; // 60 refinos (6 status × 10) = +2,0 de nota
+export const notaTier = (g) => NOTA_TIERS.reduce((t, x) => (g >= x.min ? x : t), NOTA_TIERS[0]);
+// Nota final do exemplar: nascimento limitado a Mítico + refinos, até 10.
+export const finalNota = (raw, rf = []) => Math.min(10, Math.round((Math.min(DROP_CAP, raw) + rf.reduce((a, b) => a + (b || 0), 0) * REFINE_NOTA) * 100) / 100);

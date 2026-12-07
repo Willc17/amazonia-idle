@@ -2280,7 +2280,8 @@ button.loading::after{content:"";display:inline-block;width:12px;height:12px;mar
 .tour-wait{display:inline-flex;align-items:center;gap:4px;color:#f3c55a;font-size:13px;animation:tourBlink 1.4s ease-in-out infinite}
 .tour .linkish{background:none;border:0;color:#9bb8b1;text-decoration:underline;cursor:pointer}
 .tour-hi{position:relative;z-index:61;outline:3px solid #f3c55a!important;outline-offset:3px;border-radius:10px;animation:tourHi 1.2s ease-in-out infinite}
-#tour-replay{display:inline-flex;align-items:center;gap:4px}
+#tour-replay,#wiki-btn{display:inline-flex;align-items:center;gap:4px}
+#wiki-btn{color:inherit;text-decoration:none;padding:4px 8px;border-radius:8px}
 @keyframes tourIn{from{opacity:0;transform:translate(-50%,30px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes tourHi{50%{outline-color:#fff6d0;box-shadow:0 0 22px #f3c55a}}
 @keyframes tourBlink{50%{opacity:.5}}
@@ -2481,3 +2482,13 @@ footer>span{visibility:hidden}
 .google-btn{display:flex;justify-content:center;margin:10px 0 2px;min-height:0}
 .or-line{text-align:center;margin:6px 0!important}
 .muted.small{font-size:11px;text-align:center}
+/* Escada da nota (10 faixas) */
+.nota-ladder{position:relative;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0;height:10px}
+.nota-ladder i{border-radius:3px;background:#ffffff14}
+.nota-ladder i.on.t0{background:#a7b0b3}.nota-ladder i.on.t1{background:#e0525a}.nota-ladder i.on.t2{background:#f08a3c}.nota-ladder i.on.t3{background:#3fbf6a}.nota-ladder i.on.t4{background:#7be3a2}.nota-ladder i.on.t5{background:#2ff0b5}.nota-ladder i.on.t6{background:#b9a6ff}.nota-ladder i.on.t7{background:#c77dff}.nota-ladder i.on.t8{background:#ff8ad8}.nota-ladder i.on.t9{background:#ffd86b}
+.nota-ladder i.locked:not(.on){background:repeating-linear-gradient(45deg,#ffffff10 0 3px,#ffffff22 3px 6px)}
+.nota-ladder b{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff;transform:translateX(-50%)}
+.calc-out .calc-nota{color:var(--nc)!important;text-shadow:0 0 18px color-mix(in srgb,var(--nc) 60%,transparent);font-size:48px}
+.calc-out .nota-name{color:var(--nc);text-transform:uppercase;letter-spacing:.05em}
+.aq-grade em{color:var(--nc,#fff);font-style:normal}
+.aq-card.nt.t8{box-shadow:0 0 0 2px #ff8ad8aa,0 0 18px #ff8ad855}.aq-card.nt.t9{box-shadow:0 0 0 2px #ffd86bcc,0 0 22px #ffd86b77}.aq-card.nt.t7{box-shadow:0 0 0 2px #c77dff88}

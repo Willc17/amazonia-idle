@@ -47,7 +47,11 @@ export const ITEM_NAMES = {
 };
 const HOOK_IDS = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal"];
 const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"];
-const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha"];
+// Relíquias: item exclusivo de cada chefe (só cai dele). Vale 1 refino grátis, sem gastar escamas.
+export const RELIC_NAMES = ["Coroa de Escamas", "Dente do Trovão", "Olho de Âmbar", "Barbatana Ancestral", "Pérola Negra Viva", "Espinho de Coral Rubro", "Lâmina de Gelo Eterno", "Coração do Abismo", "Lanterna do Fundo", "Cetro das Marés"];
+const RELIC_KEYS = RELIC_NAMES.map((_, i) => "rel" + i);
+RELIC_NAMES.forEach((n, i) => (ITEM_NAMES["rel" + i] = "Relíquia: " + n));
+const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", ...RELIC_KEYS];
 
 export function freshAqua() {
   return {
@@ -71,6 +75,7 @@ export function freshAqua() {
     log: [],
   };
 }
+export const playerLevel = (s) => 1 + Math.floor(Math.sqrt((s.xp || 0) / 35));
 export const aqua = (s) => (s.aqua ||= freshAqua());
 const logA = (a, text, at) => {
   a.log.unshift({ at, text: String(text).slice(0, 140) });
@@ -98,7 +103,7 @@ export function identity(c) {
   });
   const special = rnd() < (b === "isca-reluzente" ? 3 : 1) / C.SPECIAL_ODDS;
   const quality = f ? Math.max(0, Math.min(1, c.w / f.max)) : 0;
-  return { purity, genes, special, quality, element: C.fishElement(c.id), grade: C.grade({ genes, purity, quality, special }) };
+  return { purity, genes, special, quality, element: C.fishElement(c.id), born: C.grade({ genes, purity, quality, special }), grade: C.finalNota(C.grade({ genes, purity, quality, special }), c.rf || []) };
 }
 
 // Status base da espécie (6 valores, total 250–600) pela raridade, porte e elemento.
@@ -214,7 +219,8 @@ export function expand(s) {
 
 // ---------- Caça ----------
 export function zoneOpen(s, z) {
-  return Number.isInteger(z) && z >= 0 && z < C.huntZones.length && s.unlocked.includes(z);
+  if (!(Number.isInteger(z) && z >= 0 && z < C.huntZones.length)) return false;
+  return C.huntZones[z].tokens ? playerLevel(s) >= C.TOKEN_ZONE_LEVEL : s.unlocked.includes(z);
 }
 export function startHunt(s, z, now) {
   const a = aqua(s);
@@ -322,6 +328,13 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
     s.coins += g;
     out.gold += g;
     for (const d of zone.drops) {
+      if (zone.tokens) {
+        if (rng() < (focusMult(s, "ficha", alive) * C.tokenMult(playerLevel(s))) / d.odds) {
+          a.items.ficha++;
+          out.drops["Ficha de Chefe"] = (out.drops["Ficha de Chefe"] || 0) + 1;
+        }
+        continue;
+      }
       const key = d.item.startsWith("Escama") ? "escama" : d.item === "Pérola Abissal" ? "perola" : d.item === "Fragmento Ancestral" ? "fragmento" : "ovo";
       if (rng() < focusMult(s, key, alive) / d.odds) {
         if (key === "escama") a.scales[zone.element]++;
@@ -329,10 +342,7 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
         out.drops[d.item] = (out.drops[d.item] || 0) + 1;
       }
     }
-    if (rng() < focusMult(s, "ficha", alive) / 2500) {
-      a.items.ficha++;
-      out.drops["Ficha de Chefe"] = (out.drops["Ficha de Chefe"] || 0) + 1;
-    }
+
     // Captura com anzol (consumido a cada tentativa).
     const cap = a.capture, hook = HOOK_IDS[cap.hook];
     if (cap.on && prey.rarity >= cap.min && prey.rarity <= C.rodMaxRarity(rod) && a.items[hook] > 0 && a.list.length < a.cap) {
@@ -437,13 +447,20 @@ export function evolve(s, uid, now) {
   return "";
 }
 export const refineCost = (n) => 200 * n * n;
-export function refine(s, uid, stat) {
+export function refine(s, uid, stat, relic = "") {
   const a = aqua(s), c = byUid(a, uid);
   stat = Number(stat);
   if (!c) return "Peixe não encontrado.";
   if (!(stat >= 0 && stat < 6)) return "Status inválido.";
   const n = (c.rf[stat] || 0) + 1, el = C.fishElement(c.id), cost = refineCost(n);
   if (n > 10) return "Esse status já está no máximo (+10).";
+  if (relic) {
+    if (!RELIC_KEYS.includes(relic) || !(a.items[relic] > 0)) return "Você não tem essa relíquia.";
+    a.items[relic]--;
+    c.rf[stat] = n;
+    delete c.unl;
+    return "";
+  }
   if (a.scales[el] < cost) return `Faltam escamas: ${cost} ${C.ELEMENTS[el].name}.`;
   a.scales[el] -= cost;
   c.rf[stat] = n;
@@ -596,14 +613,14 @@ export const BOSSES = Array.from({ length: 10 }, (_, r) => {
   const area = areas.findIndex((a, i) => i >= r * 5);
   const lv = Math.min(C.LEVEL_MAX, 25 + r * 52);
   return { id: r, name: "Chefe de " + areas[Math.min(areas.length - 1, r * 5 + 4)][0], area: Math.min(areas.length - 1, r * 5 + 4), lv, size: 3 + Math.min(2, Math.floor(r / 3)), ph: r >= 7 ? 2 : r >= 4 ? 1 : 0,
-    rewards: [{ item: "perola", odds: 3, qty: 1 + Math.floor(r / 3) }, { item: "ovo", odds: 10, qty: 1 }, { item: "fragmento", odds: r >= 4 ? 60 - r * 3 : 200, qty: 1 }, { item: "escamas", odds: 1, qty: 15 + r * 8 }] };
+    relic: "rel" + r, rewards: [{ item: "rel" + r, odds: 60 + r * 15, qty: 1 }, { item: "perola", odds: 3, qty: 1 + Math.floor(r / 3) }, { item: "ovo", odds: 10, qty: 1 }, { item: "fragmento", odds: r >= 4 ? 60 - r * 3 : 200, qty: 1 }, { item: "escamas", odds: 1, qty: 15 + r * 8 }] };
 });
 export function fightBoss(s, id, now, rng) {
   const a = aqua(s), b = BOSSES[Number(id)];
   if (!b) return { err: "Chefe inexistente." };
   const team = snapshot(s);
   if (!team.length) return { err: "Monte um time no aquário." };
-  if (!(a.items.ficha > 0)) return { err: "Precisa de 1 Ficha de Chefe (cai na caça, 1 em 2.500 abates, ou no mercado)." };
+  if (!(a.items.ficha > 0)) return { err: "Precisa de 1 Ficha de Chefe. Ela só cai na Fossa dos Troféus (expedição) ou no mercado." };
   a.items.ficha--;
   // Penalidade: o chefe bate mais forte se o time tiver menos de 5 peixes no nível dele.
   const under = 5 - team.filter((f) => f.lv >= b.lv).length;

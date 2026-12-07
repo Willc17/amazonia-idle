@@ -52,6 +52,12 @@ export const areas = [
   ["Recife de Coral", 104, 104900, "Lagoa de recife de coral turquesa.", 9],
   ["Gargantas de Arenito", 106, 111700, "Rio em garganta de arenito com poços fundos.", 9],
 ];
+// Níveis bem espaçados (1.10): curva acelerada até 1.500 no último ponto. Início rápido, final de longo prazo.
+const niceLv = (v) => (v < 50 ? Math.round(v) : v < 500 ? Math.round(v / 5) * 5 : Math.round(v / 50) * 50);
+for (let i = 1, prev = 1; i < areas.length; i++) {
+  const lv = Math.max(prev + (i < 10 ? 2 + i : 10), niceLv(1 + 1499 * Math.pow(i / (areas.length - 1), 2.2)));
+  areas[i][1] = prev = Math.min(1500, lv);
+}
 // Regiões do mapa-múndi; áreas 0–4 e 5–9 são as duas regiões amazônicas originais.
 export const regions = [
   { id: "amazon-1", name: "Amazônia · Rio Principal", base: "fishing-ground" },

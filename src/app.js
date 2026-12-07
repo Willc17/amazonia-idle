@@ -509,6 +509,7 @@ function aquaAction(op, id) {
     case "evolve": cmd("evolve", { uid: id }); break;
     case "unlock": cmd("unlock", { uid: id }); break;
     case "refine": cmd("refine", { uid: x, stat: Number(y) }); break;
+    case "relic": { const k = Object.keys(state.aqua?.items || {}).find((r) => /^rel\d+$/.test(r) && state.aqua.items[r] > 0); if (k) cmd("refine", { uid: x, stat: Number(y), relic: k }); break; }
     case "sell": if (confirm("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
     case "release": if (confirm("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
     case "nadd": cmd("nursery-add", { uid: x, el: Number(y) }); break;
@@ -1530,9 +1531,13 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   document.addEventListener("input", (e) => { if (e.target?.id !== "wd-amount") return; const box = e.target.closest(".wd-calc"), out = document.getElementById("wd-out"); if (!box || !out) return; const d = Math.max(0, Math.floor(Number(e.target.value) || 0)); out.textContent = (Math.floor(d * Number(box.dataset.rate) * (1 - Number(box.dataset.fee)) * 100) / 100).toFixed(2); });
   if (cloudReady()) cloudConfig().then((r) => { if (r.status === 200) { setServerConfig(r.json); contentDirty = true; render(); } }).catch(() => {});
   navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
-  setTimeout(() => mountTutorial(() => ({ state, tab })), 1500);
+  // Tutorial só depois do estado do servidor chegar (o save local de um visitante não é o da conta).
+  { let tries = 0; const t = setInterval(() => { if (online.ready || QA_PAGE || ++tries > 40) { clearInterval(t); mountTutorial(() => ({ state, tab })); } }, 1500); }
   const tb = document.createElement("button");
   tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = gi("book", 18) + " Tutorial";
   tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
   document.querySelector("footer")?.insertBefore(tb, $("feedback"));
+  const wk = document.createElement("a");
+  wk.id = "wiki-btn"; wk.href = "guia.html"; wk.target = "_blank"; wk.rel = "noopener"; wk.className = "wiki-btn"; wk.innerHTML = gi("book", 18) + " Wiki";
+  document.querySelector("footer")?.insertBefore(wk, $("feedback"));
 }
