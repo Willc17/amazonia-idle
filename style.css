@@ -2477,3 +2477,7 @@ footer>span{visibility:hidden}
 .me-buffs small{opacity:.7;font-size:10px}
 .me-none{margin:0;font-size:11px;opacity:.6}
 .notice.ok-save{border-color:#4ade8088;background:#14432a66;color:#d8ffe4}
+#modal.gate #close{display:none!important}
+.google-btn{display:flex;justify-content:center;margin:10px 0 2px;min-height:0}
+.or-line{text-align:center;margin:6px 0!important}
+.muted.small{font-size:11px;text-align:center}

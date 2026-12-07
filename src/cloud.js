@@ -29,7 +29,7 @@ async function call(path, method = "GET", body) {
   return { status: r.status, json: await r.json().catch(() => ({})) };
 }
 export async function cloudAuth(kind, data) {
-  const r = await call("/api/" + ({ register: "register", reset: "reset" }[kind] || "login"), "POST", data);
+  const r = await call("/api/" + ({ register: "register", reset: "reset", google: "google" }[kind] || "login"), "POST", data);
   if (r.status === 200) {
     ls()?.setItem(TK, r.json.token);
     ls()?.setItem(RV, String(r.json.revision || 0));

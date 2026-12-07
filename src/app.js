@@ -1063,7 +1063,33 @@ $("close").onclick = () => {
   $("modal").close();
   restoreFocus(document, modalReturn);
 };
+// Entrar com Google (Google Identity Services). Só aparece quando o servidor tem GOOGLE_CLIENT_ID.
+async function mountGoogle() {
+  const box = $("google-btn");
+  if (!box) return;
+  const r = await cloudConfig().catch(() => null);
+  const id = r?.status === 200 && r.json.googleClientId;
+  if (!id) return;
+  await new Promise((ok, fail) => { if (globalThis.google?.accounts) return ok(); const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = ok; sc.onerror = fail; document.head.append(sc); }).catch(() => null);
+  if (!globalThis.google?.accounts?.id) return;
+  google.accounts.id.initialize({ client_id: id, callback: async ({ credential }) => {
+    const say = (t) => $("cloud-status") && ($("cloud-status").textContent = t);
+    say("Entrando com Google…");
+    const res = await cloudAuth("google", { credential, acceptTerms: true });
+    if (res.status !== 200) return say(res.json.error || "Não foi possível entrar com Google.");
+    loginGate = false;
+    setOnlineMode(true);
+    location.reload();
+  } });
+  google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", text: "continue_with", shape: "pill", width: 280, locale: "pt-BR" });
+  box.insertAdjacentHTML("afterend", '<p class="muted or-line">ou use e-mail e senha</p><p class="muted small">Ao entrar com Google você aceita os <a href="termos.html" target="_blank">Termos</a> e a <a href="privacidade.html" target="_blank">Privacidade</a>.</p>');
+}
+// Login obrigatório: a janela de entrar não fecha (Esc, clique fora ou botão) até o jogador entrar.
+let loginGate = false;
+const QA_PAGE = /[?&]qa=/.test(globalThis.location?.search || "");
+$("modal").addEventListener?.("cancel", (e) => { if (loginGate) e.preventDefault(); });
 $("modal").onclose = () => {
+  if (loginGate) { $("modal").showModal(); return; }
   if (!state.tutorial) { if (online.on) runCommand("tutorial"); state.tutorial = true; save(); }
   restoreFocus(document, modalReturn);
 };
@@ -1392,15 +1418,18 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
     setOnlineMode(true);
     location.reload();
   };
-} else if (cloudReady() && !cloudToken() && !guestChosen()) {
+} else if (cloudReady() && !QA_PAGE && cloudToken() && !online.on) {
+  // Login obrigatório: quem tem conta sempre joga no servidor (sem modo local).
+  setOnlineMode(true);
+  location.reload();
+} else if (cloudReady() && !QA_PAGE && !cloudToken()) {
+  loginGate = true;
   modal(
-    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Entre para jogar online</h2><p>Com uma conta, seu progresso fica no servidor: jogue em qualquer aparelho, use o mercado e negocie com outros pescadores.</p>${accountForms()}<p id="cloud-status" class="muted"></p><p><button id="guest-play">Jogar sem conta</button> <small class="muted">Teste: o progresso fica só neste aparelho e não tem mercado nem trocas.</small></p>`,
+    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Entre para jogar</h2><p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p><div id="google-btn" class="google-btn"></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
   );
+  $("modal").classList?.add("gate");
   bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
-  $("guest-play").onclick = () => {
-    setGuest();
-    location.reload();
-  };
+  mountGoogle();
 } else if (!state.tutorial)
   modal(
     '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
