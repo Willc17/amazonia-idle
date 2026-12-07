@@ -187,6 +187,10 @@ const handlers = {
       case "evolve": return e(A.evolve(s, String(a.uid), now), "Evoluiu!");
       case "refine": return e(A.refine(s, String(a.uid), a.stat, typeof a.relic === "string" ? a.relic : ""), "Refinado.");
       case "unlock": return e(A.unlockRefine(s, String(a.uid)), "Destravado para venda.");
+      case "tank-craft": { const x = A.craftTank(s, rng); return x.err ? r(false, x.err) : r(true, `Saiu um Aquário ${A.TANKS[x.tank.r].name} (#${x.tank.n})!`); }
+      case "tank-merge": { const x = A.mergeTanks(s, a.r); return x.err ? r(false, x.err) : r(true, `Fabricado: Aquário ${A.TANKS[x.tank.r].name} (#${x.tank.n}).`); }
+      case "tank-use": return e(A.tankUse(s, a.n));
+      case "tank-set": return e(A.tankSet(s, a.n, a.slot, typeof a.uid === "string" ? a.uid : ""));
       case "nursery-add": return e(A.nurseryAdd(s, String(a.uid), a.el));
       case "nursery-remove": return e(A.nurseryRemove(s, String(a.uid)));
       case "nursery-up": return e(A.nurseryUp(s, a.el), "Viveiro melhorado.");

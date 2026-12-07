@@ -43,7 +43,7 @@ export const ITEM_PRICES = {
 export const ITEM_NAMES = {
   "anzol-ferro": "Anzol de ferro", "anzol-aco": "Anzol de aço", "anzol-titanio": "Anzol de titânio", "anzol-abissal": "Anzol abissal",
   "isca-porte": "Isca de Porte", "isca-genetica": "Isca Genética", "isca-pura": "Isca Pura", "isca-crescimento": "Isca de Crescimento", "isca-reluzente": "Isca Reluzente",
-  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume",
+  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", fragaq: "Fragmento de Aquário",
 };
 const HOOK_IDS = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal"];
 const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"];
@@ -51,7 +51,17 @@ const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescime
 export const RELIC_NAMES = ["Coroa de Escamas", "Dente do Trovão", "Olho de Âmbar", "Barbatana Ancestral", "Pérola Negra Viva", "Espinho de Coral Rubro", "Lâmina de Gelo Eterno", "Coração do Abismo", "Lanterna do Fundo", "Cetro das Marés"];
 const RELIC_KEYS = RELIC_NAMES.map((_, i) => "rel" + i);
 RELIC_NAMES.forEach((n, i) => (ITEM_NAMES["rel" + i] = "Relíquia: " + n));
-const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", ...RELIC_KEYS];
+const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", "fragaq", ...RELIC_KEYS];
+// Aquários (XP compartilhado): cada aquário tem postos; o peixe registrado recebe uma fatia do XP
+// de cada abate do peixe que está na expedição. A fatia é EXTRA: o peixe da expedição leva 100% sempre.
+export const TANKS = [
+  { name: "Comum", share: 0.25, slots: 1, chance: 0.745, color: "#a7b0b3" },
+  { name: "Incomum", share: 0.4, slots: 1, chance: 0.2, color: "#3fbf6a" },
+  { name: "Raro", share: 0.75, slots: 1, chance: 0.05, color: "#3a8ee8" },
+  { name: "Épico", share: 1, slots: 1, chance: 0.005, color: "#b06cff" },
+  { name: "Lendário", share: 1, slots: 2, chance: 0.00005, color: "#ffb020" },
+];
+export const TANK_FRAGS = 10, TANK_IN_USE = 5, TANK_MERGE = 5, TANK_MAX = 200, TANK_FRAG_ODDS = 400;
 
 export function freshAqua() {
   return {
@@ -63,6 +73,8 @@ export function freshAqua() {
     carry: 0,
     nursery: [],
     nurseryLv: [1, 1, 1, 1, 1, 1],
+    tanks: [],
+    tankSeq: 0,
     items: Object.fromEntries(ITEM_KEYS.map((k) => [k, 0])),
     scales: [0, 0, 0, 0, 0, 0],
     capture: { on: false, min: 2, hook: 0, bait: "" },
@@ -181,6 +193,7 @@ export function releaseCompanion(s, uid) {
   if (!c) return "Peixe não encontrado.";
   if (a.team.includes(uid)) return "Tire o peixe do time primeiro.";
   a.nursery = a.nursery.filter((n) => n.uid !== uid);
+  clearTanks(a, uid);
   a.list = a.list.filter((x) => x.uid !== uid);
   return "";
 }
@@ -226,12 +239,12 @@ export function startHunt(s, z, now) {
   const a = aqua(s);
   if (!a.team.length) return "Monte uma equipe primeiro.";
   if (a.mission) return "A equipe está em missão. Espere ela voltar.";
-  if (!party(s).length) return "Toda a equipe está desmaiada. Use Reanimação.";
+  if (!party(s).length) return "O líder da equipe está desmaiado. Use Reanimação ou troque o líder.";
   if (!zoneOpen(s, z)) return "Libere esse ponto pescando antes de caçar nele.";
   a.zone = z;
   a.hunting = true;
   a.carry = 0;
-  logA(a, `A equipe (${party(s).length} peixes) partiu para ${areas[z][0]}.`, now);
+  logA(a, `${fish[party(s)[0].id].name} partiu sozinho para ${C.huntZones[z].name}.`, now);
   return "";
 }
 export function stopHunt(s, why = "") {
@@ -246,7 +259,8 @@ export function huntRate(c, z) {
   return C.huntYield(eff, C.fishElement(c.id), zone);
 }
 // Expedição em equipe: todos os peixes vivos da equipe viajam juntos.
-export const party = (s) => (s.aqua?.team || []).map((u) => byUid(s.aqua, u)).filter((c) => c && c.hp > 0);
+// Expedição: só UM peixe viaja (o líder da equipe) e leva 100% do XP; os aquários recebem a fatia deles.
+export const party = (s) => { const c = s.aqua?.team?.length ? byUid(s.aqua, s.aqua.team[0]) : null; return c && c.hp > 0 ? [c] : []; };
 export const TEAM_HUNT_SHARE = 0.6; // cada peixe extra soma 60% do próprio ritmo
 export function teamHuntRate(s, z, members = party(s)) {
   const rs = members.map((c) => huntRate(c, z)).filter((r) => r.kills > 0).sort((x, y) => y.kills - x.kills);
@@ -291,10 +305,7 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
   const out = { kills: 0, xp: 0, gold: 0, drops: {}, captured: [], ups: 0 };
   eggTick(s, ms);
   // Viveiros: XP passivo.
-  for (const n of a.nursery) {
-    const c = byUid(a, n.uid);
-    if (c) gainXp(c, C.nurseryXpHour(c.lv, C.fishElement(c.id) === n.el) * (ms / 3600000) * (1 + 0.15 * (a.nurseryLv[n.el] - 1)) * mult.xp);
-  }
+  // (Descanso/viveiros não dão mais XP: agora o XP extra vem só dos aquários.)
   const team = a.team.map((u) => byUid(a, u)).filter(Boolean);
   // Fora da caça, a equipe se recupera (2% por minuto).
   if (!a.hunting) for (const c of team) c.hp = Math.min(1, c.hp + 0.02 * (ms / 60000));
@@ -324,6 +335,14 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
       if (c.lv > before) logA(a, `${fish[c.id].name} subiu para o nível ${c.lv}.`, now);
     }
     out.xp += share * alive.length;
+    for (const t of a.tanks || []) if (t.on) for (const u of t.slots) {
+      const c = u && !alive.some((x) => x.uid === u) ? byUid(a, u) : null;
+      if (!c) continue;
+      const before = c.lv, part = share * TANKS[t.r].share;
+      out.ups += gainXp(c, part);
+      out.tankXp = (out.tankXp || 0) + part;
+      if (c.lv > before) logA(a, `${fish[c.id].name} subiu para o nível ${c.lv} no aquário.`, now);
+    }
     const g = Math.round(zone.goldKill * mult.gold);
     s.coins += g;
     out.gold += g;
@@ -332,6 +351,10 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
         if (rng() < (focusMult(s, "ficha", alive) * C.tokenMult(playerLevel(s))) / d.odds) {
           a.items.ficha++;
           out.drops["Ficha de Chefe"] = (out.drops["Ficha de Chefe"] || 0) + 1;
+        }
+        if (rng() < C.tokenMult(playerLevel(s)) / TANK_FRAG_ODDS) {
+          a.items.fragaq++;
+          out.drops["Fragmento de Aquário"] = (out.drops["Fragmento de Aquário"] || 0) + 1;
         }
         continue;
       }
@@ -427,6 +450,55 @@ export function nurseryUp(s, el) {
   a.nurseryLv[el]++;
   return "";
 }
+
+// ---------- Aquários ----------
+const tankBy = (a, n) => (a.tanks || []).find((t) => t.n === n);
+const newTank = (a, r) => { a.tanks ||= []; const t = { n: ++a.tankSeq, r, on: false, slots: Array(TANKS[r].slots).fill("") }; if (a.tanks.filter((x) => x.on).length < TANK_IN_USE) t.on = true; a.tanks.push(t); return t; };
+export function craftTank(s, rng) {
+  const a = aqua(s);
+  if ((a.items.fragaq || 0) < TANK_FRAGS) return { err: `Precisa de ${TANK_FRAGS} Fragmentos de Aquário (caem na Fossa dos Troféus).` };
+  if ((a.tanks || []).length >= TANK_MAX) return { err: "Você já tem aquários demais." };
+  a.items.fragaq -= TANK_FRAGS;
+  let x = rng(), r = 0;
+  for (let i = TANKS.length - 1; i >= 0; i--) { const acc = TANKS.slice(i).reduce((n, t) => n + t.chance, 0); if (x < acc) { r = i; break; } }
+  const t = newTank(a, r);
+  return { tank: t };
+}
+// 5 aquários da mesma raridade viram 1 da seguinte (só até Raro). Usa os vazios/guardados primeiro.
+export function mergeTanks(s, r) {
+  const a = aqua(s);
+  r = Number(r);
+  if (!(Number.isInteger(r) && r >= 0 && r <= 1)) return { err: "Só Comum→Incomum e Incomum→Raro podem ser fabricados." };
+  const pool = (a.tanks || []).filter((t) => t.r === r).sort((x, y) => (x.on - y.on) || (x.slots.filter(Boolean).length - y.slots.filter(Boolean).length));
+  if (pool.length < TANK_MERGE) return { err: `Precisa de ${TANK_MERGE} aquários ${TANKS[r].name}.` };
+  const used = new Set(pool.slice(0, TANK_MERGE).map((t) => t.n));
+  a.tanks = a.tanks.filter((t) => !used.has(t.n));
+  return { tank: newTank(a, r + 1) };
+}
+export function tankUse(s, n) {
+  const a = aqua(s), t = tankBy(a, Number(n));
+  if (!t) return "Aquário não encontrado.";
+  if (!t.on && a.tanks.filter((x) => x.on).length >= TANK_IN_USE) return `No máximo ${TANK_IN_USE} aquários em uso. Guarde outro antes.`;
+  t.on = !t.on;
+  if (!t.on) t.slots = t.slots.map(() => "");
+  return "";
+}
+export function tankSet(s, n, slot, uid) {
+  const a = aqua(s), t = tankBy(a, Number(n));
+  slot = Number(slot);
+  if (!t) return "Aquário não encontrado.";
+  if (!t.on) return "Coloque o aquário em uso primeiro.";
+  if (!(Number.isInteger(slot) && slot >= 0 && slot < t.slots.length)) return "Posto inválido.";
+  uid = String(uid || "");
+  if (uid) {
+    if (!byUid(a, uid)) return "Peixe não encontrado.";
+    if (a.team[0] === uid) return "O peixe da expedição não pode ficar no aquário: ele já leva 100% do XP.";
+    if (a.tanks.some((x) => x.slots.includes(uid))) return "Esse peixe já está registrado num aquário.";
+  }
+  t.slots[slot] = uid;
+  return "";
+}
+const clearTanks = (a, uid) => { for (const t of a.tanks || []) t.slots = t.slots.map((u) => (u === uid ? "" : u)); };
 
 // ---------- Evolução e refino ----------
 export const EVOLVE_COST = [null, { scales: 15, perola: 0, fragmento: 0 }, { scales: 60, perola: 3, fragmento: 0 }, { scales: 200, perola: 12, fragmento: 1 }];
@@ -564,6 +636,19 @@ export function validateAqua(o) {
     a.nursery.push({ uid: n.uid, el: n.el });
   }
   for (let el = 0; el < 6; el++) if (a.nursery.filter((n) => n.el === el).length > a.nurseryLv[el]) fail("vagas do viveiro");
+  if (o.tanks !== undefined) {
+    if (!Array.isArray(o.tanks) || o.tanks.length > TANK_MAX) fail("aquários");
+    const nums = new Set(), reg = new Set();
+    for (const t of o.tanks) {
+      if (!ok(t) || !int(t.n, 1e9) || nums.has(t.n) || !int(t.r, TANKS.length - 1) || typeof t.on !== "boolean" || !Array.isArray(t.slots) || t.slots.length !== TANKS[t.r].slots) fail("aquário");
+      // Peixe que saiu (vendido, anunciado, solto) libera o posto sozinho.
+      const slots = t.slots.map((u) => (typeof u === "string" && u && t.on && seen.has(u) && !reg.has(u) ? (reg.add(u), u) : ""));
+      nums.add(t.n);
+      a.tanks.push({ n: t.n, r: t.r, on: t.on, slots });
+    }
+    if (a.tanks.filter((t) => t.on).length > TANK_IN_USE) fail("aquários em uso");
+    a.tankSeq = int(o.tankSeq, 1e9) && o.tankSeq >= Math.max(0, ...nums) ? o.tankSeq : Math.max(0, ...nums);
+  }
   if (!ok(o.items)) fail("itens");
   for (const k of ITEM_KEYS) {
     const v = o.items[k] ?? 0;

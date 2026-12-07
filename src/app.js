@@ -517,6 +517,9 @@ function aquaAction(op, id) {
     case "relic": { const k = Object.keys(state.aqua?.items || {}).find((r) => /^rel\d+$/.test(r) && state.aqua.items[r] > 0); if (k) cmd("refine", { uid: x, stat: Number(y), relic: k }); break; }
     case "sell": if (confirm("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
     case "release": if (confirm("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
+    case "tankcraft": cmd("tank-craft", {}); break;
+    case "tankmerge": cmd("tank-merge", { r: Number(id) }); break;
+    case "tankuse": cmd("tank-use", { n: Number(id) }); break;
     case "nadd": cmd("nursery-add", { uid: x, el: Number(y) }); break;
     case "nrem": cmd("nursery-remove", { uid: id }); break;
     case "nup": cmd("nursery-up", { el: Number(id) }); break;
@@ -1534,6 +1537,7 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   // Altura real do menu para as janelas ocuparem o resto da área central.
   const navH = () => { const n = document.getElementById("nav"), h = document.querySelector("body > header, header"), st = document.documentElement.style; if (n) { st.setProperty("--navh", n.offsetHeight + "px"); st.setProperty("--navb", Math.max(0, innerHeight - n.getBoundingClientRect().top) + "px"); } if (h) st.setProperty("--hdrh", h.getBoundingClientRect().bottom + "px"); };
   document.addEventListener("scroll", (e) => { const n = e.target; if (n?.id === "nav") n.classList.toggle("at-end", n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }, { capture: true, passive: true });
+  document.addEventListener("change", (e) => { const t = e.target?.dataset?.tank; if (!t) return; const [n, slot] = t.split("|").map(Number); runCommand("aqua", "tank-set", { n, slot, uid: e.target.value }); });
   document.addEventListener("input", (e) => { if (e.target?.id !== "wd-amount") return; const box = e.target.closest(".wd-calc"), out = document.getElementById("wd-out"); if (!box || !out) return; const d = Math.max(0, Math.floor(Number(e.target.value) || 0)); out.textContent = (Math.floor(d * Number(box.dataset.rate) * (1 - Number(box.dataset.fee)) * 100) / 100).toFixed(2); });
   if (cloudReady()) cloudConfig().then((r) => { if (r.status === 200) { setServerConfig(r.json); contentDirty = true; render(); } }).catch(() => {});
   navH(); globalThis.addEventListener?.("resize", navH); setTimeout(navH, 500);
@@ -1546,4 +1550,8 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   const wk = document.createElement("a");
   wk.id = "wiki-btn"; wk.href = "guia.html"; wk.target = "_blank"; wk.rel = "noopener"; wk.className = "wiki-btn"; wk.innerHTML = gi("book", 18) + " Wiki";
   document.querySelector("footer")?.insertBefore(wk, $("feedback"));
+  // PC: idioma e "online" entram no rodapé, em linha, sem nada sobreposto.
+  { const ft = document.querySelector("footer"), mid = document.createElement("span"); mid.className = "foot-mid";
+    const oc = document.getElementById("online-count"), ls = document.querySelector("body > header .lang-switch");
+    if (ft && oc && ls && (globalThis.innerWidth || 0) > 760) { mid.append(oc, ls); ft.insertBefore(mid, tb); document.body.classList.add("foot-merged"); } }
 }
