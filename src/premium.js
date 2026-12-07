@@ -72,8 +72,8 @@ export const brl = (cents) => "R$ " + (cents / 100).toFixed(2).replace(".", ",")
 
 // Enquanto true, a loja mostra que os pagamentos são de teste (Stripe em área restrita).
 export const SHOP_TEST_MODE = false;
-// Enquanto false, compras ficam desativadas com aviso "em breve" (aguardando aprovação da Stripe).
-export const SHOP_OPEN = false;
+// Loja aberta (Stripe aprovou Pix e cartão em 12/2026). false volta ao aviso "em breve".
+export const SHOP_OPEN = true;
 // Enquanto false, o botão de pagar com USDT fica oculto (ligar depois de configurar NOWPAYMENTS_* no servidor).
 export const CRYPTO_OPEN = false;
 
