@@ -2657,3 +2657,30 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 .player-market .market-sell .cap input{width:100%}
 .server-market>p.muted,.player-market>p.muted{font-size:11px;opacity:.65}
 .market-sell .cap .fish-thumb{width:64px!important;height:48px!important;flex:none}
+/* Mochila v2 */
+.bag-top.v2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bag-cap{display:flex;align-items:center;gap:6px;flex:1 1 220px}
+.pbar.red>i{background:linear-gradient(90deg,#b83a2a,#ff6f5a)}
+.gold-chip{color:#ffd25a;border-color:#ffd25a55;background:#ffd25a14}
+.bag-filters input[type=search]{max-width:160px}
+.bag-chips .fchip{min-width:34px;justify-content:center}
+.bag-bulk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bag-bulk button{min-width:40px}
+.bag-expand .bd-actions button{min-width:42px}
+/* Menus v2: abas com pílula dourada, ícone grande e rótulo curto */
+#nav button{border-radius:12px;transition:background .15s,box-shadow .15s}
+#nav button.active{background:linear-gradient(180deg,#f7d57a,#c9912c)!important;color:#2a1a06!important;box-shadow:0 0 0 1px #ffe9a8,0 4px 12px #0008}
+#nav button:not(.active):hover{background:#ffffff14}
+#nav button span{font-size:10px;font-weight:800;letter-spacing:.02em}
+.aq-tabs button,.soc-tabs button{border-radius:12px}
+.aq-tabs button.active,.soc-tabs button.active{background:linear-gradient(180deg,#f7d57a,#c9912c)!important;color:#2a1a06!important}
+.rail button{border-radius:12px}
+.rail button:hover{background:#f3c55a22}
+.pocket-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))!important;gap:8px!important}
+.aq-card.pocket{min-height:0!important;padding:10px 6px!important;gap:4px}
+.aq-card.pocket em{font-style:normal;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:#ffd25a1f;color:#ffd25a}
+@media (min-width:761px){
+  .center.window-open #content,.center.window-open #content.bag-window{position:relative!important;top:auto!important;bottom:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+  .center.window-open #content .win-body{height:auto!important;max-height:none!important;overflow:visible!important}
+  .center.window-open>*:not(#content):not(nav):not(#nav):not(.nav-wrap){display:none!important}
+}
