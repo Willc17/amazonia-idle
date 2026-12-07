@@ -61,7 +61,7 @@ const CH = [
       ${note("Peixes adotados antes de 08/12/2026 mantêm a curva antiga (qualidade = porte).")}`],
     ["nota", "Nota, Poder e Calculadora", () => `<pre class="wk-f">nota = 5 × genes/máx + 3 × peso da pureza + 1,5 × qualidade + 0,5 se Especial   (0–10)</pre>
       <p>Peso da pureza: Comum 0 · Fina 0,35 · Rara 0,65 · Épica 0,85 · Mítica 1. Na captura a nota vai até ${C.DROP_CAP}; cada refino soma ${C.REFINE_NOTA.toFixed(3)}. A <b>Calculadora</b> fica na Equipe.</p>
-      ${table(["Nota", "Faixa"], C.NOTA_TIERS.map((t) => [`${t.min}–${t.min + 1}`, `<b style="color:${t.color}">${t.name}</b>`]))}
+      ${table(["Nota", "Faixa", "Chance ao nascer"], C.NOTA_TIERS.map((t, i) => [`${t.min}–${t.min + 1}`, `<b style="color:${t.color}">${t.name}</b>`, ["0,007%", "2,49%", "28,6%", "46,8%", "21,6%", "0,51% (1 em 200)", "0,068% (1 em 1.500)", "0,003% (1 em 35.000)", "só refinando", "só refinando"][i]]))}<p>Medido com 2 milhões de nascimentos (peixes novos). Uma nota Forte ou maior só é aceita em ${Math.round(C.HIGH_GATE * 100)}% das vezes; senão o peixe é sorteado de novo.</p>
       <p>Regra do mercado de diamantes: nota ${C.MARKET_RULE.grade}+, ou pureza ${C.PURITY[C.MARKET_RULE.purity].name}+, ou Especial; nível ${C.MARKET_RULE.level}+.</p>`],
     ["pureza", "Pureza (I a V)", () => table(["Pureza", "Chance", "Bônus nos status"], C.PURITY.map((p, i) => [p.name, pct(C.PURITY_V2[i], 3), p.bonus ? "+" + pct(p.bonus, 0) : "—"])) + `<p>Isca pura dobra a chance de Fina para cima.</p>`],
     ["especial", "Especial ✦", () => `<p>Chance de <b>1 em ${n(C.SPECIAL_ODDS_V2)}</b> por peixe (isca reluzente: ×3). Dá <b>+15% em todos os status</b>, brilho ✦ e entra sempre no mercado de diamantes.</p>`],
