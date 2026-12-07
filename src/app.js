@@ -1384,6 +1384,35 @@ setInterval(() => {
   } else if (state.auto) updateProgress();
   else updateEvent();
 }, 1000);
+// Fisgada manual (sem VIP): peixe Raro+ fica na linha; o jogador puxa quando o marcador está na faixa verde.
+const RAR_N = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RAR_C = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
+const pullUi = { key: "", miss: 0, busy: false, done: "" };
+function pullTick() {
+  const h = state.hooked, box = document.getElementById("pull-box") || Object.assign(document.createElement("div"), { id: "pull-box", hidden: true });
+  if (!box.isConnected) { document.body.appendChild(box); box.addEventListener("click", pullClick); }
+  const left = h ? h.exp - Date.now() : 0, key = h ? h.id + ":" + h.at : "";
+  if (pullUi.key && pullUi.key !== key && pullUi.done !== pullUi.key) toast("Um peixe raro escapou da linha. Com VIP a disputa é automática.");
+  if (!h || left <= 0) { if (h && left <= 0 && pullUi.done !== key) { pullUi.done = key; toast("Tarde demais: o peixe escapou. Com VIP a disputa é automática."); } pullUi.key = h && left > 0 ? key : ""; box.hidden = true; return; }
+  pullUi.key = key;
+  const f = fish[h.id], r = f.rarity, zone = r >= 5 ? 10 : r >= 4 ? 14 : 20, t = Date.now() / (r >= 5 ? 320 : r >= 4 ? 420 : 520);
+  const pos = 50 + 46 * Math.sin(t), inZone = Math.abs(pos - 50) <= zone / 2;
+  box.dataset.in = inZone ? "1" : "";
+  box.hidden = false;
+  box.style.setProperty("--rc", RAR_C[r]);
+  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="pull-card"><small>PEIXE NA LINHA · <b style="color:${RAR_C[r]}">${RAR_N[r].toUpperCase()}</b></small><b class="pull-name">${f.name}</b><div class="pull-bar"><i class="zone" style="left:${50 - zone / 2}%;width:${zone}%"></i><i class="mark" style="left:${pos}%"></i></div><button class="primary pull-btn" data-pull="1" ${pullUi.busy || Date.now() < pullUi.miss ? "disabled" : ""}>PUXE! (${Math.ceil(left / 1000)}s)</button><small class="muted">Toque quando o marcador estiver na faixa verde. <a href="#" data-pull-vip="1">Com VIP a disputa é automática</a></small></div>`; }
+  const mk = box.querySelector(".mark"), bt = box.querySelector(".pull-btn");
+  if (mk) mk.style.left = pos + "%";
+  if (bt) { bt.disabled = pullUi.busy || Date.now() < pullUi.miss; bt.textContent = `PUXE! (${Math.ceil(left / 1000)}s)`; }
+}
+async function pullClick(e) {
+  if (e.target.closest?.("[data-pull-vip]")) { e.preventDefault(); document.querySelector('[data-tab="market"]')?.click(); return; }
+  if (!e.target.closest?.("[data-pull]") || pullUi.busy) return;
+  const box = document.getElementById("pull-box");
+  if (!box?.dataset.in) { pullUi.miss = Date.now() + 700; toast("Linha frouxa! Espere o marcador na faixa verde."); return; }
+  pullUi.busy = true; pullUi.done = pullUi.key;
+  try { await runCommand("pull"); } finally { pullUi.busy = false; pullTick(); }
+}
+setInterval(pullTick, 60);
 setInterval(save, 15000);
 // Aviso de versão nova (somente no build publicado: a meta "build" vem preenchida).
 const buildId = document.querySelector?.('meta[name="build"]')?.content || "dev";

@@ -21,7 +21,7 @@ import { marketSell, marketBuy } from "./servermarket.js";
 import * as A from "./aquarium.js";
 import { claimPass, setShowcase } from "./features.js";
 import {
-  level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize,
+  level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked,
 } from "./engine.js";
 
 const r = (ok, msg = "", go = null) => ({ ok: !!ok, msg, go });
@@ -61,6 +61,10 @@ const handlers = {
   "boat-up": (s) => (upgradeBoat(s) ? r(true, "Barco evoluído.") : r(false, "Pause e confira todos os requisitos.")),
   boat: (s) => r(buildBoat(s) !== false),
   specialize: (s, id) => r(specialize(s, id) !== false),
+  pull(s, id, a, now, rng) {
+    const x = pullHooked(s, rng, now);
+    return x.err ? r(false, x.err) : r(true, `Puxou! ${x.c.name} (${x.c.weight} kg) entrou.`);
+  },
   "item-protect": (s, id) => item(s, id, "protect"),
   "item-study": (s, id) => item(s, id, "study"),
   "item-sell": (s, id) => item(s, id, "sell"),

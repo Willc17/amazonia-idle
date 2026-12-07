@@ -20,7 +20,7 @@ export function analyzeArea(state, area, now = Date.now(), samples = 400) {
     coins = 0;
   const xp0 = s.xp;
   for (let i = 0; i < samples; i++) {
-    const c = catchFish(s, rng, { now, store: false });
+    const c = catchFish(s, rng, { now, store: false, pull: false });
     if (c.escaped) continue;
     caught++;
     coins += c.value;

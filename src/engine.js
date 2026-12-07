@@ -137,11 +137,14 @@ export const categories = [
     value: (s) => s.tournament.species.length,
   },
 ];
+// Fisgada manual: sem VIP, peixe Raro ou melhor fica "na linha" e só entra se o jogador puxar a tempo.
+export const PULL_RARITY = 3, PULL_MS = 20000;
+export const needsPull = (s, f, now, options = {}) => !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
 export function catchFish(s, rng = Math.random, options = {}) {
   const now = options.now ?? Date.now();
   const sanctuary = s.supplies ? inSanctuary(s) : false;
-  const pool = sanctuary ? sanctuaryPool() : fishAt(s.area);
-  const bait = prepareBait(s),
+  const pool = options.forced ? [fish[options.forced.id]] : sanctuary ? sanctuaryPool() : fishAt(s.area);
+  const bait = options.forced ? { used: false, spent: 0, id: "", bonus: 0, size: 0 } : prepareBait(s),
     baited = bait.used;
   const weights = sanctuary
     ? pool.map(sanctuaryWeight)
@@ -181,7 +184,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     pet.xp *
     prem.xp *
     (1 + (s.improvements?.lab || 0) * 0.08 + (s.research.ranks?.[s.area] || 0) * 0.02);
-  if (rng() > chance) {
+  if (!options.forced && rng() > chance) {
     // Consolação: a briga ensina algo — 60% do XP que o peixe daria (gemas de nível continuam valendo).
     const before = s.xp;
     s.xp += Math.round(xpFull() * ESCAPE_XP);
@@ -198,7 +201,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
       fallback: bait.fallback || false,
     };
   }
-  const weight = +(
+  const weight = options.forced ? options.forced.weight : +(
     f.max *
     Math.min(
       0.98,
@@ -213,6 +216,10 @@ export function catchFish(s, rng = Math.random, options = {}) {
     )
   ).toFixed(2);
   const length = +(Math.cbrt(weight) * 26).toFixed(1);
+  if (needsPull(s, f, now, options)) {
+    s.hooked = { id: f.id, weight, at: now, exp: now + PULL_MS };
+    return { escaped: true, hooked: true, xpGain: 0, gems: 0, name: f.name, rarity: f.rarity, baited, baitType: bait.id, spent: bait.spent, fallback: bait.fallback || false };
+  }
   const c = {
     id: f.id,
     weight,
@@ -400,6 +407,17 @@ export function release(s, includeProtected = false) {
   s.coins += n * (s.specialization === "guardian" ? 10 : 8);
   s.bag = s.bag.filter((c) => !includeProtected && c.protected);
   return n;
+}
+// Puxar a linha: só vale dentro da janela. O peixe entra como uma captura normal (XP, mochila, registros).
+export function pullHooked(s, rng = Math.random, now = Date.now()) {
+  const h = s.hooked;
+  if (!h) return { err: "Nenhum peixe na linha." };
+  s.hooked = null;
+  if (now > h.exp) return { err: "Tarde demais: o peixe escapou." };
+  const c = catchFish(s, rng, { now, store: false, forced: h });
+  const route = routeCapture(s, c, { capacity: capacity(s), offline: false });
+  updateActivities(s, c, now);
+  return { c, route };
 }
 export function performAttempt(
   s,
@@ -760,6 +778,8 @@ export function validate(o) {
   s.tournament.claims = [...s.tournament.claims];
   validateJourney(o, s);
   if (o.aqua !== undefined) s.aqua = validateAqua(o.aqua);
+  const hk = o.hooked;
+  if (hk && typeof hk === "object" && Number.isInteger(hk.id) && fish[hk.id] && Number.isFinite(hk.weight) && hk.weight > 0 && hk.weight <= fish[hk.id].max && Number.isSafeInteger(hk.exp) && Number.isSafeInteger(hk.at)) s.hooked = { id: hk.id, weight: hk.weight, at: hk.at, exp: Math.min(hk.exp, hk.at + PULL_MS) };
   validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");
   return s;

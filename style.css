@@ -2561,3 +2561,14 @@ footer #tour-replay,footer #wiki-btn,footer #feedback,footer #settings{min-heigh
 .tank-top{display:flex;justify-content:space-between;align-items:baseline}.tank-top b{color:var(--tc)}.tank-top small{opacity:.6;font-size:10px}
 .tank-share{font-size:22px;font-weight:900;color:var(--tc)}.tank-share small{font-size:11px;color:#fff9}
 .tank-slot{display:flex;gap:6px;align-items:center}.tank-slot select{flex:1;min-width:0;font-size:12px}.tank-slot .aq-sprite{width:40px;height:28px}
+/* Fisgada manual */
+#pull-box{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;width:min(92vw,380px)}
+#pull-box .pull-card{background:linear-gradient(#173238,#0c1c20);border:2px solid var(--rc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center;box-shadow:0 0 24px color-mix(in srgb,var(--rc) 45%,transparent);animation:pullIn .2s ease-out}
+@keyframes pullIn{from{transform:scale(.9);opacity:0}}
+#pull-box .pull-name{font-size:20px}
+.pull-bar{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#e0525a,#f0b93c 35%,#f0b93c 65%,#e0525a)}
+.pull-bar .zone{position:absolute;top:0;bottom:0;background:#3fbf6a;border-radius:6px;box-shadow:0 0 8px #3fbf6a}
+.pull-bar .mark{position:absolute;top:-4px;width:4px;height:26px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 6px #fff}
+#pull-box[data-in="1"] .pull-btn{box-shadow:0 0 14px #3fbf6a}
+.pull-btn{font-size:18px;font-weight:900;padding:10px}
+#pull-box a{color:#ffd86b}
