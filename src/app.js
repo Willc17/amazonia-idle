@@ -1,4 +1,5 @@
 import { taxonomy } from "./taxonomy.js";
+import { wikiScreen, wikiUi } from "./wiki.js";
 import { applyCommand, COMMANDS } from "./commands.js";
 import { setServerMarket, setTradeView, setWithdrawView } from "./marketview.js";
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
@@ -755,10 +756,11 @@ function render() {
     ["aqua", "Equipe"],
     ["achievements", "Conquistas"],
     ["social", "Comunidade", "Social"],
+    ["wiki", "Fishpedia", "Wiki"],
   ]
     .map(
       ([id, name, short]) =>
-        `<button data-tab="${id}" title="${name}" aria-label="${name}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("team", 24) : id === "social" ? gi("friends", 24) : id === "research" ? gi("book", 24) : id === "workshop" ? gi("hook", 24) : id === "market" ? gi("shop", 24) : id === "achievements" ? gi("trophy", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
+        `<button data-tab="${id}" title="${name}" aria-label="${name}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("team", 24) : id === "social" ? gi("friends", 24) : id === "research" || id === "wiki" ? gi("book", 24) : id === "workshop" ? gi("hook", 24) : id === "market" ? gi("shop", 24) : id === "achievements" ? gi("trophy", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
     )
     .join("");
   $("profile").innerHTML =
@@ -880,6 +882,7 @@ function updateProgress() {
 }
 function content() {
   if (tab === "aqua") return aquaScreen(state, { online: online.on });
+  if (tab === "wiki") return wikiScreen();
   if (tab === "pockets") return pocketsScreen(state, { online: online.on });
   if (tab === "social") return socialScreen(state, { online: online.on, vip: (entitlements().vip || 0) > Date.now(), me: soc.me || "" });
   if (tab === "look") return lookScreen({ logged: cloudReady() && !!cloudToken() });
@@ -900,6 +903,7 @@ document.addEventListener("click", (e) => {
   let [a, id] = el.dataset.action.split(":");
   if (a.startsWith("dia-")) return premiumAction(a, id, el);
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
+  if (a === "wiki") { wikiUi.ch = id; contentDirty = true; render(); document.querySelector(".wk-main")?.scrollTo?.(0, 0); return; }
   if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
   if (a === "bank-send") {
     const to = document.querySelector("#bank-to")?.value.trim(), amount = Number(document.querySelector("#bank-amount")?.value);
@@ -1588,10 +1592,16 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
   document.querySelector("footer")?.insertBefore(tb, $("feedback"));
   const wk = document.createElement("a");
-  wk.id = "wiki-btn"; wk.href = "guia.html"; wk.target = "_blank"; wk.rel = "noopener"; wk.className = "wiki-btn"; wk.innerHTML = gi("book", 18) + " Wiki";
+  wk.id = "wiki-btn"; wk.href = "#"; wk.onclick = (e) => { e.preventDefault(); navigate("wiki"); }; wk.className = "wiki-btn"; wk.innerHTML = gi("book", 18) + " Fishpedia";
   document.querySelector("footer")?.insertBefore(wk, $("feedback"));
   // PC: idioma e "online" entram no rodapé, em linha, sem nada sobreposto.
   { const ft = document.querySelector("footer"), mid = document.createElement("span"); mid.className = "foot-mid";
     const oc = document.getElementById("online-count"), ls = document.querySelector("body > header .lang-switch");
     if (ft && oc && ls && (globalThis.innerWidth || 0) > 760) { mid.append(oc, ls); ft.insertBefore(mid, tb); document.body.classList.add("foot-merged"); } }
 }
+
+document.addEventListener("input", (e) => {
+  if (e.target?.id !== "wiki-q") return;
+  wikiUi.q = e.target.value; contentDirty = true; render();
+  const q = document.getElementById("wiki-q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+});

@@ -2716,3 +2716,21 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 .sp-odds{display:flex;gap:4px;font-size:10px;font-weight:800}
 .sp-odds i{font-style:normal;padding:0 4px;border-radius:6px;background:#0005}
 .sp-odds .cap-low{color:#ff7a6a}.sp-odds .cap-mid{color:#ffd25a}.sp-odds .cap-ok{color:#6fe39a}
+/* Fishpedia */
+.wiki{display:flex;flex-direction:column;gap:8px}
+.wk-top h2{margin:0;font-size:20px;letter-spacing:.04em}
+.wk-body{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start}
+.wk-side{display:flex;flex-direction:column;gap:5px;position:sticky;top:8px}
+.wk-q{padding:7px 9px;border-radius:8px}
+.wk-g{margin-top:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75;font-size:11px}
+.wk-ch{text-align:left;padding:6px 10px;border-radius:7px;font-size:13px}
+.wk-ch.on{outline:2px solid #e6b94a;font-weight:800}
+.wk-main{min-width:0;padding:12px 16px;border-radius:12px;background:rgba(0,0,0,.18)}
+.wk-main h3{margin:0 0 8px;letter-spacing:.05em}
+.wk-main h4{margin:14px 0 6px;text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+.wk-t{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:13px}
+.wk-t th{text-align:left;padding:6px 8px;background:rgba(0,0,0,.25);text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.wk-t td{padding:5px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.wk-f{white-space:pre-wrap;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.25);font-size:12.5px}
+.wk-note{padding:8px 10px;border-left:3px solid #c77dff;background:rgba(199,125,255,.1);border-radius:6px;font-size:12.5px;margin:6px 0}
+@media (max-width:760px){.wk-body{grid-template-columns:1fr}.wk-side{position:static;flex-direction:row;flex-wrap:wrap}.wk-g{width:100%}.wk-t{display:block;overflow-x:auto}}
