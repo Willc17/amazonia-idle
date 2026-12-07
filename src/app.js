@@ -60,7 +60,7 @@ import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, c
 import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
-import { foodPick as aqFoodPick } from "./aquarium.js";
+import { foodPick as aqFoodPick, identity as aquaIdentity } from "./aquarium.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
@@ -505,6 +505,11 @@ function aquaAction(op, id) {
       aqUi.calc = { id: Number(val("#calc-id")) || 0, genes, q: Number(val("#calc-q")), purity: Number(val("#calc-p")), special: !!document.querySelector("#calc-s")?.checked, lv: Math.max(1, Math.min(500, Number(val("#calc-lv")) || 1)) };
       break;
     }
+    case "cmpa": aqUi.cmp = [id, (aqUi.cmp || [])[1]]; break;
+    case "cmpb": aqUi.cmp = [(aqUi.cmp || [])[0], id]; break;
+    case "cmpclear": aqUi.cmp = []; break;
+    case "simlv": aqUi.simLv = { ...(aqUi.simLv || {}), [id]: Math.max(1, Math.min(500, Math.floor(Number(val("#aq-sim-lv")) || 1))) }; break;
+    case "calcfish": { const c = state.aqua?.list?.find((f) => f.uid === id); if (c) { const t = aquaIdentity(c); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: c.lv }; } aqUi.sub = "calc"; break; }
     case "expand": cmd("expand", {}); break;
     case "evolve": cmd("evolve", { uid: id }); break;
     case "unlock": cmd("unlock", { uid: id }); break;
@@ -923,9 +928,10 @@ document.addEventListener("click", (e) => {
       case "catalog-region":
         catalogRegion = +id;
         break;
+      case "bag-close": bagUi.focus = ""; break;
       case "bag-pick": {
         const uid = decodeURIComponent(id);
-        bagUi.focus = uid;
+        bagUi.focus = bagUi.focus === uid ? "" : uid;
         bagUi.selected.has(uid) ? bagUi.selected.delete(uid) : bagUi.selected.add(uid);
         break;
       }

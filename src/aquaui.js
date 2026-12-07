@@ -11,7 +11,7 @@ const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
 const enc = encodeURIComponent;
 const el = (i) => `<span class="aq-el" style="color:${C.ELEMENTS[i].color}">${C.ELEMENTS[i].icon} ${C.ELEMENTS[i].name}</span>`;
 const pct = (v) => Math.max(0, Math.min(100, v * 100)).toFixed(0);
-export const aqUi = { sub: "time", focus: null, arena: null, fight: null, battle: null, calc: { id: 0, genes: [16, 16, 16, 16, 16, 16], q: 0.5, purity: 0, special: false, lv: 50 }, train: { lv: 50, area: 0 } };
+export const aqUi = { sub: "time", focus: null, arena: null, fight: null, battle: null, cmp: [], simLv: {}, calc: { id: 0, genes: [16, 16, 16, 16, 16, 16], q: 0.5, purity: 0, special: false, lv: 50 }, train: { lv: 50, area: 0 } };
 
 const tierOf = (g) => "nt " + C.notaTier(g).id + (g >= 7 ? " t-a" : g >= 5 ? " t-b" : " t-c");
 const notaLadder = (g) => `<div class="nota-ladder">${C.NOTA_TIERS.map((t) => `<i class="${t.id}${g >= t.min ? " on" : ""}${t.min >= 8 ? " locked" : ""}" title="${t.name}${t.min >= 8 ? " · só com refino" : ""}"></i>`).join("")}<b style="left:${g * 10}%"></b></div>`;
@@ -28,17 +28,53 @@ function card(c, a, extra = "") {
     <span class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></span>${on ? '<span class="aq-tag on">LÍDER</span>' : inTeam ? '<span class="aq-tag">EQUIPE</span>' : nur ? '<span class="aq-tag nur">VIVEIRO</span>' : ""}${extra}</button>`;
 }
 
+// Radar dos 6 atributos: área cheia = status atual (relativo ao maior), tracejado = genes (1–31).
+function radar(vals, genes) {
+  const R = 70, cx = 90, cy = 85, mx = Math.max(1, ...vals);
+  const pt = (i, r) => { const t = -Math.PI / 2 + (i * Math.PI) / 3; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; };
+  const poly = (f) => vals.map((_, i) => pt(i, f(i)).map((n) => n.toFixed(1)).join(",")).join(" ");
+  const grid = [0.25, 0.5, 0.75, 1].map((k) => `<polygon points="${poly(() => R * k)}" class="rg"/>`).join("");
+  const axes = vals.map((_, i) => { const [x, y] = pt(i, R), [lx, ly] = pt(i, R + 12); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rg"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${C.STATS[i].slice(0, 6)}</text>`; }).join("");
+  return `<svg class="aq-radar" viewBox="0 0 180 175" role="img" aria-label="Radar de atributos">${grid}${axes}<polygon points="${poly((i) => (R * vals[i]) / mx)}" class="rv"/><polygon points="${poly((i) => (R * genes[i]) / 31)}" class="rgn"/></svg>`;
+}
+const phasePower = (id, genes, lv, purity, q, special) => { const base = A.baseStats(id); return C.PHASES.map((p) => base.map((b, i) => Math.floor(((b * 2 + genes[i]) * lv / 100 + (i === 0 ? lv + 10 : 5)) * p.mult * (1 + C.PURITY[purity].bonus) * (1 + 0.08 * q) * (special ? 1.15 : 1))).reduce((x, y) => x + y, 0)); };
+
+function compareBox(a) {
+  const [ua, ub] = aqUi.cmp || [];
+  const fa = a.list.find((x) => x.uid === ua), fb = a.list.find((x) => x.uid === ub);
+  if (!fa && !fb) return "";
+  if (!fa || !fb) return `<p class="aq-cmp-hint">Comparação: <b>${esc(A.sheet(fa || fb).name)}</b> marcado como ${fa ? "A" : "B"}. Abra outro peixe e toque em “Comparar com ${fa ? "B" : "A"}”.</p>`;
+  const sa = A.sheet(fa), sb = A.sheet(fb);
+  const row = (n, x, y, f = (v) => fmt(v)) => `<tr><td>${n}</td><td class="${x > y ? "win" : ""}">${f(x)}</td><td class="${y > x ? "win" : ""}">${f(y)}</td></tr>`;
+  return `<div class="aq-cmp"><table><tr><th></th><th>A · ${esc(sa.name)}</th><th>B · ${esc(sb.name)}</th></tr>${row("Nota", sa.idt.grade, sb.idt.grade, (v) => v.toFixed(2))}${row("Poder", sa.power, sb.power)}${row("Nível", fa.lv, fb.lv)}${C.STATS.map((n, i) => row(n, sa.stats[i], sb.stats[i])).join("")}${row("Genes", sa.idt.genes.reduce((x, y) => x + y, 0), sb.idt.genes.reduce((x, y) => x + y, 0))}</table><button class="linkish" data-action="aq-cmpclear">Limpar comparação</button></div>`;
+}
+
 function detail(s, a, c, accountDays) {
   const sh = A.sheet(c), idt = sh.idt, elx = idt.element, next = (c.ph || 0) + 1;
   const mk = A.marketEligible(c, accountDays);
   const ev = next < C.PHASES.length ? A.EVOLVE_COST[next] : null;
-  const rows = C.STATS.map((n, i) => `<tr><td>${n}</td><td>${sh.stats[i]}</td><td>gene ${idt.genes[i]}/31</td><td>+${c.rf[i]}</td><td><button data-action="aq-refine:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""}>Refinar (${fmt(A.refineCost(c.rf[i] + 1))} escamas)</button>${relicOwned(a) ? ` <button class="relic-btn" data-action="aq-relic:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Usar ${esc(A.ITEM_NAMES[relicOwned(a)])}">★ Relíquia</button>` : ""}</td></tr>`).join("");
-  return `<section class="aq-detail aq-panel ${tierOf(idt.grade)}" style="--elc:${C.ELEMENTS[elx].color}"><div class="aq-detail-top"><span class="aq-sprite big">${fishThumb(c.id)}</span><div><h3>${esc(sh.name)} ${idt.special ? '<i class="aq-spark">✦ Especial</i>' : ""}</h3><span class="aq-grade">${"★".repeat(Math.max(1, Math.round(idt.grade / 2)))}<em>${idt.grade.toFixed(1)}</em></span><span class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></span><span class="aq-xp"><i style="width:${pct(c.xp / Math.max(1, sh.next))}%"></i></span></div></div>
-    <p>${el(elx)} · ${sh.phase} · Nível ${c.lv}/${C.LEVEL_MAX} · XP ${fmt(c.xp)}/${fmt(sh.next)} · Vida ${pct(c.hp)}%</p>
-    ${notaLadder(idt.grade)}<p>Pureza <b>${C.PURITY[idt.purity].name}</b> · Qualidade ${(idt.quality * 100).toFixed(0)}% · Nota <b style="color:${C.notaTier(idt.grade).color}">${idt.grade.toFixed(2)} ${C.notaTier(idt.grade).name}</b>${idt.grade > idt.born + 0.001 ? ` <small>(nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)} + refino)</small>` : ""} · Poder <b>${fmt(sh.power)}</b> · ${c.w} kg · origem ${esc(c.src)}${c.by ? " (de " + esc(c.by) + ")" : ""}</p>
-    <table class="aq-stats">${rows}</table>
+  const tier = C.notaTier(idt.grade), up = C.NOTA_TIERS.find((t) => t.min > idt.grade);
+  const gsum = idt.genes.reduce((x, y) => x + y, 0), mx = Math.max(1, ...sh.stats);
+  const simLv = Math.max(c.lv, Math.min(C.LEVEL_MAX, aqUi.simLv?.[c.uid] || C.LEVEL_MAX));
+  const pw = phasePower(c.id, idt.genes, simLv, idt.purity, idt.quality, idt.special);
+  const bars = C.STATS.map((n, i) => `<div class="aq-bar"><span>${n}</span><i><em style="width:${(sh.stats[i] / mx) * 100}%"></em></i><b>${fmt(sh.stats[i])}</b><small class="gene" title="Gene (1–31)">G ${idt.genes[i]}</small>${c.rf[i] ? `<small class="rf">+${c.rf[i]}</small>` : ""}<span class="aq-bar-act"><button data-action="aq-refine:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Refinar ${n}: ${fmt(A.refineCost(c.rf[i] + 1))} escamas">＋ ${fmt(A.refineCost(c.rf[i] + 1))}</button>${relicOwned(a) ? `<button class="relic-btn" data-action="aq-relic:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Usar ${esc(A.ITEM_NAMES[relicOwned(a)])}">★</button>` : ""}</span></div>`).join("");
+  return `<section class="aq-detail aq-sheet aq-panel ${tierOf(idt.grade)}" style="--elc:${C.ELEMENTS[elx].color};--nc:${tier.color}">
+    <div class="aq-sheet-grid"><div class="aq-sheet-info">
+      <h3>${esc(sh.name)} ${idt.special ? '<i class="aq-spark">✦ Especial</i>' : ""}</h3>
+      <div class="aq-chips"><span class="chip lv">Nv ${c.lv}</span><span class="chip el">${el(elx)}</span><span class="chip">${sh.phase}</span>${A.locked(c) ? '<span class="chip lock">🔒 travado</span>' : ""}</div>
+      <div class="aq-badges"><span class="bd pur"><small>PUREZA</small><b>${C.PURITY[idt.purity].name}</b></span><span class="bd qual"><small>QUALIDADE</small><b>${(idt.quality * 100).toFixed(0)}%</b></span><span class="bd gen"><small>GENES SOMADOS</small><b>${gsum}<em>/186</em></b></span></div>
+      <div class="aq-boxes"><span><small>PODER</small><b>${gi("sword", 16)} ${fmt(sh.power)}</b></span><span><small>VIDA</small><b>${pct(c.hp)}%</b><i class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></i></span><span><small>XP</small><b>${fmt(c.xp)}/${fmt(sh.next)}</b><i class="aq-xp"><i style="width:${pct(c.xp / Math.max(1, sh.next))}%"></i></i></span></div>
+      <div class="aq-sheet-btns"><button data-action="aq-cmpa:${enc(c.uid)}">Comparar com A</button><button data-action="aq-cmpb:${enc(c.uid)}">Comparar com B</button><button data-action="aq-calcfish:${enc(c.uid)}">Calculadora livre</button></div>
+    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishThumb(c.id)}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
+    ${compareBox(a)}
+    <div class="aq-sub-h">${gi("xp", 18)} ATRIBUTOS ATUAIS</div>
+    <div class="aq-stats-grid">${radar(sh.stats, idt.genes)}<div class="aq-bars">${bars}<p class="muted small">Barra = status atual · G = gene sorteado na captura (1–31, soma até 186) · ＋ refina o atributo (+${C.REFINE_NOTA.toFixed(3)} de nota cada).</p></div></div>
+    <div class="aq-sub-h">${gi("calc", 18)} CALCULADORA DESTE PEIXE</div>
+    <div class="aq-sim"><label>Simular no nível <input id="aq-sim-lv" class="qty" type="number" min="${c.lv}" max="${C.LEVEL_MAX}" value="${simLv}"></label><button data-action="aq-simlv:${enc(c.uid)}">Calcular</button>
+      <table class="aq-stats">${C.PHASES.map((p, i) => `<tr class="${i === (c.ph || 0) ? "cur" : ""}"><td>${p.name}</td><td>poder ${fmt(pw[i])}</td><td>${i < (c.ph || 0) ? "passou" : i === (c.ph || 0) ? "fase atual" : "evolui no nv " + p.level}</td></tr>`).join("")}</table>
+      <small class="muted">${C.MARKET_RULE && (idt.grade >= C.MARKET_RULE.grade || idt.purity >= C.MARKET_RULE.purity || idt.special) ? "✔ Qualidade aceita no mercado de diamantes." : "✕ Qualidade abaixo da regra do mercado de diamantes."} · ${c.w} kg · origem ${esc(c.src)}${c.by ? " (de " + esc(c.by) + ")" : ""}</small></div>
     <div class="aq-actions">
-      ${ev ? `<button data-action="aq-evolve:${enc(c.uid)}">Evoluir para ${C.PHASES[next].name} (nv ${C.PHASES[next].level}, ${ev.scales} escamas${ev.perola ? `, ${ev.perola} pérolas` : ""}${ev.fragmento ? `, ${ev.fragmento} fragmento` : ""})</button>` : "<small>Fase final.</small>"}
+      ${ev ? `<button class="primary" data-action="aq-evolve:${enc(c.uid)}">Evoluir para ${C.PHASES[next].name} (nv ${C.PHASES[next].level}, ${ev.scales} escamas${ev.perola ? `, ${ev.perola} pérolas` : ""}${ev.fragmento ? `, ${ev.fragmento} fragmento` : ""})</button>` : "<small>Fase final.</small>"}
       ${A.locked(c) ? `<button data-action="aq-unlock:${enc(c.uid)}">Destravar venda (${fmt(Math.ceil((c.spent || 0) * 0.1))} escamas)</button>` : ""}
       <button data-action="aq-sell:${enc(c.uid)}">Vender por ${fmt(A.sellPrice(c))} ouro</button>
       <button data-action="aq-release:${enc(c.uid)}">Soltar</button>
@@ -256,7 +292,7 @@ function calcTab(s) {
   const base = A.baseStats(k.id), phases = C.PHASES.map((p, pi) => base.map((b, i) => Math.floor(((b * 2 + k.genes[i]) * k.lv / 100 + (i === 0 ? k.lv + 10 : 5)) * p.mult * (1 + C.PURITY[k.purity].bonus) * (1 + 0.08 * k.q) * (k.special ? 1.15 : 1))).reduce((x, y) => x + y, 0));
   const R = C.MARKET_RULE, mk = nota >= R.grade || k.purity >= R.purity || k.special;
   const tier = C.notaTier(nota), label = tier.name, next = C.NOTA_TIERS.find((t) => t.min > nota), capped = Math.min(C.DROP_CAP, nota);
-  return `<section class="calc"><div class="section-title">CALCULADORA DE PEIXE</div><p class="muted">A nota (0–10) mede o quão bom o exemplar <b>nasceu</b>: genes, pureza, qualidade e Especial. Treinar não muda a nota. Compare só dentro da mesma espécie.</p>
+  return `<section class="calc"><div class="section-title"><button class="linkish" data-action="aq-sub:time">← Voltar à equipe</button> CALCULADORA LIVRE</div><p class="muted">A nota (0–10) mede o quão bom o exemplar <b>nasceu</b>: genes, pureza, qualidade e Especial. Treinar não muda a nota. Compare só dentro da mesma espécie.</p>
   <div class="calc-grid"><div><label>Espécie <select id="calc-id">${fish.map((x) => `<option value="${x.id}" ${x.id === k.id ? "selected" : ""}>#${x.id + 1} ${esc(x.name)}</option>`).join("")}</select></label>
   <p>${C.STATS.map((n, i) => `<label>${n} <input class="qty calc-gene" data-i="${i}" type="number" min="1" max="31" value="${k.genes[i]}"></label>`).join(" ")}</p>
   <p><label>Qualidade <input id="calc-q" type="range" min="0" max="1" step="0.01" value="${k.q}"> ${(k.q * 100).toFixed(0)}%</label> <label>Pureza <select id="calc-p">${C.PURITY.map((p, i) => `<option value="${i}" ${k.purity === i ? "selected" : ""}>${p.name}</option>`).join("")}</select></label> <label><input id="calc-s" type="checkbox" ${k.special ? "checked" : ""}> Especial</label> <label>Nível <input id="calc-lv" class="qty" type="number" min="1" max="500" value="${k.lv}"></label></p>
@@ -269,7 +305,7 @@ export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);
   if (!online) return `<button data-action="aq-sub:calc">Abrir calculadora</button><section><h3>Equipe de peixes</h3><p>Sua equipe de peixes (recrutar, alimentar, missões, caça, evolução e arena) funciona só no modo online: o servidor guarda e calcula tudo, e o progresso só avança com o jogo aberto e logado.</p><p>Entre na sua conta (⚙ Configurações) para jogar.</p><p><a href="guia.html" target="_blank" rel="noopener">Ver o guia completo</a></p></section>`;
   const a = s.aqua || A.freshAqua();
-  const subs = [["time", "team", "Equipe"], ["missoes", "target", "Missões"], ["caca", "wave", "Expedição"], ["viveiros", "nursery", "Descanso"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "sword", "Treino"], ["arena", "trophy", "Arena"], ["loja", "shop", "Loja"], ["calc", "calc", "Calculadora"]];
+  const subs = [["time", "team", "Equipe"], ["missoes", "target", "Missões"], ["caca", "wave", "Expedição"], ["viveiros", "nursery", "Descanso"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "sword", "Treino"], ["arena", "trophy", "Arena"], ["loja", "shop", "Loja"]];
   const badge = { caca: a.hunting ? '<i class="aq-live"></i>' : "", missoes: a.mission && !A.missionLeft(s, Date.now()) ? '<i class="aq-badge">!</i>' : a.mission ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };
   const res = `<div class="aq-res">${C.ELEMENTS.map((e, i) => `<span title="Escamas ${e.name}" style="--elc:${e.color}">${gi("scale", 18, e.color)}<b>${fmt(a.scales[i])}</b></span>`).join("")}<span title="Pérolas Abissais">${gi("pearl", 18)}<b>${a.items.perola}</b></span><span title="Fragmentos Ancestrais">${gi("fragment", 18)}<b>${a.items.fragmento}</b></span><span title="Fichas de Chefe">${gi("ticket", 18)}<b>${a.items.ficha}</b></span><span title="Ovos de cardume">${gi("egg", 18)}<b>${a.items.ovo}</b></span><span title="Ouro">${gi("coin", 18)}<b>${fmt(s.coins)}</b></span></div>`;
   const entering = aqUi.shown !== aqUi.sub;
