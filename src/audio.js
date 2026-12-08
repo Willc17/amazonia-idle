@@ -88,3 +88,27 @@ export function createSound({ enabled = false, volume = 0.35 } = {}) {
     },
   };
 }
+
+// Bipe do alerta de fisgada: independente do som geral (que começa desligado).
+// O navegador só libera áudio depois de um toque/tecla, então o contexto é aberto no primeiro gesto.
+let hookCtx = null;
+export function unlockHookSound() {
+  const A = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!A) return;
+  try { hookCtx ??= new A(); if (hookCtx.state === "suspended") hookCtx.resume(); } catch {}
+}
+export function hookBeep(volume = 0.5) {
+  if (!hookCtx) unlockHookSound();
+  const c = hookCtx;
+  if (!c) return false;
+  try {
+    if (c.state === "suspended") c.resume();
+    for (const [f, t, d] of [[880, 0, 0.1], [1320, 0.12, 0.1], [880, 0.28, 0.1], [1320, 0.4, 0.18]]) {
+      const o = c.createOscillator(), g = c.createGain(), s = c.currentTime + 0.02 + t;
+      o.type = "square"; o.frequency.setValueAtTime(f, s);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.12 * volume, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+      o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + d + 0.02);
+    }
+    return true;
+  } catch { return false; }
+}

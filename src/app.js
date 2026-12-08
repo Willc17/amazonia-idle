@@ -5,7 +5,8 @@ import { setServerMarket, setTradeView, setWithdrawView } from "./marketview.js"
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
 import { environmentAt } from "./environment.js";
-import { createSound } from "./audio.js";
+import { createSound, hookBeep, unlockHookSound } from "./audio.js";
+for (const ev of ["pointerdown", "keydown", "touchstart"]) globalThis.addEventListener?.(ev, unlockHookSound, { passive: true });
 import {
   configurePlan,
   startRun,
@@ -1404,7 +1405,7 @@ const pullUi = { key: "", miss: 0, busy: false, done: "" };
 // Alertinha ao fisgar: som, vibração, aviso na tela e título da aba piscando (se a aba estiver em segundo plano).
 let titleBlink = 0;
 function hookAlert(f) {
-  if (state.prefs?.sndCatch !== false) sound.play("hook");
+  if (state.prefs?.sndHook !== false) hookBeep();
   try { navigator.vibrate?.([120, 60, 120]); } catch {}
   toast("🎣 FISGOU! Clique em PUXAR antes do peixe escapar.");
   clearInterval(titleBlink);
