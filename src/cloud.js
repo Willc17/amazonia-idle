@@ -17,16 +17,23 @@ export const cloudReady = () => /^https?:\/\//.test(CLOUD_API);
 export const cloudToken = () => ls()?.getItem(TK) || "";
 async function call(path, method = "GET", body) {
   let r;
+  // Sem resposta em 25 s vira "sem conexão" (antes um pedido preso deixava a tela carregando para sempre).
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
   try {
     r = await fetch(CLOUD_API + path, {
+    signal: ctl?.signal,
     method,
     headers: { "Content-Type": "application/json", ...(cloudToken() ? { Authorization: "Bearer " + cloudToken() } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   } catch {
+    clearTimeout(timer);
     return { status: 0, json: { error: "sem conexão com o servidor" } };
   }
-  return { status: r.status, json: await r.json().catch(() => ({})) };
+  const json = await r.json().catch(() => ({}));
+  clearTimeout(timer);
+  return { status: r.status, json };
 }
 export async function cloudAuth(kind, data) {
   const r = await call("/api/" + ({ register: "register", reset: "reset", google: "google" }[kind] || "login"), "POST", data);

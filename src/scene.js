@@ -536,7 +536,7 @@ export function startScene(
     }
   }
   function water(s, town) {
-    const pal = palettes[town ? 0 : s.area],
+    const pal = palettes[(town ? 0 : s.area) % palettes.length] || palettes[0],
       flow = prefs.reduced ? time * 0.1 : time;
     rect(0, 0, 960, 560, pal[0]);
     for (let y = 10; y < 560; y += 18)
@@ -665,7 +665,7 @@ export function startScene(
       rect(576, 286, 5, 10, "#635940");
       rect(614, 286, 5, 10, "#635940");
     } else {
-      const green = palettes[s.area][2];
+      const green = (palettes[s.area % palettes.length] || palettes[0])[2];
       rect(0, 0, 960, 145, "#2c513e");
       rect(0, 0, 960, 126, green);
       for (let i = 0; i < 25; i++)
@@ -1541,7 +1541,7 @@ export function startScene(
           p.vy += 160 * dt;
           if (p.age >= p.life) particles.splice(i, 1);
         }
-        draw(view);
+        try { draw(view); } catch (err) { if (!frame.warned) { frame.warned = true; console.error("cena:", err); } }
       }
     }
     raf = requestAnimationFrame(frame);

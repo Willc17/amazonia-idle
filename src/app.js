@@ -1531,7 +1531,7 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   $("modal").classList?.add("gate");
   bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
   mountGoogle();
-} else if (!state.tutorial)
+} else if (!state.tutorial && !(cloudReady() && cloudToken()))
   modal(
     '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
   );
