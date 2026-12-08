@@ -232,7 +232,7 @@ async function call(p, body, tries = 4) {
       const j = await r.json().catch(() => ({}));
       setConn(true);
       if (r.status === 403) throw Object.assign(Error("Token inválido. Confira o ADMIN_TOKEN no serviço planetfish-api do Render."), { auth: true });
-      if (r.status === 503 && /admin/.test(p)) throw Object.assign(Error("O ADMIN_TOKEN ainda não está configurado no Render (serviço planetfish-api)."), { auth: true });
+      if (r.status === 503 && /admin/.test(p)) throw Object.assign(Error((j.error || "O ADMIN_TOKEN não está configurado no Render.") + " (serviço planetfish-api)"), { auth: true });
       if (!r.ok) throw Object.assign(Error(j.error || "erro " + r.status), { http: true });
       return j;
     } catch (e) {
