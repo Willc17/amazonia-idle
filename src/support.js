@@ -3,7 +3,7 @@
 // que o dono mantém no provedor de pagamento. Sem cripto, sem RMT, sem saque, sem vantagem na beta.
 // Para ativar, o dono preenche SUPPORT_LINKS com os links de pagamento (ex.: Mercado Pago/PagBank com Pix).
 // Links de TESTE (Stripe área restrita). Trocar pelos links reais antes do lançamento da beta.
-export const SUPPORT_LINKS = { semente: "", raiz: "", guardiao: "" }; // links reais entram após aprovação da Stripe
+export const SUPPORT_LINKS = { semente: "https://buy.stripe.com/5kQ28qgHxaAN3HNdp68Zq00", raiz: "https://buy.stripe.com/28E7sK62TeR33HN84M8Zq01", guardiao: "https://buy.stripe.com/eVq28qgHxbER6TZ98Q8Zq02" }; // links reais (Stripe, 08/12/2026)
 
 export const founderTiers = [
   {
