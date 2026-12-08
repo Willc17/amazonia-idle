@@ -4,155 +4,441 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>PlanetFish IO — Administração</title>
+<title>PlanetFish IO — Admin</title>
 <style>
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #0f1a17; color: #e8efe9; }
-  header { padding: 12px 18px; background: #16302a; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  main { padding: 14px 18px; display: grid; gap: 16px; }
-  section { background: #15241f; border: 1px solid #2a443c; border-radius: 8px; padding: 12px; overflow-x: auto; }
-  h1 { font-size: 18px; margin: 0; } h2 { font-size: 15px; margin: 0 0 8px; }
-  input, select, button { font: inherit; padding: 5px 8px; border-radius: 5px; border: 1px solid #3c5e54; background: #0f1a17; color: inherit; }
-  button { cursor: pointer; background: #24493f; } button:hover { background: #2f5e51; }
-  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #2a443c; padding: 4px 6px; text-align: left; white-space: nowrap; }
-  .stats { display: flex; flex-wrap: wrap; gap: 10px; } .stat { background: #0f1a17; padding: 8px 12px; border-radius: 6px; min-width: 110px; }
-  .stat b { display: block; font-size: 20px; } .muted { color: #9fb3aa; } .warn { color: #ffcf7a; } .bad { color: #ff8f8f; }
-  #msg { min-height: 1.2em; }
-  .wd-tabs { display: flex; gap: 6px; margin-bottom: 8px; } .wd-tabs .on { background: #3d7a68; }
-  .wd-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-  .wd-card { background: #0f1a17; border: 1px solid #2a443c; border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
-  .wd-card.pendente { border-color: #c9a227; } .wd-card .big { font-size: 22px; font-weight: 700; color: #6ff0a8; }
-  .wd-card code { word-break: break-all; background: #0a1210; padding: 4px 6px; border-radius: 4px; font-size: 12px; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .ok { color: #8fe3a6; }
-  .pay { background: #2d6b3a; } .no { background: #6b2d2d; }
+  :root {
+    --bg: #07110f; --bg2: #0c1a17; --card: #11221e; --card2: #162c27; --line: #23413a; --line2: #2f5a50;
+    --tx: #e9f3ef; --mut: #8fa8a0; --acc: #36d39a; --acc2: #1fa77a; --gold: #f5c451; --pink: #ff7eb6; --blue: #5fb4ff; --red: #ff6b6b; --orange: #ffa94d;
+    --r: 14px; --sh: 0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--tx); background: radial-gradient(1200px 600px at 80% -10%, #12352c 0%, transparent 60%), var(--bg); min-height: 100vh; }
+  button, input, select { font: inherit; color: inherit; }
+  input, select { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; outline: none; transition: border .15s; }
+  input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(54,211,154,.15); }
+  button { cursor: pointer; border: 1px solid var(--line2); background: var(--card2); border-radius: 10px; padding: 8px 14px; font-weight: 600; transition: transform .08s, background .15s, border .15s; }
+  button:hover { background: #1d3a33; border-color: var(--acc2); } button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(180deg, #3ee0a6, #1fa77a); color: #04140e; border: 0; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { background: #3a1b1b; border-color: #6b2d2d; color: #ffb3b3; } button.danger:hover { background: #4d2222; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--mut); } button.ghost:hover { color: var(--tx); background: var(--card2); }
+  button:disabled { opacity: .5; cursor: wait; }
+  a { color: var(--blue); }
+  .muted { color: var(--mut); } .ok { color: var(--acc); } .warn { color: var(--gold); } .bad { color: var(--red); }
+
+  /* Login */
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  .login-card { width: min(420px, 100%); background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line); border-radius: 20px; padding: 32px; box-shadow: var(--sh); text-align: center; }
+  .logo { font-size: 46px; line-height: 1; } .login-card h1 { margin: 10px 0 4px; font-size: 22px; } .login-card p { margin: 0 0 20px; }
+  .login-card input { width: 100%; margin-bottom: 12px; text-align: center; letter-spacing: 2px; }
+  .login-card button { width: 100%; padding: 12px; font-size: 15px; }
+  #loginMsg { min-height: 1.4em; margin-top: 12px; font-size: 13px; }
+
+  /* Layout */
+  #app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+  aside { background: rgba(8,20,17,.85); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 4px 10px 18px; font-weight: 800; font-size: 16px; } .brand span { font-size: 26px; }
+  .brand small { display: block; font-weight: 500; color: var(--mut); font-size: 11px; }
+  nav button { display: flex; width: 100%; align-items: center; gap: 10px; background: transparent; border: 0; padding: 10px 12px; color: var(--mut); text-align: left; }
+  nav button:hover { background: var(--card); color: var(--tx); }
+  nav button.on { background: linear-gradient(90deg, rgba(54,211,154,.18), transparent); color: var(--tx); box-shadow: inset 3px 0 0 var(--acc); }
+  nav .ic { width: 22px; text-align: center; font-size: 16px; }
+  .badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 99px; font-size: 11px; padding: 1px 7px; }
+  .side-foot { margin-top: auto; display: grid; gap: 8px; padding: 10px; font-size: 12px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); margin-right: 6px; box-shadow: 0 0 8px var(--acc); }
+  .dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  main { padding: 26px 30px 60px; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  .top h2 { margin: 0; font-size: 24px; } .top .sub { color: var(--mut); }
+  .top .spacer { flex: 1; }
+  .view { display: none; animation: fade .2s ease; } .view.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .kpi { background: linear-gradient(160deg, var(--card2), var(--card)); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; position: relative; overflow: hidden; }
+  .kpi .ic { position: absolute; right: 12px; top: 10px; font-size: 26px; opacity: .85; }
+  .kpi b { display: block; font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -.5px; }
+  .kpi .lbl { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi.alert { border-color: #7a5a1a; background: linear-gradient(160deg, #2b2410, var(--card)); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-top: 18px; }
+  .panel h3 { margin: 0 0 12px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--bg2); border: 1px solid var(--line); font-size: 13px; }
+  .chip.on { border-color: #1f6b52; background: rgba(54,211,154,.1); } .chip.off { border-color: #6b5520; background: rgba(245,196,81,.08); }
+
+  table { border-collapse: collapse; width: 100%; } .tbl { overflow-x: auto; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid rgba(35,65,58,.5); white-space: nowrap; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .empty { padding: 30px; text-align: center; color: var(--mut); }
+
+  .search { display: flex; gap: 10px; margin-bottom: 16px; } .search input { flex: 1; max-width: 460px; padding-left: 38px; background: var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238fa8a0' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") 13px center no-repeat; }
+  .players { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .pcard { background: linear-gradient(160deg, var(--card2), var(--card)); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; cursor: pointer; transition: border .15s, transform .15s; display: grid; gap: 10px; }
+  .pcard:hover { border-color: var(--acc2); transform: translateY(-2px); }
+  .who { display: flex; gap: 12px; align-items: center; min-width: 0; } .who > div { min-width: 0; }
+  .av { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #04140e; flex: none; }
+  .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .who small { color: var(--mut); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pstats { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--bg2); border: 1px solid var(--line); }
+  .tag.vip { background: linear-gradient(90deg, #f5c451, #ff9f43); color: #2b1a00; border: 0; font-weight: 700; }
+  .tag.lock { background: #4d2222; border-color: #6b2d2d; color: #ffb3b3; }
+  .tag.boost { border-color: #1f6b52; color: var(--acc); }
+
+  /* Drawer */
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  #shade.on { opacity: 1; pointer-events: auto; }
+  #drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(620px, 100vw); background: var(--bg2); border-left: 1px solid var(--line); transform: translateX(100%); transition: transform .25s ease; z-index: 11; overflow-y: auto; padding: 22px; box-shadow: var(--sh); }
+  #drawer.on { transform: none; }
+  .dhead { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; } .dhead .av { width: 56px; height: 56px; font-size: 24px; border-radius: 16px; }
+  .dhead h3 { margin: 0; font-size: 20px; } .dhead .x { margin-left: auto; font-size: 18px; }
+  .mini { grid-template-columns: repeat(4, 1fr); } .mini .kpi { padding: 12px; } .mini .kpi b { font-size: 20px; }
+  .quick { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .quick button { padding: 12px 8px; display: grid; gap: 2px; text-align: center; background: var(--card); }
+  .quick button .e { font-size: 22px; } .quick button small { color: var(--mut); font-weight: 500; }
+  .form { display: grid; grid-template-columns: 1.3fr .8fr .9fr; gap: 8px; } .form .full { grid-column: 1 / -1; }
+  .form button { grid-column: 1 / -1; padding: 11px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tl { display: grid; gap: 2px; } .tl-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(35,65,58,.5); font-size: 13px; }
+  .tl-row .e { font-size: 18px; text-align: center; } .tl-row small { color: var(--mut); display: block; }
+  .seg { display: inline-flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 14px; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; color: var(--mut); } .seg button.on { background: var(--card2); color: var(--tx); }
+
+  .wd-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .wd-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; }
+  .wd-card.pendente { border-color: #7a5a1a; } .wd-card .big { font-size: 24px; font-weight: 800; color: var(--acc); }
+  .wd-card code { word-break: break-all; background: var(--bg); padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  #toasts { position: fixed; bottom: 20px; right: 20px; display: grid; gap: 8px; z-index: 30; }
+  .toast { background: var(--card2); border: 1px solid var(--line2); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 10px; box-shadow: var(--sh); animation: fade .2s; max-width: 360px; }
+  .toast.bad { border-left-color: var(--red); }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--mut); border-top-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  @media (max-width: 820px) {
+    #app { grid-template-columns: 1fr; } aside { position: sticky; z-index: 5; height: auto; flex-direction: row; overflow-x: auto; padding: 8px; }
+    .brand, .side-foot { display: none; } nav { display: flex; gap: 4px; } nav button { white-space: nowrap; }
+    main { padding: 18px 14px 50px; } .mini { grid-template-columns: repeat(2, 1fr); } .form { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>PlanetFish IO · Administração</h1>
-  <label>Token <input id="tok" type="password" size="30" autocomplete="off"></label>
-  <button id="go">Entrar</button> <button id="out">Sair</button>
-  <span id="msg" class="muted"></span>
-</header>
-<main id="app" hidden>
-  <section><h2>Chaves configuradas no Render</h2><div id="cfg" class="stats"></div></section>
-  <section><h2>Visão geral</h2><div id="stats" class="stats"></div></section>
-  <section><h2>Sinais de abuso (revisar)</h2><div id="flags"></div></section>
-  <section><h2>Saques <span id="wd-sum" class="muted"></span></h2>
-    <p class="muted">Como pagar: 1) confira jogador e identidade; 2) copie o endereço e o valor; 3) envie o USDT pela rede <b>Solana</b> na sua carteira; 4) cole o ID da transação e confirme. Recusar devolve os diamantes ao jogador.</p>
-    <div class="wd-tabs"><button data-f="pendente" class="on">Pendentes</button><button data-f="pago">Pagos</button><button data-f="recusado">Recusados</button><button data-f="">Todos</button></div><div id="wd"></div></section>
-  <section><h2>Jogadores</h2><p><input id="q" placeholder="usuário ou e-mail"> <button id="find">Buscar</button></p><div id="users"></div><div id="detail"></div></section>
-  <section><h2>Últimas trocas</h2><div id="trades"></div></section>
-</main>
+<!-- Login -->
+<section id="login">
+  <form class="login-card" id="loginForm">
+    <div class="logo">🐟</div>
+    <h1>PlanetFish IO</h1>
+    <p class="muted">Painel de administração</p>
+    <input id="tok" type="password" placeholder="Token de administrador" autocomplete="off" required>
+    <button class="primary" id="go">Entrar</button>
+    <div id="loginMsg" class="muted"></div>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <aside>
+    <div class="brand"><span>🐟</span><div>PlanetFish IO<small>Administração</small></div></div>
+    <nav id="nav">
+      <button data-v="home" class="on"><span class="ic">📊</span>Painel</button>
+      <button data-v="players"><span class="ic">👥</span>Jogadores</button>
+      <button data-v="gifts"><span class="ic">🎁</span>Presentes</button>
+      <button data-v="wd"><span class="ic">💸</span>Saques<span class="badge" id="b-wd" hidden></span></button>
+      <button data-v="abuse"><span class="ic">🚩</span>Sinais de abuso<span class="badge" id="b-fl" hidden></span></button>
+      <button data-v="trades"><span class="ic">🔄</span>Mercado</button>
+      <button data-v="cfg"><span class="ic">⚙️</span>Configuração</button>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot" id="dot"></span><span id="conn" class="muted">conectado</span></div>
+      <button class="ghost" id="refresh">↻ Atualizar</button>
+      <button class="ghost" id="out">⎋ Sair</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="view on" id="v-home">
+      <div class="top"><div><h2>Painel</h2><div class="sub" id="hello">Visão geral do jogo</div></div></div>
+      <div class="grid kpis" id="kpis"></div>
+      <div class="panel"><h3>🎁 Últimos presentes dados</h3><div id="home-gifts"></div></div>
+    </div>
+
+    <div class="view" id="v-players">
+      <div class="top"><div><h2>Jogadores</h2><div class="sub" id="p-count">Clique num jogador para dar presentes, ver extrato e moderar.</div></div></div>
+      <form class="search" id="searchForm"><input id="q" placeholder="Buscar por usuário ou e-mail…" autocomplete="off"><button class="primary">Buscar</button></form>
+      <div class="grid players" id="players"></div>
+    </div>
+
+    <div class="view" id="v-gifts">
+      <div class="top"><div><h2>Presentes</h2><div class="sub">Tudo que foi dado ou removido pelo admin (fica no extrato do jogador).</div></div></div>
+      <div class="panel" style="margin-top:0"><div id="gifts"></div></div>
+    </div>
+
+    <div class="view" id="v-wd">
+      <div class="top"><div><h2>Saques</h2><div class="sub" id="wd-sum"></div></div></div>
+      <div class="seg" id="wdSeg"><button data-f="pendente" class="on">Pendentes</button><button data-f="pago">Pagos</button><button data-f="recusado">Recusados</button><button data-f="">Todos</button></div>
+      <p class="muted">Como pagar: confira o jogador e a identidade → copie endereço e valor → envie USDT pela rede <b>Solana</b> → cole o ID da transação e confirme. Recusar devolve os diamantes.</p>
+      <div id="wd"></div>
+    </div>
+
+    <div class="view" id="v-abuse">
+      <div class="top"><div><h2>Sinais de abuso</h2><div class="sub">Trocas suspeitas detectadas automaticamente no mercado.</div></div></div>
+      <div class="panel" style="margin-top:0"><div id="flags"></div></div>
+    </div>
+
+    <div class="view" id="v-trades">
+      <div class="top"><div><h2>Mercado</h2><div class="sub">Últimas 50 trocas entre jogadores.</div></div></div>
+      <div class="panel" style="margin-top:0"><div id="trades"></div></div>
+    </div>
+
+    <div class="view" id="v-cfg">
+      <div class="top"><div><h2>Configuração</h2><div class="sub">Chaves configuradas no Render (o valor nunca aparece aqui).</div></div></div>
+      <div class="panel" style="margin-top:0"><div class="chips" id="cfg"></div></div>
+      <div class="panel"><h3>🌐 Servidor</h3><div class="muted" id="apiInfo"></div></div>
+    </div>
+  </main>
+</div>
+
+<div id="shade"></div>
+<div id="drawer"></div>
+<div id="toasts"></div>
+
 <script type="module">
 // Painel do dono. O token fica só nesta aba (sessionStorage) e nunca vai para o código do jogo.
+// Tudo que vem do servidor entra via textContent (nada vira HTML).
 const PROD = "https://planetfish-api.onrender.com";
 const qs = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const API = local && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(qs.get("api") || "") ? qs.get("api") : PROD;
 const $ = (id) => document.getElementById(id);
 const tok = () => sessionStorage.getItem("pf-admin") || "";
-const msg = (t, cls = "muted") => { $("msg").textContent = t; $("msg").className = cls; };
-async function call(p, body) {
-  const r = await fetch(API + p, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-admin-token": tok() }, body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error(j.error || "erro " + r.status);
-  return j;
-}
-const when = (t) => (t ? new Date(t).toLocaleString("pt-BR") : "—");
-// Tabela montada com textContent (nada vindo do servidor vira HTML).
-function table(rows, cols, actions) {
-  const t = document.createElement("table"), h = t.insertRow();
-  for (const [, label] of cols) h.appendChild(Object.assign(document.createElement("th"), { textContent: label }));
-  if (actions) h.appendChild(document.createElement("th"));
-  for (const r of rows) {
-    const tr = t.insertRow();
-    for (const [k] of cols) tr.insertCell().textContent = typeof k === "function" ? k(r) : r[k] ?? "—";
-    if (actions) { const c = tr.insertCell(); for (const [label, fn] of actions(r)) { const b = Object.assign(document.createElement("button"), { textContent: label }); b.onclick = () => run(() => fn(r)); c.append(b, " "); } }
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); return e; };
+const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("pt-BR"));
+const when = (t) => (t ? new Date(t).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
+const ago = (t) => { if (!t) return "nunca"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "agora" : m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " d"; };
+const left = (t) => { const ms = (t || 0) - Date.now(); if (ms <= 0) return ""; const h = ms / 3600000; return h >= 48 ? Math.round(h / 24) + "d" : Math.max(1, Math.round(h)) + "h"; };
+const COLORS = ["#36d39a", "#5fb4ff", "#f5c451", "#ff7eb6", "#b18cff", "#ffa94d", "#4fd1c5"];
+const avatar = (name) => { const s = String(name || "?"); let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return el("div", { className: "av", textContent: s[0].toUpperCase(), style: `background:${COLORS[Math.abs(h) % COLORS.length]}` }); };
+
+function toast(t, bad) { const d = el("div", { className: "toast" + (bad ? " bad" : ""), textContent: t }); $("toasts").append(d); setTimeout(() => d.remove(), bad ? 6000 : 3200); }
+
+// Fetch com nova tentativa: o servidor gratuito do Render "dorme" e leva ~1 min para acordar.
+async function call(p, body, tries = 4) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(API + p, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-admin-token": tok() }, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => ({}));
+      setConn(true);
+      if (r.status === 403) throw Object.assign(Error("Token inválido. Confira o ADMIN_TOKEN no serviço planetfish-api do Render."), { auth: true });
+      if (r.status === 503 && /admin/.test(p)) throw Object.assign(Error("O ADMIN_TOKEN ainda não está configurado no Render (serviço planetfish-api)."), { auth: true });
+      if (!r.ok) throw Object.assign(Error(j.error || "erro " + r.status), { http: true });
+      return j;
+    } catch (e) {
+      if (e.auth || e.http || i >= tries - 1) { if (!e.auth && !e.http) { setConn(false); throw Error("Servidor não respondeu. Ele pode estar acordando — tente de novo em 1 minuto."); } throw e; }
+      setConn(false, "acordando servidor…");
+      $("loginMsg").replaceChildren(el("span", { className: "spin" }), " Acordando o servidor (pode levar até 1 min)…");
+      await new Promise((r) => setTimeout(r, 5000 + i * 5000));
+    }
   }
-  if (!rows.length) { const tr = t.insertRow(), c = tr.insertCell(); c.colSpan = cols.length + 1; c.textContent = "Nada por aqui."; c.className = "muted"; }
-  return t;
 }
-const put = (id, el) => $(id).replaceChildren(el);
-async function run(fn) { try { await fn(); await load(); msg("Feito.", "muted"); } catch (e) { msg(e.message, "bad"); } }
-async function load() {
-  const cfg = await fetch(API + "/api/config").then((r) => r.json()).catch(() => ({}));
-  $("cfg").replaceChildren(...[["db", "Banco de dados (Postgres)"], ["stripe", "Pix e cartão (Stripe)"], ["mail", "E-mail esqueci a senha (Resend)"], ["crypto", "Depósito USDT (NOWPayments)"], ["withdraw", "Saque aberto"]].map(([k, l]) => { const d = document.createElement("div"); d.className = "stat"; d.append(Object.assign(document.createElement("b"), { textContent: (k === "db" ? cfg.db === "postgres" : cfg[k]) ? "✓ ligado" : "✗ falta chave", className: (k === "db" ? cfg.db === "postgres" : cfg[k]) ? "ok" : "warn" }), l); return d; }));
+function setConn(ok, t) { $("dot").className = "dot" + (ok ? "" : " off"); $("conn").textContent = t || (ok ? "conectado" : "sem conexão"); }
+
+function table(rows, cols, actions) {
+  if (!rows.length) return el("div", { className: "empty", textContent: "Nada por aqui ainda." });
+  const t = el("table"), h = t.createTHead().insertRow();
+  for (const [, label] of cols) h.append(el("th", { textContent: label }));
+  if (actions) h.append(el("th"));
+  const b = t.createTBody();
+  for (const r of rows) {
+    const tr = b.insertRow();
+    for (const [k] of cols) { const v = typeof k === "function" ? k(r) : r[k] ?? "—"; tr.insertCell().append(v instanceof Node ? v : String(v)); }
+    if (actions) { const c = tr.insertCell(); c.append(el("div", { className: "actions" }, ...actions(r).map(([label, fn, cls]) => { const btn = el("button", { textContent: label, className: cls || "" }); btn.onclick = () => act(() => fn(r)); return btn; }))); }
+  }
+  return el("div", { className: "tbl" }, t);
+}
+async function act(fn, ok = "Feito ✓") { try { const r = await fn(); if (r !== false && r !== undefined) toast(ok); await refresh(); } catch (e) { toast(e.message, true); } }
+
+// Navegação
+let view = "home";
+function show(v) { view = v; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); document.querySelectorAll(".view").forEach((x) => x.classList.toggle("on", x.id === "v-" + v)); refresh(); }
+document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+
+// Painel
+async function home() {
   const s = await call("/api/admin/stats");
-  const labels = { users: "Jogadores", new24h: "Novos 24h", active24h: "Ativos 24h", diamonds: "Diamantes em contas", listings: "Anúncios", trades24h: "Trocas 24h", fees24h: "Taxas 24h (💎)", flagsOpen: "Sinais abertos", withdrawalsPending: "Saques pendentes", locked: "Contas bloqueadas" };
-  $("stats").replaceChildren(...Object.entries(labels).map(([k, l]) => { const d = document.createElement("div"); d.className = "stat"; d.append(Object.assign(document.createElement("b"), { textContent: s[k] }), l); return d; }));
-  const f = (await call("/api/admin/flags")).flags;
-  put("flags", table(f, [[(r) => when(r.at), "Quando"], ["kind", "Tipo"], ["buyer", "Comprador"], ["seller", "Vendedor"], [(r) => r.price ?? r.count ?? "", "Valor/qtd"], ["status", "Situação"]],
-    (r) => [["Normal", () => call("/api/admin/flag", { id: r.id, status: "ok" })], ["Abuso", () => call("/api/admin/flag", { id: r.id, status: "abuso" })], ["Bloquear comprador", () => call("/api/admin/lock", { username: r.buyer, reason: "abuso no mercado (" + r.kind + ")" })]]));
-  await withdrawals();
-  await users();
-  const t = (await call("/api/admin/trades")).trades;
-  put("trades", table(t.slice(0, 50), [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["fish", "Espécie"], ["price", "Preço 💎"], ["fee", "Taxa"]]));
+  const K = [["users", "Jogadores", "👥"], ["active24h", "Ativos 24h", "🟢"], ["new24h", "Novos 24h", "✨"], ["diamonds", "Diamantes em contas", "💎"], ["listings", "Anúncios no mercado", "🏷️"], ["trades24h", "Trocas 24h", "🔄"], ["fees24h", "Taxas 24h (💎)", "🪙"], ["flagsOpen", "Sinais abertos", "🚩", 1], ["withdrawalsPending", "Saques pendentes", "💸", 1], ["locked", "Contas bloqueadas", "🔒"]];
+  $("kpis").replaceChildren(...K.map(([k, l, ic, alert]) => el("div", { className: "kpi" + (alert && s[k] > 0 ? " alert" : "") }, el("span", { className: "ic", textContent: ic }), el("span", { className: "lbl", textContent: l }), el("b", { textContent: fmt(s[k]) }))));
+  badge("b-wd", s.withdrawalsPending); badge("b-fl", s.flagsOpen);
+  const g = (await call("/api/admin/log")).log.slice(0, 8);
+  $("home-gifts").replaceChildren(giftList(g));
 }
+const badge = (id, n) => { $(id).hidden = !n; $(id).textContent = n; };
+
+// Jogadores
+async function players() {
+  const d = await call("/api/admin/users?q=" + encodeURIComponent($("q").value.trim()));
+  $("p-count").textContent = `${fmt(d.total)} jogador(es) · clique para gerenciar`;
+  if (!d.users.length) return $("players").replaceChildren(el("div", { className: "empty", textContent: "Nenhum jogador encontrado." }));
+  $("players").replaceChildren(...d.users.map((u) => {
+    const card = el("div", { className: "pcard" },
+      el("div", { className: "who" }, avatar(u.username || u.email), el("div", {}, el("b", { textContent: u.username || "(sem nome)" }), el("small", { textContent: u.email }))),
+      el("div", { className: "pstats" }, el("span", { textContent: "💎 " + fmt(u.diamonds) }), el("span", { textContent: "🪙 " + fmt(u.coins) }), el("span", { className: "muted", textContent: "visto " + ago(u.seen) })),
+      tags(u));
+    card.onclick = () => openPlayer(u.username);
+    return card;
+  }));
+}
+function tags(u) {
+  const t = [];
+  if (left(u.ent?.vip)) t.push(el("span", { className: "tag vip", textContent: "👑 VIP " + left(u.ent.vip) }));
+  for (const [k, ic] of [["xp", "⭐"], ["gold", "🪙"], ["quality", "✨"]]) if (left(u.ent?.[k])) t.push(el("span", { className: "tag boost", textContent: ic + " " + left(u.ent[k]) }));
+  if (u.locked) t.push(el("span", { className: "tag lock", textContent: "🔒 bloqueada" }));
+  if (u.kyc === "verificado") t.push(el("span", { className: "tag", textContent: "🪪 verificado" }));
+  return el("div", { className: "chips" }, ...t);
+}
+
+// Gaveta do jogador
+const GIFTS = { diamonds: ["💎", "Diamantes", "quantidade"], vip: ["👑", "VIP", "horas"], xp: ["⭐", "Boost de XP", "horas"], gold: ["🪙", "Boost de ouro", "horas"], quality: ["✨", "Boost de qualidade", "horas"], coins: ["🪙", "Ouro", "quantidade"], item: ["🎒", "Item", "quantidade"], essence: ["🔮", "Essência", "quantidade"] };
+const ITEMS = { ficha: "🎟️ Ficha", perola: "🫧 Pérola", fragmento: "🧩 Fragmento", ovo: "🥚 Ovo", fragaq: "🔷 Fragmento de aquário", pocao: "🧪 Poção" };
+const QUICK = [["diamonds", 100, "+100", "diamantes"], ["diamonds", 1000, "+1.000", "diamantes"], ["vip", 24 * 7, "VIP 7 dias", ""], ["vip", 24 * 30, "VIP 30 dias", ""], ["xp", 24, "XP 24h", "boost"], ["gold", 24, "Ouro 24h", "boost"], ["quality", 24, "Qualidade 24h", "boost"], ["coins", 100000, "+100 mil", "ouro"]];
+let current = null;
+async function openPlayer(name) {
+  current = name;
+  $("drawer").replaceChildren(el("div", { className: "empty" }, el("span", { className: "spin" }), " Carregando…"));
+  $("drawer").classList.add("on"); $("shade").classList.add("on");
+  await drawPlayer();
+}
+function closeDrawer() { current = null; $("drawer").classList.remove("on"); $("shade").classList.remove("on"); }
+$("shade").onclick = closeDrawer; addEventListener("keydown", (e) => e.key === "Escape" && closeDrawer());
+const gift = (kind, amount, item) => call("/api/admin/grant", { username: current, kind, amount, item, reason: $("why")?.value || "teste beta" });
+
+async function drawPlayer() {
+  if (!current) return;
+  const d = await call("/api/admin/user?username=" + encodeURIComponent(current)), u = d.user;
+  const quick = el("div", { className: "grid quick" }, ...QUICK.map(([k, n, l, s]) => { const b = el("button", {}, el("span", { className: "e", textContent: GIFTS[k][0] }), el("span", { textContent: l }), s ? el("small", { textContent: s }) : null); b.onclick = () => act(() => gift(k, n), `${l} → ${u.username} ✓`); return b; }));
+  const kind = el("select"), amt = el("input", { type: "number", value: 100 }), extra = el("select"), why = el("input", { id: "why", value: "teste beta", placeholder: "motivo" }), hint = el("div", { className: "muted full", style: "font-size:12px" });
+  for (const [v, [ic, l]] of Object.entries(GIFTS)) kind.append(new Option(ic + " " + l, v));
+  const sync = () => {
+    extra.replaceChildren(); extra.hidden = !["item", "essence"].includes(kind.value);
+    if (kind.value === "item") for (const [v, l] of Object.entries(ITEMS)) extra.append(new Option(l, v));
+    if (kind.value === "essence") for (let i = 0; i < 50; i++) extra.append(new Option("🔮 Mapa " + (i + 1), i));
+    hint.textContent = `Valor em ${GIFTS[kind.value][2]}${GIFTS[kind.value][2] === "horas" ? " (24 = 1 dia)" : ""}. Use número negativo para remover.`;
+  };
+  kind.onchange = sync; sync();
+  const form = el("form", { className: "form" }, kind, amt, extra, el("input", { className: "full", hidden: true }), why, hint, el("button", { className: "primary", textContent: "🎁 Enviar presente" }));
+  why.className = "full";
+  form.onsubmit = (e) => { e.preventDefault(); const n = Math.trunc(Number(amt.value)); const what = GIFTS[kind.value][1] + (extra.hidden ? "" : " (" + extra.selectedOptions[0]?.text + ")");
+    if (!n) return toast("Digite uma quantidade.", true);
+    if (!confirm(`${n > 0 ? "Dar" : "Remover"} ${Math.abs(n)} ${GIFTS[kind.value][2] === "horas" ? "horas de " : ""}${what} ${n > 0 ? "para" : "de"} ${u.username}?`)) return;
+    act(() => gift(kind.value, n, extra.hidden ? undefined : extra.value), "Presente enviado ✓"); };
+
+  const mod = el("div", { className: "actions" },
+    u.locked ? btn("🔓 Desbloquear conta", () => call("/api/admin/unlock", { username: u.username })) : btn("🔒 Bloquear conta", () => { const reason = prompt("Motivo do bloqueio:"); return reason ? call("/api/admin/lock", { username: u.username, reason }) : false; }, "danger"),
+    u.kyc !== "verificado" ? btn("🪪 Aprovar identidade", () => call("/api/admin/kyc", { username: u.username, status: "verificado" })) : null);
+
+  $("drawer").replaceChildren(
+    el("div", { className: "dhead" }, avatar(u.username), el("div", {}, el("h3", { textContent: u.username }), el("div", { className: "muted", textContent: `${u.email} · criada ${when(u.created)} · visto ${ago(u.seen)}` })), el("button", { className: "ghost x", textContent: "✕", onclick: closeDrawer })),
+    tags(u),
+    el("div", { className: "grid kpis mini", style: "margin-top:14px" }, ...[["💎", "Diamantes", u.diamonds], ["🪙", "Ouro", u.coins], ["⭐", "XP", u.xp], ["🌐", "IPs", u.ips]].map(([ic, l, v]) => el("div", { className: "kpi" }, el("span", { className: "ic", textContent: ic }), el("span", { className: "lbl", textContent: l }), el("b", { textContent: fmt(v) })))),
+    el("div", { className: "panel" }, el("h3", { textContent: "⚡ Presentes rápidos" }), quick),
+    el("div", { className: "panel" }, el("h3", { textContent: "🎁 Presente personalizado" }), form),
+    el("div", { className: "panel" }, el("h3", { textContent: "🛡️ Moderação" }), mod, u.locked ? el("p", { className: "bad", textContent: "Bloqueada: " + u.locked.reason }) : null),
+    el("div", { className: "panel" }, el("h3", { textContent: "📜 Extrato" }), ledgerList(d.ledger)),
+    el("div", { className: "panel" }, el("h3", { textContent: "🔄 Trocas" }), table(d.trades, [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["price", "💎"]])));
+}
+const btn = (label, fn, cls) => { const b = el("button", { textContent: label, className: cls || "" }); b.onclick = () => act(fn); return b; };
+const ICON = { admin: "🎁", compra: "🛒", stripe: "💳", venda: "🏷️", saque: "💸", vip: "👑", boost: "⚡" };
+function ledgerList(rows) {
+  if (!rows.length) return el("div", { className: "empty", textContent: "Sem movimentações." });
+  return el("div", { className: "tl" }, ...rows.map((r) => {
+    const k = Object.keys(ICON).find((x) => String(r.type).includes(x));
+    const d = r.type === "admin" ? `${GIFTS[r.kind]?.[1] || r.kind} ${r.diamonds ?? r.horas ?? r.ouro ?? r.qtd ?? ""}${r.horas != null ? "h" : ""}${r.item ? " · " + (ITEMS[r.item] || r.item) : ""}${r.essencia != null ? " · mapa " + (r.essencia + 1) : ""}` : (r.fish ?? r.item ?? r.pack ?? "");
+    const v = r.type === "admin" ? (r.reason || "") : (r.diamonds != null ? (r.diamonds > 0 ? "+" : "") + fmt(r.diamonds) + " 💎" : "");
+    return el("div", { className: "tl-row" }, el("span", { className: "e", textContent: ICON[k] || "•" }), el("div", {}, el("span", { textContent: (r.type === "admin" ? "Presente do admin" : r.type) + (d ? " — " + d : "") }), el("small", { textContent: when(r.at) })), el("span", { className: "muted", textContent: v }));
+  }));
+}
+function giftList(rows) {
+  if (!rows.length) return el("div", { className: "empty", textContent: "Nenhum presente dado ainda. Abra um jogador para começar." });
+  return el("div", { className: "tl" }, ...rows.map((r) => {
+    const amt = r.diamonds ?? r.horas ?? r.ouro ?? r.qtd;
+    const what = `${amt > 0 ? "+" : ""}${fmt(amt)}${r.horas != null ? "h" : ""} ${GIFTS[r.kind]?.[1] || r.kind}${r.item ? " · " + (ITEMS[r.item] || r.item) : ""}${r.essencia != null ? " · mapa " + (r.essencia + 1) : ""}`;
+    const row = el("div", { className: "tl-row", style: "cursor:pointer" }, el("span", { className: "e", textContent: GIFTS[r.kind]?.[0] || "🎁" }), el("div", {}, el("b", { textContent: r.username }), " ", el("span", { textContent: what }), el("small", { textContent: when(r.at) + (r.reason ? " · " + r.reason : "") })), el("span", { className: "muted", textContent: "›" }));
+    row.onclick = () => openPlayer(r.username);
+    return row;
+  }));
+}
+async function gifts() { $("gifts").replaceChildren(giftList((await call("/api/admin/log")).log)); }
+
+// Saques
 let wdFilter = "pendente";
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const copyBtn = (label, text) => { const b = el("button", { textContent: label }); b.onclick = async () => { await navigator.clipboard.writeText(String(text)); msg("Copiado: " + label); }; return b; };
+const copyBtn = (label, text) => { const b = el("button", { textContent: label }); b.onclick = async () => { await navigator.clipboard.writeText(String(text)); toast("Copiado: " + label); }; return b; };
 async function withdrawals() {
   const all = (await call("/api/admin/withdrawals")).withdrawals.slice().reverse();
   const pend = all.filter((r) => r.status === "pendente");
-  $("wd-sum").textContent = `· ${pend.length} pendente(s) · ${pend.reduce((t, r) => t + r.usdt, 0).toFixed(2)} USDT a pagar`;
+  badge("b-wd", pend.length);
+  $("wd-sum").textContent = `${pend.length} pendente(s) · ${pend.reduce((t, r) => t + r.usdt, 0).toFixed(2)} USDT a pagar`;
   const list = all.filter((r) => !wdFilter || r.status === wdFilter);
-  if (!list.length) return put("wd", el("p", { className: "muted", textContent: "Nada por aqui." }));
-  put("wd", el("div", { className: "wd-cards" }, ...list.map((r) => {
+  if (!list.length) return $("wd").replaceChildren(el("div", { className: "panel empty", textContent: "Nada por aqui." }));
+  $("wd").replaceChildren(el("div", { className: "wd-cards" }, ...list.map((r) => {
     const okAll = r.kyc === "verificado" && !r.locked && (r.age ?? 0) >= 18;
     const card = el("div", { className: "wd-card " + r.status },
-      el("div", { className: "row" }, el("b", { textContent: r.username || "?" }), el("span", { className: "muted", textContent: when(r.created) + " · " + r.status })),
+      el("div", { className: "who" }, avatar(r.username), el("div", {}, el("b", { textContent: r.username || "?" }), el("small", { textContent: when(r.created) + " · " + r.status }))),
       el("div", { className: "big", textContent: r.usdt.toFixed(2) + " USDT" }),
-      el("div", { className: "muted", textContent: `${r.diamonds} 💎 · taxa ${Math.round((r.fee || 0) * 100)}% · rede Solana` }),
+      el("div", { className: "muted", textContent: `${fmt(r.diamonds)} 💎 · taxa ${Math.round((r.fee || 0) * 100)}% · rede Solana` }),
       el("div", { className: okAll ? "ok" : "warn", textContent: `Identidade: ${r.kyc} · idade: ${r.age ?? "?"} · investido: R$ ${((r.invested || 0) / 100).toFixed(2)}${r.locked ? " · CONTA BLOQUEADA" : ""}` }),
       el("code", { textContent: r.address }),
-      el("div", { className: "row" }, copyBtn("Copiar endereço", r.address), copyBtn("Copiar valor", r.usdt.toFixed(2)), el("a", { href: "https://solscan.io/account/" + encodeURIComponent(r.address), target: "_blank", rel: "noopener noreferrer", textContent: "ver carteira" })));
-    if (r.txid) card.append(el("a", { href: "https://solscan.io/tx/" + encodeURIComponent(r.txid), target: "_blank", rel: "noopener noreferrer", textContent: "ver transação" }));
+      el("div", { className: "row" }, copyBtn("Copiar endereço", r.address), copyBtn("Copiar valor", r.usdt.toFixed(2)), el("a", { href: "https://solscan.io/account/" + encodeURIComponent(r.address), target: "_blank", rel: "noopener noreferrer", textContent: "ver carteira ↗" })));
+    if (r.txid) card.append(el("a", { href: "https://solscan.io/tx/" + encodeURIComponent(r.txid), target: "_blank", rel: "noopener noreferrer", textContent: "ver transação ↗" }));
     if (r.status === "pendente") {
-      const tx = el("input", { placeholder: "ID da transação (txid) depois de pagar", size: 40 });
-      const pay = el("button", { className: "pay", textContent: "Confirmar pago" });
-      pay.onclick = () => run(() => { if (!tx.value.trim()) throw Error("Cole o ID da transação antes."); if (!confirm(`Confirmar que você já enviou ${r.usdt.toFixed(2)} USDT para ${r.username}?`)) return; return call("/api/admin/withdrawal", { id: r.id, action: "pago", txid: tx.value.trim() }); });
-      const no = el("button", { className: "no", textContent: "Recusar (devolve 💎)" });
-      no.onclick = () => run(() => confirm("Recusar e devolver os diamantes ao jogador?") && call("/api/admin/withdrawal", { id: r.id, action: "recusar" }));
-      const kyc = el("button", { textContent: "Aprovar identidade" });
-      kyc.onclick = () => run(() => call("/api/admin/kyc", { username: r.username, status: "verificado" }));
-      card.append(tx, el("div", { className: "row" }, pay, no, r.kyc !== "verificado" ? kyc : ""));
+      const tx = el("input", { placeholder: "ID da transação (txid) depois de pagar" });
+      const pay = el("button", { className: "primary", textContent: "✓ Confirmar pago" });
+      pay.onclick = () => act(() => { if (!tx.value.trim()) throw Error("Cole o ID da transação antes."); if (!confirm(`Confirmar que você já enviou ${r.usdt.toFixed(2)} USDT para ${r.username}?`)) return false; return call("/api/admin/withdrawal", { id: r.id, action: "pago", txid: tx.value.trim() }); });
+      const no = el("button", { className: "danger", textContent: "Recusar (devolve 💎)" });
+      no.onclick = () => act(() => confirm("Recusar e devolver os diamantes ao jogador?") ? call("/api/admin/withdrawal", { id: r.id, action: "recusar" }) : false);
+      card.append(tx, el("div", { className: "row" }, pay, no, r.kyc !== "verificado" ? btn("🪪 Aprovar identidade", () => call("/api/admin/kyc", { username: r.username, status: "verificado" })) : null));
     }
     return card;
   })));
 }
-document.querySelectorAll(".wd-tabs button").forEach((b) => (b.onclick = () => { wdFilter = b.dataset.f; document.querySelectorAll(".wd-tabs button").forEach((x) => x.classList.toggle("on", x === b)); run(withdrawals); }));
-async function users() {
-  const u = (await call("/api/admin/users?q=" + encodeURIComponent($("q").value))).users;
-  put("users", table(u, [["username", "Usuário"], ["email", "E-mail"], ["age", "Idade"], [(r) => when(r.created), "Criada"], [(r) => when(r.seen), "Visto"], ["diamonds", "💎"], ["earned", "Ganho"], ["kyc", "KYC"], [(r) => (r.locked ? "bloqueada: " + r.locked.reason : ""), "Bloqueio"]],
-    (r) => [["Detalhes", () => detail(r.username)], r.locked ? ["Desbloquear", () => call("/api/admin/unlock", { username: r.username })] : ["Bloquear", () => { const reason = prompt("Motivo do bloqueio:"); if (reason) return call("/api/admin/lock", { username: r.username, reason }); }], ["KYC ok", () => call("/api/admin/kyc", { username: r.username, status: "verificado" })]]));
+document.querySelectorAll("#wdSeg button").forEach((b) => (b.onclick = () => { wdFilter = b.dataset.f; document.querySelectorAll("#wdSeg button").forEach((x) => x.classList.toggle("on", x === b)); withdrawals().catch((e) => toast(e.message, true)); }));
+
+async function flags() {
+  const f = (await call("/api/admin/flags")).flags;
+  badge("b-fl", f.filter((x) => x.status === "aberto").length);
+  $("flags").replaceChildren(table(f, [[(r) => when(r.at), "Quando"], ["kind", "Tipo"], ["buyer", "Comprador"], ["seller", "Vendedor"], [(r) => r.price ?? r.count ?? "", "Valor/qtd"], [(r) => el("span", { className: "tag" + (r.status === "abuso" ? " lock" : ""), textContent: r.status }), "Situação"]],
+    (r) => [["✓ Normal", () => call("/api/admin/flag", { id: r.id, status: "ok" })], ["🚩 Abuso", () => call("/api/admin/flag", { id: r.id, status: "abuso" }), "danger"], ["🔒 Bloquear comprador", () => call("/api/admin/lock", { username: r.buyer, reason: "abuso no mercado (" + r.kind + ")" }), "danger"]]));
 }
-async function detail(name) {
-  const d = await call("/api/admin/user?username=" + encodeURIComponent(name));
-  const box = document.createElement("div");
-  box.append(giftForm(name), Object.assign(document.createElement("h2"), { textContent: "Extrato de " + name }),
-    table(d.ledger, [[(r) => when(r.at), "Quando"], ["type", "Tipo"], ["diamonds", "💎"], [(r) => r.fish ?? r.item ?? r.pack ?? "", "Item"]]),
-    Object.assign(document.createElement("h2"), { textContent: "Trocas" }),
-    table(d.trades, [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["price", "💎"]]));
-  put("detail", box);
+async function trades() {
+  const t = (await call("/api/admin/trades")).trades;
+  $("trades").replaceChildren(table(t.slice(0, 50), [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["fish", "Espécie"], [(r) => fmt(r.price), "Preço 💎"], [(r) => fmt(r.fee), "Taxa"]]));
 }
-// Presentes para testes do beta: tudo fica registrado no extrato do jogador.
-const GIFTS = [["diamonds", "💎 Diamantes", "quantidade"], ["vip", "👑 VIP", "horas (24 = 1 dia)"], ["xp", "⭐ Boost XP", "horas"], ["gold", "🪙 Boost ouro", "horas"], ["quality", "✨ Boost qualidade", "horas"], ["coins", "🪙 Ouro", "quantidade"], ["item", "🎒 Item", "quantidade"], ["essence", "🔮 Essência", "quantidade"]];
-const ITEMS = ["ficha", "perola", "fragmento", "ovo", "fragaq", "pocao"];
-function giftForm(name) {
-  const f = document.createElement("form"), el = (t, p) => Object.assign(document.createElement(t), p);
-  const kind = el("select"), amt = el("input", { type: "number", value: 100, style: "width:110px" }), extra = el("input", { placeholder: "item ou mapa", style: "width:120px" }), why = el("input", { placeholder: "motivo (beta)", value: "teste beta" });
-  for (const [v, l] of GIFTS) kind.append(new Option(l, v));
-  const hint = el("small", { className: "muted" });
-  const sync = () => { const g = GIFTS.find((x) => x[0] === kind.value); hint.textContent = " " + g[2] + (kind.value === "item" ? " · itens: " + ITEMS.join(", ") : kind.value === "essence" ? " · mapa 0–49" : "") + " · negativo remove"; extra.hidden = !["item", "essence"].includes(kind.value); };
-  kind.onchange = sync; sync();
-  f.append(el("h2", { textContent: "🎁 Presentear " + name }), kind, " ", amt, " ", extra, " ", why, " ", el("button", { textContent: "Enviar" }), hint);
-  f.onsubmit = (e) => { e.preventDefault(); const n = Number(amt.value); if (!confirm("Dar " + n + " (" + kind.selectedOptions[0].text + ") para " + name + "?")) return;
-    run(async () => { await call("/api/admin/grant", { username: name, kind: kind.value, amount: n, item: extra.value.trim(), reason: why.value }); await detail(name); }); };
-  return f;
+async function cfg() {
+  const c = await call("/api/config");
+  $("cfg").replaceChildren(...[["db", "Banco de dados (Postgres)"], ["stripe", "Pix e cartão (Stripe)"], ["mail", "E-mail de recuperação (Resend)"], ["crypto", "Depósito USDT (NOWPayments)"], ["withdraw", "Saque aberto"]].map(([k, l]) => { const on = k === "db" ? c.db === "postgres" : !!c[k]; return el("span", { className: "chip " + (on ? "on" : "off"), textContent: (on ? "✅ " : "⚪ ") + l + (on ? "" : " — desligado") }); }));
+  $("apiInfo").textContent = "API: " + API;
 }
-async function enter() { try { await load(); $("app").hidden = false; msg("Conectado a " + API); } catch (e) { $("app").hidden = true; msg(e.message, "bad"); } }
-$("go").onclick = () => { sessionStorage.setItem("pf-admin", $("tok").value.trim()); $("tok").value = ""; enter(); };
-$("out").onclick = () => { sessionStorage.removeItem("pf-admin"); $("app").hidden = true; msg("Saiu."); };
-$("find").onclick = () => run(users);
+
+const VIEWS = { home, players, gifts, wd: withdrawals, abuse: flags, trades, cfg };
+let busy = false;
+async function refresh() {
+  if (busy) return; busy = true; $("refresh").disabled = true;
+  try { await VIEWS[view](); if (current) await drawPlayer(); } catch (e) { toast(e.message, true); if (/Token|ADMIN_TOKEN/.test(e.message)) logout(e.message); }
+  finally { busy = false; $("refresh").disabled = false; }
+}
+async function enter() {
+  $("go").disabled = true;
+  $("loginMsg").replaceChildren(el("span", { className: "spin" }), " Conectando…");
+  try { await call("/api/admin/stats"); $("login").hidden = true; $("app").hidden = false; $("loginMsg").textContent = ""; show("home"); }
+  catch (e) { sessionStorage.removeItem("pf-admin"); $("loginMsg").className = "bad"; $("loginMsg").textContent = e.message; }
+  finally { $("go").disabled = false; }
+}
+function logout(m) { sessionStorage.removeItem("pf-admin"); closeDrawer(); $("app").hidden = true; $("login").hidden = false; $("loginMsg").className = m ? "bad" : "muted"; $("loginMsg").textContent = m || "Você saiu."; }
+$("loginForm").onsubmit = (e) => { e.preventDefault(); sessionStorage.setItem("pf-admin", $("tok").value.trim()); $("tok").value = ""; $("loginMsg").className = "muted"; enter(); };
+$("out").onclick = () => logout();
+$("refresh").onclick = () => refresh();
+$("searchForm").onsubmit = (e) => { e.preventDefault(); refresh(); };
 if (tok()) enter();
 </script>
 </body>
