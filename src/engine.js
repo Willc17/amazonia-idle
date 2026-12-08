@@ -28,7 +28,7 @@ import {
   offlineLimit,
   stopRun,
 } from "./journey.js";
-import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX, gearEff, gearCost, GEAR_MAX, ESSENCE_DROP } from "./data.js";
+import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX, gearEff, gearGate, gearCost, GEAR_MAX, ESSENCE_DROP } from "./data.js";
 
 // Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
@@ -79,7 +79,9 @@ export const fresh = () => ({
 });
 export const level = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 export const power = (s) =>
-  recipes.reduce((sum, r) => sum + gearEff(s.gear[r.id]), 0) / 5;
+  recipes.reduce((sum, r) => sum + gearGate(s.gear[r.id]), 0) / 5;
+// Força só para a chance de captura (curva espalhada pelos 1000 níveis).
+export const catchPower = (s) => recipes.reduce((sum, r) => sum + gearEff(s.gear[r.id]), 0) / 5;
 export const capacity = (s) =>
   200 + s.dock * 50 + (s.improvements?.hold || 0) * 50;
 export const cycleSeconds = (s) =>
@@ -163,7 +165,7 @@ function essenceRoll(now, s) {
 }
 export function catchBonus(s, now = Date.now(), baitBonus = 0) {
   const pet = s.activities ? petBonus(s) : { chance: 0 };
-  return power(s) * 0.055 + baitBonus + rodChance(s) + eventAt(now).chance + pet.chance + profile(s).chance + environmentAt(now, s.area).chance + (s.research.ranks?.[s.area] || 0) * 0.005;
+  return catchPower(s) * 0.055 + baitBonus + rodChance(s) + eventAt(now).chance + pet.chance + profile(s).chance + environmentAt(now, s.area).chance + (s.research.ranks?.[s.area] || 0) * 0.005;
 }
 // Explicação por espécie do ponto atual: chance de aparecer (peso no sorteio) e de capturar (sem isca).
 export function areaOdds(s, now = Date.now()) {
@@ -349,10 +351,10 @@ export function upgrade(s, id) {
   const n = s.gear[id], c = gearCost(r, n), cost = c.coins, mat = c.mat;
   const ess = c.essence, have = ess === null ? 0 : s.essences?.[ess] || 0;
   // Confere tudo antes de debitar.
-  if (n >= GEAR_MAX || s.coins < cost || s.materials[r.mat] < mat || (ess !== null && have < 1)) return false;
+  if (n >= GEAR_MAX || s.coins < cost || s.materials[r.mat] < mat || (ess !== null && have < c.essQty)) return false;
   s.coins -= cost;
   s.materials[r.mat] -= mat;
-  if (ess !== null) s.essences[ess] = have - 1;
+  if (ess !== null) s.essences[ess] = have - c.essQty;
   s.gear[id]++;
   return true;
 }

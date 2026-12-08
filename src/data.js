@@ -184,13 +184,18 @@ export const recipes = [
   { id: "bait", name: "Isca", icon: "🪱", base: 45, mat: "fibra" },
 ];
 // Equipamento 1–1000. O efeito na chance é o ORIGINAL e para no Nv 10 (decisão do dono): acima disso é só progressão/marcos.
-export const GEAR_MAX = 1000, ESSENCE_EVERY = 10, ESSENCE_DROP = 0.0025;
-export const gearEff = (n) => Math.min(10, n);
+export const GEAR_MAX = 1000, ESSENCE_EVERY = 10, ESSENCE_DROP = 0.001;
+// Desde 09/12/2026 (dono): o mesmo teto de antes (+27,5% por item) agora se espalha pelos 1000 níveis: +0,0275% por nível.
+// gearEff: só para a CHANCE de captura. gearGate: força usada em requisitos (técnicas, mapas, chefões), igual ao original.
+export const gearGate = (n) => Math.min(10, n);
+export const gearEff = (n) => Math.min(10, (10 * Math.max(0, Math.min(GEAR_MAX, n))) / GEAR_MAX);
 // Custo para subir do nível n para n+1. Até 10: igual ao original.
-export const gearCost = (r, n) => n < 10 ? { coins: r.base * n, mat: n * 2, essence: null } : {
+export const gearCost = (r, n) => n < 10 ? { coins: r.base * n, mat: n * 2, essence: null, essQty: 0 } : {
   coins: Math.round(r.base * n * Math.pow(n / 10, 1.5)), mat: Math.round(n * 2 * Math.pow(n / 10, 0.5)),
   // Cada marco de 10 (10→11, 20→21, ...) pede 1 Essência de um mapa: o mapa do marco, em ordem; depois do 500 recomeça.
   essence: n % ESSENCE_EVERY === 0 ? (n / ESSENCE_EVERY - 1) % areas.length : null,
+  // Quantas essências o marco pede: 1 até o 100, +1 a cada 100 níveis (máx. 10).
+  essQty: n % ESSENCE_EVERY === 0 ? Math.min(10, 1 + Math.floor(n / 100)) : 0,
 };
 // Bônus de captura de UM item no nível n, em % de aumento na chance (fórmula do motor: 0,055 por ponto de força ÷ 5 itens × 2,5).
 export const gearCatchPct = (n) => (gearEff(n) / 5) * 0.055 * 2.5 * 100;
