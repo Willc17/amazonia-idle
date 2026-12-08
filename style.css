@@ -2737,3 +2737,6 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 #pull-box .pull-btn{font-size:22px;padding:14px;animation:pullPulse .8s ease-in-out infinite}
 @keyframes pullPulse{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#pull-box .pull-btn{animation:none}}
+#pull-box .pull-card{animation:pullIn .2s ease-out,pullFlash 1s ease-in-out 3}
+@keyframes pullFlash{50%{box-shadow:0 0 40px 10px color-mix(in srgb,var(--rc) 80%,transparent)}}
+@media (prefers-reduced-motion:reduce){#pull-box .pull-card{animation:none}}

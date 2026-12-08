@@ -16,6 +16,8 @@ export function createSound({ enabled = false, volume = 0.35 } = {}) {
   }
   // Cada nota: [frequência, início, duração, forma, volume relativo]. Sons sintetizados, sem amostras.
   const SONGS = {
+  // Alerta de fisgada: dois toques agudos subindo, curto e chamativo.
+  hook: [[880, 0, 0.09, "square", 0.7], [1320, 0.11, 0.09, "square", 0.7], [880, 0.26, 0.09, "square", 0.7], [1320, 0.37, 0.14, "square", 0.8]],
     capture: [[523, 0, 0.1], [659, 0.1, 0.12], [784, 0.22, 0.18]],
     escape: [[330, 0, 0.12], [220, 0.12, 0.2]],
     complete: [[392, 0, 0.12], [523, 0.12, 0.12], [659, 0.24, 0.25]],

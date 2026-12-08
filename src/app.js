@@ -1401,12 +1401,29 @@ setInterval(() => {
 // Fisgada manual (sem VIP): peixe Raro+ fica na linha; o jogador puxa quando o marcador está na faixa verde.
 const RAR_N = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RAR_C = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
 const pullUi = { key: "", miss: 0, busy: false, done: "" };
+// Alertinha ao fisgar: som, vibração, aviso na tela e título da aba piscando (se a aba estiver em segundo plano).
+let titleBlink = 0;
+function hookAlert(f) {
+  if (state.prefs?.sndCatch !== false) sound.play("hook");
+  try { navigator.vibrate?.([120, 60, 120]); } catch {}
+  toast("🎣 FISGOU! Clique em PUXAR antes do peixe escapar.");
+  clearInterval(titleBlink);
+  const base = document.title.replace(/^🎣 .*? · /, "");
+  let on = false, n = 0;
+  titleBlink = setInterval(() => {
+    on = !on; n++;
+    document.title = on ? "🎣 FISGOU! · " + base : base;
+    if (n > 40 || !state.hooked) { clearInterval(titleBlink); document.title = base; }
+  }, 500);
+  if (document.hidden && globalThis.Notification?.permission === "granted") { try { new Notification("🎣 Peixe fisgado!", { body: (f?.name || "Peixe") + " está na linha: volte e puxe!", tag: "planetfish-hook" }); } catch {} }
+}
 function pullTick() {
   const h = state.hooked, box = document.getElementById("pull-box") || Object.assign(document.createElement("div"), { id: "pull-box", hidden: true });
   if (!box.isConnected) { document.body.appendChild(box); box.addEventListener("click", pullClick); }
   const left = h ? h.exp - (Date.now() + (online.skew || 0)) : 0, key = h ? h.id + ":" + h.at : "";
   if (pullUi.key && pullUi.key !== key && pullUi.done !== pullUi.key) toast("O peixe escapou da linha. Com VIP a captura é automática.");
   if (!h || left <= 0) { if (h && left <= 0 && pullUi.done !== key) { pullUi.done = key; toast("Tarde demais: o peixe escapou. Com VIP a disputa é automática."); } pullUi.key = h && left > 0 ? key : ""; box.hidden = true; return; }
+  if (pullUi.key !== key) hookAlert(fish[h.id]);
   pullUi.key = key;
   const f = fish[h.id], r = f.rarity, zone = PULL_ZONE[r] || 20, st = Date.now() + (online.skew || 0);
   const pos = pullMarker(h, st), inZone = pullInZone(h, st);
