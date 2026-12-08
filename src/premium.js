@@ -91,7 +91,7 @@ export const shopTerms = [
 // Visão da carteira para a interface (somente exibição; a verdade fica no servidor).
 let view = { diamonds: null, ledger: [] };
 export function setWalletView(w) {
-  view = { diamonds: Number.isFinite(w?.diamonds) ? w.diamonds : null, ledger: Array.isArray(w?.ledger) ? w.ledger.slice(0, 20) : [] };
+  view = { diamonds: Number.isFinite(w?.diamonds) ? w.diamonds : null, earned: Number.isFinite(w?.earned) ? w.earned : 0, ledger: Array.isArray(w?.ledger) ? w.ledger.slice(0, 20) : [] };
   setEntitlements(w?.entitlements);
 }
 export const walletView = () => view;
