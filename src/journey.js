@@ -1,5 +1,5 @@
 import { validateRetention } from "./retention.js";
-import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf } from "./data.js";
+import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearEff } from "./data.js";
 import {
   techniques,
   baitTypes,
@@ -23,7 +23,7 @@ import { validateTrophies } from "./trophies.js";
 import { blankCup, validateCup, cupAllowed } from "./cup.js";
 const rank = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 const strength = (s) =>
-  ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + s.gear[k], 0) /
+  ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + gearEff(s.gear[k]), 0) /
   5;
 export const blankReport = () => ({
   startedAt: 0,

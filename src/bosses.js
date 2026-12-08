@@ -1,9 +1,9 @@
 // Chefões lendários: um por região, baseado na espécie de maior porte da região.
 // Modo "Lendário" no plano: cada tentativa causa dano; a vida persiste; derrotar sobe o nível do chefão.
-import { fish, areas, regions, regionOf } from "./data.js";
+import { fish, areas, regions, regionOf, gearEff } from "./data.js";
 import { rodChance } from "./relics.js";
 
-const gearPower = (s) => ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + s.gear[k], 0) / 5;
+const gearPower = (s) => ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + gearEff(s.gear[k]), 0) / 5;
 export const bossSpecies = regions.map((_, r) => {
   const pool = fish.filter((f) => regionOf(f.area) === r);
   return pool.reduce((a, b) => (b.max * (b.rarity + 1) > a.max * (a.rarity + 1) ? b : a), pool[0]);

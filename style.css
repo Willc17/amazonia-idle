@@ -2740,3 +2740,4 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 #pull-box .pull-card{animation:pullIn .2s ease-out,pullFlash 1s ease-in-out 3}
 @keyframes pullFlash{50%{box-shadow:0 0 40px 10px color-mix(in srgb,var(--rc) 80%,transparent)}}
 @media (prefers-reduced-motion:reduce){#pull-box .pull-card{animation:none}}
+.gear-scale{margin-top:12px}.gear-scale summary{cursor:pointer;font-weight:800;color:#ffd86b}.gear-panel .tile small{display:block;font-size:11px}.good{color:#7be3a2}

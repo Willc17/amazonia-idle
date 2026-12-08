@@ -28,7 +28,7 @@ import {
   offlineLimit,
   stopRun,
 } from "./journey.js";
-import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
+import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX, gearEff, gearCost, GEAR_MAX, ESSENCE_DROP } from "./data.js";
 
 // Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
@@ -51,6 +51,7 @@ export const fresh = () => ({
   unlocked: [0],
   gear: { rod: 1, reel: 1, line: 1, hook: 1, bait: 1 },
   materials: { madeira: 6, metal: 6, fibra: 6 },
+  essences: {},
   bag: [],
   records: {},
   caught: 0,
@@ -78,7 +79,7 @@ export const fresh = () => ({
 });
 export const level = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 export const power = (s) =>
-  recipes.reduce((sum, r) => sum + s.gear[r.id], 0) / 5;
+  recipes.reduce((sum, r) => sum + gearEff(s.gear[r.id]), 0) / 5;
 export const capacity = (s) =>
   200 + s.dock * 50 + (s.improvements?.hold || 0) * 50;
 export const cycleSeconds = (s) =>
@@ -154,6 +155,12 @@ export const pullInZone = (h, t) => Math.abs(pullMarker(h, t) - 50) <= PULL_ZONE
 export const PULL_RULE = { on: true };
 export const needsPull = (s, f, now, options = {}) => PULL_RULE.on && !options.forced && options.pull !== false && !!s.wallet && f.rarity >= PULL_RARITY && !premiumMult(now).vip;
 // Soma de bônus de captura (pura: não consome isca nem RNG). Usada pelo motor e pela explicação na tela.
+// Sorteio da essência: hash do instante + estado (não usa o rng, então sementes e replays continuam iguais).
+function essenceRoll(now, s) {
+  let h = 2166136261 ^ (s.area | 0);
+  for (const v of [Math.floor(now / 1000), now % 1000, s.xp | 0, s.caught | 0]) { h = Math.imul(h ^ (v & 0xffff), 16777619); h = Math.imul(h ^ (v >>> 16), 16777619); }
+  return ((h >>> 0) % 1000000) / 1000000;
+}
 export function catchBonus(s, now = Date.now(), baitBonus = 0) {
   const pet = s.activities ? petBonus(s) : { chance: 0 };
   return power(s) * 0.055 + baitBonus + rodChance(s) + eventAt(now).chance + pet.chance + profile(s).chance + environmentAt(now, s.area).chance + (s.research.ranks?.[s.area] || 0) * 0.005;
@@ -187,6 +194,8 @@ export function catchFish(s, rng = Math.random, options = {}) {
     pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
   // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
   const chance = catchChance(f.rarity, catchBonus(s, now, bait.bonus)) + (onShoal(s, now) ? SHOAL_BONUS : 0);
+  // Essência do mapa: drop raríssimo em qualquer briga fora do santuário (não usa o rng do sorteio, para não mudar sementes).
+  if (!options.forced && !sanctuary && essenceRoll(now, s) < ESSENCE_DROP) { s.essences ||= {}; s.essences[s.area] = (s.essences[s.area] || 0) + 1; s.lastEssence = { area: s.area, at: now }; }
   // Sem VIP a linha só segura um peixe por vez: se já há um esperando o puxão, o novo escapa.
   const pullIt = needsPull(s, f, now, options), lineBusy = pullIt && s.hooked && now < s.hooked.exp;
   const prem = premiumMult(now);
@@ -337,12 +346,13 @@ export function catchFish(s, rng = Math.random, options = {}) {
 export function upgrade(s, id) {
   const r = recipes.find((r) => r.id === id);
   if (!r) return false;
-  const n = s.gear[id],
-    cost = r.base * n,
-    mat = n * 2;
-  if (n >= 10 || s.coins < cost || s.materials[r.mat] < mat) return false;
+  const n = s.gear[id], c = gearCost(r, n), cost = c.coins, mat = c.mat;
+  const ess = c.essence, have = ess === null ? 0 : s.essences?.[ess] || 0;
+  // Confere tudo antes de debitar.
+  if (n >= GEAR_MAX || s.coins < cost || s.materials[r.mat] < mat || (ess !== null && have < 1)) return false;
   s.coins -= cost;
   s.materials[r.mat] -= mat;
+  if (ess !== null) s.essences[ess] = have - 1;
   s.gear[id]++;
   return true;
 }
@@ -709,7 +719,7 @@ export function validate(o) {
     fail("especialização");
   if (!object(o.gear) || !object(o.materials)) fail("equipamento/material");
   for (const r of recipes) {
-    if (!integer(o.gear[r.id], 10) || o.gear[r.id] < 1) fail("equipamento");
+    if (!integer(o.gear[r.id], GEAR_MAX) || o.gear[r.id] < 1) fail("equipamento");
     s.gear[r.id] = o.gear[r.id];
   }
   for (const k of ["madeira", "metal", "fibra"]) {
@@ -809,6 +819,11 @@ export function validate(o) {
   if (o.aqua !== undefined) s.aqua = validateAqua(o.aqua);
   const hk = o.hooked;
   if (hk && typeof hk === "object" && Number.isInteger(hk.id) && fish[hk.id] && Number.isFinite(hk.weight) && hk.weight > 0 && hk.weight <= fish[hk.id].max && Number.isSafeInteger(hk.exp) && Number.isSafeInteger(hk.at)) s.hooked = { id: hk.id, weight: hk.weight, at: hk.at, exp: Math.min(hk.exp, hk.at + PULL_MS), ...(Number.isSafeInteger(hk.miss) ? { miss: hk.miss } : {}) };
+  if (o.essences !== undefined) {
+    if (!object(o.essences)) fail("essências");
+    s.essences = {};
+    for (const [k, v] of Object.entries(o.essences)) { const i = +k; if (!Number.isInteger(i) || i < 0 || i >= areas.length || !integer(v, 1e6)) fail("essências"); if (v) s.essences[i] = v; }
+  }
   if (Number.isInteger(o.spot) && o.spot >= 0 && o.spot < SPOTS) s.spot = o.spot;
   validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");

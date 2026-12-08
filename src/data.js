@@ -183,6 +183,17 @@ export const recipes = [
   { id: "hook", name: "Anzol", icon: "🪝", base: 50, mat: "metal" },
   { id: "bait", name: "Isca", icon: "🪱", base: 45, mat: "fibra" },
 ];
+// Equipamento sem teto prático (1–1000). Até o 10 é igual ao original; depois o ganho desacelera (log).
+export const GEAR_MAX = 1000, ESSENCE_EVERY = 10, ESSENCE_DROP = 0.0025;
+export const gearEff = (n) => (n <= 10 ? n : 10 + 4 * Math.log(n / 10));
+// Custo para subir do nível n para n+1. Até 10: igual ao original.
+export const gearCost = (r, n) => n < 10 ? { coins: r.base * n, mat: n * 2, essence: null } : {
+  coins: Math.round(r.base * n * Math.pow(n / 10, 1.5)), mat: Math.round(n * 2 * Math.pow(n / 10, 0.5)),
+  // Cada marco de 10 (10→11, 20→21, ...) pede 1 Essência de um mapa: o mapa do marco, em ordem; depois do 500 recomeça.
+  essence: n % ESSENCE_EVERY === 0 ? (n / ESSENCE_EVERY - 1) % areas.length : null,
+};
+// Bônus de captura de UM item no nível n, em % de aumento na chance (fórmula do motor: 0,055 por ponto de força ÷ 5 itens × 2,5).
+export const gearCatchPct = (n) => (gearEff(n) / 5) * 0.055 * 2.5 * 100;
 export const buildings = [
   ["market", "Mercado da Rosa", "Vender e trocar"],
   ["workshop", "Oficina do Bento", "Equipar e fabricar"],
