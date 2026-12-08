@@ -4,6 +4,7 @@ import { ITEM_IC } from "./aquaui.js";
 // Mochila com bolsos: visão geral de tudo o que o jogador carrega (peixes, consumíveis, raros, escamas, chocadeira, banco).
 import * as A from "./aquarium.js";
 import * as C from "./companions.js";
+import { areas } from "./data.js";
 
 export const pockets = { open: "" };
 const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
@@ -11,13 +12,14 @@ const sum = (o, keys) => keys.reduce((t, k) => t + (o[k] || 0), 0);
 const CONSUMABLES = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente", "pocao", "pocao-forte", "reanimar"];
 const RARES = ["perola", "fragmento", "ficha", "ovo"];
 
-const POCKET_IC = { fish: "fish", equip: "hook", rare: "fragment", scales: "scale", egg: "egg", collection: "chest", materials: "wood", bank: "bank", look: "hat" };
+const POCKET_IC = { essence: "fragment", fish: "fish", equip: "hook", rare: "fragment", scales: "scale", egg: "egg", collection: "chest", materials: "wood", bank: "bank", look: "hat" };
 export function pocketsScreen(s, { online }) {
   const a = s.aqua || A.freshAqua(), prot = s.bag.filter((c) => c.protected).length;
   const cards = [
     ["fish", "Peixes", "Tudo o que você pescou e guardou.", `${s.bag.length} peixes`, "bag"],
     ["equip", "Equipamento", "Anzóis, iscas, poções e reanimações.", `${fmt(sum(a.items, CONSUMABLES))} itens`, ""],
     ["rare", "Itens raros", "Pérolas, Fragmentos, Fichas de Chefe e Ovos.", `${fmt(sum(a.items, RARES))} itens`, ""],
+    ["essence", "Essências", "Item raro de cada mapa (cai em 0,25% das brigas lá). Usado nos marcos de 10 em 10 níveis do equipamento.", `${fmt(Object.values(s.essences || {}).reduce((x, y) => x + y, 0))} essências`, ""],
     ["scales", "Escamas", "Evoluem e refinam — cada peixe usa a do elemento dele.", `${fmt(a.scales.reduce((x, y) => x + y, 0))} escamas`, ""],
     ["egg", "Chocadeira", "Choque ovos e ganhe um peixe surpresa (2 h de jogo aberto).", a.egg ? `${Math.floor((100 * a.egg.prog) / a.egg.need)}% chocando` : "0/1 chocando", ""],
     ["collection", "Coleção", "Peixes protegidos: não são vendidos nem soltos.", `${prot} peixes`, "bag"],
@@ -30,6 +32,7 @@ export function pocketsScreen(s, { online }) {
   const detail =
     open === "equip" ? list(CONSUMABLES) + `<p><button data-action="aqua">Comprar na loja do Aquário</button></p>`
     : open === "rare" ? list(RARES)
+    : open === "essence" ? (Object.entries(s.essences || {}).filter(([, v]) => v > 0).length ? `<div class="aq-grid">${Object.entries(s.essences).filter(([, v]) => v > 0).map(([k, v]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi("fragment", 36, "#b9a6ff")}</span><b>Essência de ${areas[k][0]}</b><small>${fmt(v)}</small></div>`).join("")}</div>` : '<p class="muted">Nenhuma essência ainda. Pesque num mapa para ter chance de achar a dele.</p>')
     : open === "scales" ? `<div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${gi("scale", 36, e.color)}</span><b style="color:${e.color}">${e.name}</b><small>${fmt(a.scales[i])}</small></div>`).join("")}</div>`
     : open === "egg" ? `<p>${a.egg ? `Ovo chocando: ${Math.floor((100 * a.egg.prog) / a.egg.need)}% (avança só com o jogo aberto e logado).` : "Chocadeira vazia."} Ovos: ${a.items.ovo}.</p><p><button data-action="aq-incubate" ${!online || a.egg || !a.items.ovo ? "disabled" : ""}>Colocar ovo</button> <button data-action="aq-hatch" ${!online || !a.egg || a.egg.prog < a.egg.need ? "disabled" : ""}>Chocar</button></p>`
     : open === "materials" ? `<p>Madeira ${fmt(s.materials.madeira)} · Metal ${fmt(s.materials.metal)} · Fibra ${fmt(s.materials.fibra)}</p>`

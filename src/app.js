@@ -622,9 +622,9 @@ function levelUp(lv) {
   sound.play?.("capture");
 }
 const windowTitles = {
-  map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "MOCHILA", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
+  map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "PEIXES", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
   afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
-  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "MOCHILA", social: "COMUNIDADE",
+  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "INVENTÁRIO", social: "COMUNIDADE",
 };
 // Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
 const WIN_SHORT = { map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };

@@ -41,7 +41,7 @@ const D = {
   "NÍVEL RECOMENDADO": "RECOMMENDED LEVEL", "PEIXES DESTE PONTO": "FISH AT THIS SPOT", "Pescando aqui": "Fishing here", "Ir pescar aqui ▶": "Fish here ▶",
   "Desbloquear": "Unlock", "Requer nível": "Requires level", "Requer canoa (Estaleiro).": "Requires canoe (Shipyard).", "bloqueado": "locked",
   "● pescando aqui": "● fishing here", "pronto para abrir": "ready to unlock", "aberto": "open", "peixes": "fish", "até": "up to",
-  "MAPA DA BACIA": "MAP", "MOCHILA": "BAG", "CATÁLOGO": "CATALOG", "CASA DA CIÊNCIA": "SCIENCE HOUSE", "ATIVIDADES": "ACTIVITIES",
+  "MAPA DA BACIA": "MAP", "MOCHILA": "BAG", "PEIXES": "FISH", "INVENTÁRIO": "INVENTORY", "CATÁLOGO": "CATALOG", "CASA DA CIÊNCIA": "SCIENCE HOUSE", "ATIVIDADES": "ACTIVITIES",
   "AUTOMAÇÃO AVANÇADA": "ADVANCED AUTOMATION", "RELATÓRIO": "REPORT", "MERCADO DA ROSA": "ROSA'S MARKET", "OFICINA DO BENTO": "BENTO'S WORKSHOP",
   "ASSOCIAÇÃO": "GUILD", "MINHA CASA": "MY HOUSE", "ESTALEIRO": "SHIPYARD",
   "BALCÃO DE VENDA": "SELL COUNTER", "Converter peixes em ouro": "Turn fish into gold", "à venda": "for sale",

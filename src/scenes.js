@@ -51,7 +51,7 @@ const SCENES = {
   torneios: { sky: ["#0b2a4a", "#2d6fb8"], layer: "stadium", p: "confetti", icon: "medal", t: "Torneios", s: "Semanais e mensais, com prêmios" },
   itens: { sky: ["#c9853a", "#ffd6a0"], layer: "bazaar", p: "sparkle", icon: "box", t: "Mercado de itens", s: "Compre e venda por ouro" },
   // Mochila e visual
-  pockets: { sky: ["#3a5a3a", "#8ab878"], layer: "bag", p: "sparkle", icon: "backpack", t: "Mochila", s: "Cada coisa no seu bolso" },
+  pockets: { sky: ["#3a5a3a", "#8ab878"], layer: "bag", p: "sparkle", icon: "backpack", t: "Inventário", s: "Drops, itens raros, essências e materiais" },
   look: { sky: ["#6a3a8a", "#d08ab8"], layer: "wardrobe", p: "sparkle", icon: "hat", t: "Provador", s: "Deixe seu pescador com a sua cara" },
 };
 export function sceneBanner(key, extra = "") {
