@@ -2768,3 +2768,4 @@ button.primary:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 .chip{border-radius:999px}
 .tag{border-radius:999px;letter-spacing:.6px}
 @media (prefers-reduced-motion:reduce){.tile,.tile:hover{transition:none;transform:none}}
+.shop-need{display:block;color:#ffd86b;font-size:11px;margin-top:4px}

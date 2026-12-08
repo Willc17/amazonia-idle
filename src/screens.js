@@ -32,6 +32,8 @@ function diamondShop() {
       ? '<p class="shop-note">Entre na sua conta em <b>Diário de viagem</b> (engrenagem) para comprar diamantes.</p>'
       : "";
   const can = (price) => logged && w.diamonds !== null && w.diamonds >= price;
+  // Explica por que o botão está apagado (antes parecia "desativado").
+  const need = (price) => can(price) ? "" : `<small class="shop-need">${!online ? "Loja indisponível agora." : !logged ? "Entre na conta para comprar." : w.diamonds === null ? "Carregando saldo…" : `Faltam ${fmt(price - w.diamonds)} diamantes: compre um pacote acima (Pix ou cartão).`}</small>`;
   const active = [["xp", "XP +50%"], ["gold", "Ouro +50%"], ["quality", "Exemplares maiores"], ["vip", "VIP"]]
     .filter(([k]) => e[k] > Date.now())
     .map(([k, n]) => `<span class="chip on">${n} · ${left(e[k])}</span>`)
@@ -42,11 +44,11 @@ function diamondShop() {
     .join("")}</div>
 <h3>Boosts</h3><div class="tile-grid">${shopItems
     .filter((i) => i.kind !== "vip" && i.kind !== "cosmetic")
-    .map((i) => `<div class="tile">${pix(i.icon, "big")}<h4>${i.name}</h4><p>${i.text}</p><span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button></div>`)
+    .map((i) => `<div class="tile">${pix(i.icon, "big")}<h4>${i.name}</h4><p>${i.text}</p><span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button>${need(i.price)}</div>`)
     .join("")}</div>
 <h3>VIP</h3><div class="tile vip-tile">${pix("trophy", "huge")}<ul>${vipPerks.map((v) => `<li>${v}</li>`).join("")}</ul>${shopItems
     .filter((i) => i.kind === "vip")
-    .map((i) => `<span class="lv">${pix("fragment", "blue")} ${i.price} · 30 dias</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>${e.vip > Date.now() ? "Renovar" : "Ser VIP"}</button>`)
+    .map((i) => `<span class="lv">${pix("fragment", "blue")} ${i.price} · 30 dias</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>${e.vip > Date.now() ? "Renovar" : "Ser VIP"}</button>${need(i.price)}`)
     .join("")}</div>
 <ul class="founder-terms">${shopTerms.map((t) => `<li>${t}</li>`).join("")}</ul>${logged && w.ledger.length ? `<details><summary>Histórico</summary><ul class="ledger">${w.ledger.map((l) => `<li>${new Date(l.at).toLocaleString("pt-BR")} · ${l.type}${l.item ? " " + l.item : ""} · ${l.diamonds > 0 ? "+" : ""}${l.diamonds} diamantes</li>`).join("")}</ul></details>` : ""}</section>`;
 }
