@@ -9,6 +9,7 @@ export const bossSpecies = regions.map((_, r) => {
   return pool.reduce((a, b) => (b.max * (b.rarity + 1) > a.max * (a.rarity + 1) ? b : a), pool[0]);
 });
 export const bossMaxHp = (r, tier) => Math.round(4000 * Math.pow(r + 1, 1.5) * Math.pow(1.6, tier));
+export const BOSS_IN_FISHING = false;
 export const BOSS_OPEN = 3; // pontos abertos na região para liberar o chefão
 export function bossState(s, r) {
   const b = (s.activities.bosses ??= {});
@@ -21,6 +22,8 @@ export function bossDamage(s) {
 }
 // Chamado a cada tentativa no modo "boss". Devolve { dmg, defeated, reward } ou null.
 export function hitBoss(s, caught) {
+  // Desde 09/12/2026 o chefão é um duelo da equipe (aquarium.duelLegend); a pesca não causa mais dano.
+  if (BOSS_IN_FISHING === false) return null;
   if (!s.plan.enabled || s.plan.mode !== "boss") return null;
   const r = regionOf(s.area);
   if (!bossUnlocked(s, r)) return null;
@@ -42,7 +45,7 @@ export function validateBosses(b, legends) {
     const r = +k;
     if (!Number.isInteger(r) || r < 0 || r >= regions.length || !v || !Number.isInteger(v.tier) || v.tier < 0 || v.tier > 999 || !Number.isInteger(v.hp) || v.hp < 0 || v.hp > bossMaxHp(r, v.tier))
       throw new Error("Save inválido: chefão");
-    out[r] = { hp: v.hp, tier: v.tier };
+    out[r] = { hp: v.hp, tier: v.tier, ...(Number.isSafeInteger(v.cd) && v.cd > 0 ? { cd: v.cd } : {}) };
   }
   const L = (legends ?? []).map((l) => {
     if (!l || !Number.isInteger(l.region) || !Number.isInteger(l.tier) || !fish[l.id]) throw new Error("Save inválido: lendário");

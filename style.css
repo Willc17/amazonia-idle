@@ -2741,3 +2741,19 @@ button:not(:disabled):hover{filter:brightness(1.12)}
 @keyframes pullFlash{50%{box-shadow:0 0 40px 10px color-mix(in srgb,var(--rc) 80%,transparent)}}
 @media (prefers-reduced-motion:reduce){#pull-box .pull-card{animation:none}}
 .gear-scale{margin-top:12px}.gear-scale summary{cursor:pointer;font-weight:800;color:#ffd86b}.gear-panel .tile small{display:block;font-size:11px}.good{color:#7be3a2}
+@media (min-width:761px){#nav{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important}#nav>button{height:52px!important}#nav>button .icon{width:20px!important;height:20px!important}}
+.vip-badge{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:8px;padding:8px 10px;border-radius:12px;border:2px solid #ffd86b;background:linear-gradient(135deg,#3a2a05,#1b1503);color:#ffd86b;text-align:left;cursor:pointer;gap:1px}
+.vip-badge b{font-size:14px}.vip-badge small{color:#f4e7bd;font-size:11px}
+.vip-badge.off{animation:vipGlow 2.4s ease-in-out infinite}
+.vip-badge.low{border-color:#e0525a}.vip-badge.low small{color:#ff9ea3}
+@keyframes vipGlow{50%{box-shadow:0 0 16px #ffd86b88}}
+@media (prefers-reduced-motion:reduce){.vip-badge.off{animation:none}}
+.vip-perks{list-style:none;padding:0;display:grid;gap:6px}.vip-perks li{background:#13262b;border-radius:8px;padding:6px 10px}
+.unlock-next{background:#13262b;border-radius:10px;padding:8px 12px;margin:8px 0}.unlock-next ul{margin:4px 0;padding-left:18px}
+.boss-howto{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.boss-howto span{background:#13262b;border-radius:999px;padding:4px 10px;font-size:12px}
+.boss-team .bad,.boss.bad .boss-vs span:first-child{color:#ff8a8a}.boss.good .boss-vs span:first-child{color:#7be3a2}.boss.even .boss-vs span:first-child{color:#ffd86b}
+.boss{position:relative;border:2px solid color-mix(in srgb,var(--elc,#888) 60%,transparent)!important;border-radius:14px}
+.boss-lv{position:absolute;top:6px;right:8px;background:#000a;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:800}
+.boss-vs{display:flex;justify-content:center;gap:10px;align-items:center;font-weight:800;margin:6px 0}.boss-vs b{color:#ffd86b}
+.boss-reward{display:flex;justify-content:center;gap:10px;font-size:13px;margin-bottom:6px}
+.legend-arena .aq-battle{min-height:180px}

@@ -54,15 +54,21 @@ import { analyzeArea } from "./analyser.js";
 import { fishThumb } from "./art.js";
 import { bagView } from "./bagview.js";
 
+// Próximos desbloqueios pelo nível do explorador (só informa; não altera nada).
+function unlocksInfo(state) {
+  const lv = 1 + Math.floor(Math.sqrt(state.xp / 35));
+  const next = areas.map((a, i) => [a, i]).filter(([a]) => a[1] > lv).slice(0, 3);
+  return `<div class="unlock-next"><b>🔓 Próximos desbloqueios (nível do explorador ${lv})</b><ul>${next.map(([a]) => `<li>Nv ${a[1]}: mapa <b>${a[0]}</b> (novas espécies e a Essência desse mapa)</li>`).join("") || "<li>Todos os mapas abertos!</li>"}</ul><small class="muted">👑 VIP não muda a chance de captura: ele puxa os peixes sozinho e dá +20% XP/ouro.</small></div>`;
+}
 // Tabela de escala do equipamento: o que cada nível dá e custa, do 1 ao ${GEAR_MAX}.
 function gearTable(state) {
   const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
   const L = [1, 2, 3, 5, 10, 11, 15, 20, 30, 50, 100, 200, 300, 500, 750, 1000];
   const ess = Object.entries(state.essences || {}).filter(([, v]) => v > 0);
   return `<details class="gear-scale"><summary>📈 Ver como cada nível escala (1 a ${GEAR_MAX})</summary>
-  <p class="muted">Cada item (vara, molinete, linha, anzol, isca) soma na <b>chance de captura</b>. Até o Nv 10 o ganho é forte; depois continua subindo, mas cada vez menos, e o custo cresce rápido. A cada ${ESSENCE_EVERY} níveis há um <b>marco</b> que pede 1 <b>Essência</b> de um mapa específico (10 → ${areas[0][0]}, 20 → ${areas[1][0]}, ... em ordem). Essências caem só no próprio mapa, em ${(ESSENCE_DROP * 100).toFixed(2).replace(".", ",")}% das brigas (~1 por hora pescando lá).</p>
+  <p class="muted"><b>Por que melhorar:</b> vara, molinete, linha, anzol e isca valem igual na fórmula: cada nível de cada item, do 1 ao 10, soma <b>+2,75%</b> na chance de captura (é o "poder" × 0,055 da Fishpedia). Com os 5 itens no Nv 10 a chance fica <b>+137,5%</b> maior (sempre limitada pelo teto de cada raridade). <b>Acima do Nv 10 a chance não muda</b>: os níveis seguintes são progressão de longo prazo, com custo crescente. A cada ${ESSENCE_EVERY} níveis há um <b>marco</b> que pede 1 <b>Essência</b> de um mapa específico (10 → ${areas[0][0]}, 20 → ${areas[1][0]}, ... em ordem). Essências caem só no próprio mapa, em ${(ESSENCE_DROP * 100).toFixed(2).replace(".", ",")}% das brigas (~1 por hora pescando lá).</p>
   <div class="wk-tablewrap"><table class="wk-table"><thead><tr><th>Nível</th><th>Captura (este item)</th><th>Custo da Vara p/ subir</th><th>Item de marco</th></tr></thead><tbody>${L.map((n) => { const c = gearCost(recipes[0], n); return `<tr><td>${n}</td><td>+${gearCatchPct(n).toFixed(1).replace(".", ",")}%</td><td>${n >= GEAR_MAX ? "máximo" : fmt(c.coins) + " ouro + " + fmt(c.mat) + " madeira"}</td><td>${c.essence !== null && n < GEAR_MAX ? "Essência de " + areas[c.essence][0] : "—"}</td></tr>`; }).join("")}</tbody></table></div>
-  <p class="muted">Os outros itens seguem a mesma curva com o custo base deles. Suas essências: ${ess.length ? ess.map(([k, v]) => `${areas[k][0]} ×${v}`).join(" · ") : "nenhuma ainda"}.</p></details>`;
+  ${unlocksInfo(state)}<p class="muted">Os outros itens seguem a mesma curva com o custo base deles. Suas essências: ${ess.length ? ess.map(([k, v]) => `${areas[k][0]} ×${v}`).join(" · ") : "nenhuma ainda"}.</p></details>`;
 }
 export function screenContent(ctx) {
   const { state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt } = ctx;
@@ -117,7 +123,7 @@ export function screenContent(ctx) {
               ess = g.essence, haveE = ess === null ? 0 : state.essences?.[ess] || 0,
               ok = n < GEAR_MAX && state.coins >= cost.coins && state.materials[r.mat] >= cost[r.mat] && (ess === null || haveE >= 1),
               next = Math.ceil((n + 1) / ESSENCE_EVERY) * ESSENCE_EVERY;
-            return `<div class="tile">${pix(r.id, "big")}<span class="lv">Nv ${n}</span><h4>${r.name}</h4><small>Captura <b>+${gearCatchPct(n).toFixed(1).replace(".", ",")}%</b> → <b class="good">+${gearCatchPct(n + 1).toFixed(1).replace(".", ",")}%</b> no Nv ${n + 1}</small><div class="gear-bar"><i style="width:${((n % ESSENCE_EVERY) / ESSENCE_EVERY) * 100}%"></i></div><small class="muted">${ess !== null ? `⚠ Marco: precisa de <b>1 Essência de ${areas[ess][0]}</b> (você tem ${haveE})` : `próximo marco no Nv ${next}`}</small>${n >= GEAR_MAX ? '<span class="tag">Máximo</span>' : costChips(cost, state) + button("Melhorar", "craft:" + r.id, !ok)}</div>`;
+            return `<div class="tile">${pix(r.id, "big")}<span class="lv">Nv ${n}</span><h4>${r.name}</h4><small>${n < 10 ? `Captura <b>+${gearCatchPct(n).toFixed(1).replace(".", ",")}%</b> → <b class="good">+${gearCatchPct(n + 1).toFixed(1).replace(".", ",")}%</b> no Nv ${n + 1}` : `Captura <b>+${gearCatchPct(10).toFixed(1).replace(".", ",")}%</b> (máximo do item, atingido no Nv 10)`}</small>${n >= 10 ? `<small class="muted">Acima do 10: progressão e marcos, sem mudar a chance.</small>` : ""}<div class="gear-bar"><i style="width:${((n % ESSENCE_EVERY) / ESSENCE_EVERY) * 100}%"></i></div><small class="muted">${ess !== null ? `⚠ Marco: precisa de <b>1 Essência de ${areas[ess][0]}</b> (você tem ${haveE})` : `próximo marco no Nv ${next}`}</small>${n >= GEAR_MAX ? '<span class="tag">Máximo</span>' : costChips(cost, state) + button("Melhorar", "craft:" + r.id, !ok)}</div>`;
           })
           .join("")}</div>${gearTable(state)}</section>` + workshopExtras(state)
       );

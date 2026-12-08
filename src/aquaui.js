@@ -262,7 +262,7 @@ function arenaTab(s, a) {
 }
 
 
-function battleLog(b) {
+export function battleLog(b) {
   if (!b) return "";
   const mine = [...new Set(b.log.filter((l) => l.side === "A").map((l) => l.atk))], foes = b.foe.map((f) => f.id);
   const ko = new Set(b.log.filter((l) => l.ko).map((l) => l.def));

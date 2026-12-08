@@ -196,20 +196,27 @@ export function achievementsView(s) {
 
 // Lendários (chefões por região).
 const button = (t, a, d = false) => `<button data-action="${a}" ${d ? "disabled" : ""}>${t}</button>`;
-import { bossSpecies, bossState, bossMaxHp, bossUnlocked, bossDamage, BOSS_OPEN } from "./bosses.js";
-export function bossesView(s) {
-  return `<section class="panel boss-panel"><span class="tag">LENDÁRIOS</span><h2>${pix("trophy")} Chefões de cada região</h2><p class="muted">Abra ${BOSS_OPEN} pontos da região e escolha o modo Lendário. Cada tentativa causa dano (equipamento, técnica, vara e barco). Os peixes normais continuam vindo. Ao vencer: pérolas, ouro e placa lendária; o chefão volta mais forte.</p><div class="boss-grid">${regions
-    .map((r, ri) => {
-      const sp = bossSpecies[ri],
-        open = bossUnlocked(s, ri),
-        st = s.activities.bosses?.[ri] || { hp: bossMaxHp(ri, 0), tier: 0 },
-        max = bossMaxHp(ri, st.tier),
-        here = regionOf(s.area) === ri && s.plan.mode === "boss" && s.auto;
-      return `<div class="boss ${open ? "" : "locked"} ${here ? "fighting" : ""}"><div class="boss-art">${fishThumb(sp.id)}</div><b>${s.records[sp.id] ? sp.name : "???"} lendário</b><small>${r.name} · nível ${st.tier + 1}</small><div class="q-bar hp"><i style="width:${(st.hp / max) * 100}%"></i><span>${fmt(st.hp)}/${fmt(max)}</span></div>${open ? button(here ? "Lutando…" : "Enfrentar", "boss-fight:" + ri, s.auto && here) : `<small class="muted">🔒 abra ${BOSS_OPEN} pontos da região</small>`}</div>`;
-    })
-    .join("")}</div><p class="muted tiny">Dano atual por captura: ${fmt(bossDamage(s))}.</p></section>`;
+import { bossSpecies, bossState, bossMaxHp, bossUnlocked, bossDamage, BOSS_OPEN, BOSS_IN_FISHING } from "./bosses.js";
+import { teamPower, legendFoe } from "./aquarium.js";
+import { ELEMENTS } from "./companions.js";
+export function bossesView(s, now = Date.now()) {
+  const tp = Math.round(teamPower(s)), hasTeam = (s.aqua?.team || []).length > 0;
+  return `<section class="panel boss-panel"><span class="tag">⚔ DUELO</span><h2>${pix("trophy")} Chefões lendários</h2>
+  <div class="boss-howto"><span>🔓 abra ${BOSS_OPEN} pontos da região</span><span>🐟 monte a equipe</span><span>⚔ duelo: equipe × chefão</span><span>🏆 vence quem for mais forte</span></div>
+  <p class="boss-team">Poder da sua equipe: <b>${fmt(tp)}</b>${hasTeam ? "" : ' · <span class="bad">sem equipe montada</span> <button data-tab="aqua">Montar equipe</button>'}</p>
+  <div class="boss-grid">${regions.map((r, ri) => {
+    const sp = bossSpecies[ri], open = bossUnlocked(s, ri), st = s.activities.bosses?.[ri] || { tier: 0 }, foe = legendFoe(ri, st.tier);
+    const ratio = foe.power ? tp / foe.power : 0, tone = ratio >= 1.15 ? "good" : ratio >= 0.85 ? "even" : "bad";
+    const cd = st.cd && st.cd > now ? Math.ceil((st.cd - now) / 60000) : 0, el = ELEMENTS[foe.el];
+    const rw = { gems: 15 + ri * 5 + st.tier * 5, coins: 2000 * (ri + 1) * (st.tier + 1) };
+    return `<div class="boss ${open ? "" : "locked"} ${tone}" style="--elc:${el.color}"><span class="boss-lv">Nv ${foe.lv}</span><div class="boss-art">${fishThumb(sp.id)}</div><b>👑 ${s.records[sp.id] ? sp.name : "???"}</b><small>${r.name} · estágio ${st.tier + 1} · <span style="color:${el.color}">${el.name}</span></small>
+      <div class="boss-vs"><span title="Sua equipe">🐟 ${fmt(tp)}</span><b>VS</b><span title="Chefão">👑 ${fmt(foe.power)}</span></div>
+      <div class="boss-reward"><span title="Pérolas">${pix("fragment", "pearl")} ${rw.gems}</span><span title="Ouro">${pix("coin")} ${fmt(rw.coins)}</span><span title="Placa lendária">🏅</span></div>
+      ${!open ? `<small class="muted">🔒 abra ${BOSS_OPEN} pontos da região</small>` : cd ? `<button disabled>⏳ ${cd} min</button>` : `<button class="primary" data-action="legend:${ri}" ${hasTeam ? "" : "disabled"}>⚔ Duelar</button>`}</div>`;
+  }).join("")}</div></section>`;
 }
 export function bossBar(s) {
+  if (!BOSS_IN_FISHING) return "";
   if (!(s.plan.enabled && s.plan.mode === "boss")) return "";
   const r = regionOf(s.area),
     st = s.activities.bosses?.[r];

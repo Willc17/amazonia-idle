@@ -928,3 +928,38 @@ export function claimMission(s, now, rng) {
 }
 // Sugestão de alimento: peixes livres mais comuns e leves primeiro (nunca protegidos).
 export const foodPick = (s, n) => s.bag.filter((x) => !x.protected).sort((x, y) => fish[x.id].rarity - fish[y.id].rarity || x.weight - y.weight).slice(0, n);
+
+// ---------- Chefão lendário da região: duelo instanciado da equipe contra o chefão ----------
+import { bossSpecies, bossState, bossMaxHp, bossUnlocked } from "./bosses.js";
+import { regionOf } from "./data.js";
+export let BOSS_HP = 3, BOSS_ATK = 1;
+export const setBossMult = (h, a) => { BOSS_HP = h; BOSS_ATK = a; };
+export const LEGEND_LOSS_CD = 10 * 60000; // espera após perder (min)
+export function legendFoe(r, tier) {
+  const sp = bossSpecies[r], lv = Math.min(C.LEVEL_MAX, 15 + r * 45 + tier * 20);
+  const c = { uid: "legend" + r + "-" + tier, id: sp.id, w: sp.max, b: "", lv, xp: 0, ph: Math.min(2, Math.floor(r / 3)), rf: [0, 0, 0, 0, 0, 0], hp: 1 };
+  const base = stats(c), st = base.map((v, i) => Math.round(v * (i === 0 ? BOSS_HP : BOSS_ATK)));
+  return { id: sp.id, lv, ph: c.ph, el: C.fishElement(sp.id), st, power: Math.round(power(c, base) * 4), grade: 0, boss: true };
+}
+export function duelLegend(s, r, now, rng) {
+  r = Number(r);
+  if (!Number.isInteger(r) || !bossSpecies[r]) return { err: "Chefão inexistente." };
+  if (!bossUnlocked(s, r)) return { err: "Abra mais pontos dessa região para liberar o chefão." };
+  const team = snapshot(s);
+  if (!team.length) return { err: "Monte sua equipe primeiro (aba Equipe)." };
+  const st = bossState(s, r);
+  if (st.cd && now < st.cd) return { err: `A equipe está se recuperando. Tente em ${Math.ceil((st.cd - now) / 60000)} min.` };
+  const foe = [legendFoe(r, st.tier)];
+  const res = battle(team, foe, rng), won = res.winner === "A";
+  let reward = null;
+  if (won) {
+    reward = { gems: 15 + r * 5 + st.tier * 5, coins: 2000 * (r + 1) * (st.tier + 1) };
+    if (s.wallet) s.wallet.gems += reward.gems;
+    s.coins += reward.coins;
+    (s.activities.legends ??= []).push({ region: r, tier: st.tier, id: bossSpecies[r].id });
+    st.tier++;
+    st.cd = 0;
+  } else st.cd = now + LEGEND_LOSS_CD;
+  st.hp = bossMaxHp(r, st.tier);
+  return { won, got: won ? [`+${reward.gems} pérolas`, `+${reward.coins} ouro`] : [], log: res.log, foe, reward };
+}

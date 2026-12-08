@@ -70,10 +70,10 @@ import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
-import { aquaScreen, aqUi } from "./aquaui.js";
+import { aquaScreen, aqUi, battleLog } from "./aquaui.js";
 import { gi } from "./gameicons.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
-import { setWalletView, shopItems } from "./premium.js";
+import { setWalletView, shopItems, vipPerks } from "./premium.js";
 import { setServerConfig } from "./premium.js";
 import { cloudConfig } from "./cloud.js";
 import { bagUi, filteredBag } from "./bagview.js";
@@ -455,6 +455,20 @@ async function arenaCall(op) {
   contentDirty = true;
   render();
 }
+// Duelo contra o chefão lendário: arena própria (janela), equipe × chefão, com o combate animado.
+async function legendDuel(r) {
+  if (!online.on) return toast("O duelo contra chefões é no modo online (conta conectada).");
+  const res = await cloudCmd([{ a: "aqua", id: "legend", args: { id: r } }]);
+  if (res.status !== 200) return toast(res.json.error || "Sem conexão.");
+  applyServer(res.json);
+  const out = res.json.outcomes?.[0];
+  if (!out?.battle) return toast(out?.msg || "Não foi possível duelar.");
+  const b = out.battle;
+  modal(`<div class="legend-arena"><span class="tag">⚔ ARENA DO CHEFÃO</span><h2>👑 ${escape(fish[b.foe[0].id].name)} lendário · Nv ${b.foe[0].lv}</h2>${battleLog(b)}<p class="muted">${escape(out.msg || "")}</p></div>`);
+  if (state.prefs?.sndBoss !== false) setTimeout(() => sound.play(b.won ? "victory" : "defeat"), Math.min(40, b.log.length) * 450);
+  contentDirty = true;
+  render();
+}
 // Batalha com registro: online chama o servidor direto para receber o log.
 async function battleCmd(sub, args) {
   if (!online.on) return toast("Só no modo online.");
@@ -748,7 +762,7 @@ function render() {
     ["town", "Vila"],
     ["fish", "Pescar"],
     ["map", "Mapa"],
-    ["bag", "Mochila"],
+    ["bag", "Peixes"],
     ["catalog", "Catálogo"],
     ["research", "Ciência"],
     ["workshop", "Oficina"],
@@ -765,7 +779,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["pockets", "Mochila", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}" aria-label="${label}">${icon(ic)}<span class="sr">${label}</span></button>`).join("")}</div><section class="me-card"><div class="section-title sr">SEU DIÁRIO DE VIAGEM</div><div class="me-head"><button class="avatar-art face" data-action="look" title="Mudar visual" aria-label="Mudar visual"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas></button><div class="me-id"><div class="name">${escape(state.name)}</div><span class="lv-chip" title="Nível ${lv}">${gi("medal",16)}<b>${lv}</b><span class="sr">Pescador · nível ${lv}</span></span></div></div><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small class="xp-line" title="XP · próximo nível em ${fmt(35 * lv ** 2)}">${gi("xp",16)} ${fmt(state.xp)} / ${fmt(35 * lv ** 2)}<span class="sr"> XP · próximo ${35 * lv ** 2}</span></small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (compre com Pix ou cartão)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat-icons"><span class="stat" title="Espécies">${gi("book",20)}<span class="sr">Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></span><span class="stat" title="Capturas">${gi("hook",20)}<span class="sr">Capturas</span><b>${state.caught}</b></span></div>${meStatus()}</section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title" title="Equipamento ativo">${gi("hook",18)} <span class="sr">EQUIPAMENTO ATIVO</span></div>${recipes.map((r) => `<div class="gear-row" title="${r.name} · nível ${state.gear[r.id]} · ${r.mat}"><span>${icon(r.id)}</span><b class="gear-lv">${state.gear[r.id]}</b><div class="sr"><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat" title="Poder do conjunto">${gi("sword",18)}<small class="sr">Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div><button data-action="workshop" class="icon-btn" title="Abrir oficina" aria-label="Abrir oficina">${gi("calc",20)}<span class="sr">Abrir oficina</span></button></section>`;
+    `<div class="rail">${[["pockets", "Inventário", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}" aria-label="${label}">${icon(ic)}<span class="sr">${label}</span></button>`).join("")}</div><section class="me-card"><div class="section-title sr">SEU DIÁRIO DE VIAGEM</div><div class="me-head"><button class="avatar-art face" data-action="look" title="Mudar visual" aria-label="Mudar visual"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas></button><div class="me-id"><div class="name">${escape(state.name)}</div><span class="lv-chip" title="Nível ${lv}">${gi("medal",16)}<b>${lv}</b><span class="sr">Pescador · nível ${lv}</span></span></div></div><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small class="xp-line" title="XP · próximo nível em ${fmt(35 * lv ** 2)}">${gi("xp",16)} ${fmt(state.xp)} / ${fmt(35 * lv ** 2)}<span class="sr"> XP · próximo ${35 * lv ** 2}</span></small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas (ganhas jogando)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span><span title="Gema azul (compre com Pix ou cartão)">${pix("fragment", "blue")}<b>${fmt(state.wallet?.blue || 0)}</b></span><span title="Gema rosa (troca entre jogadores, em breve)">${pix("fragment", "pink")}<b>${fmt(state.wallet?.pink || 0)}</b></span></div><div class="stat-icons"><span class="stat" title="Espécies">${gi("book",20)}<span class="sr">Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></span><span class="stat" title="Capturas">${gi("hook",20)}<span class="sr">Capturas</span><b>${state.caught}</b></span></div>${meStatus()}${vipBadge()}</section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title" title="Equipamento ativo">${gi("hook",18)} <span class="sr">EQUIPAMENTO ATIVO</span></div>${recipes.map((r) => `<div class="gear-row" title="${r.name} · nível ${state.gear[r.id]} · ${r.mat}"><span>${icon(r.id)}</span><b class="gear-lv">${state.gear[r.id]}</b><div class="sr"><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat" title="Poder do conjunto">${gi("sword",18)}<small class="sr">Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div><button data-action="workshop" class="icon-btn" title="Abrir oficina" aria-label="Abrir oficina">${gi("calc",20)}<span class="sr">Abrir oficina</span></button></section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : `${countryCode(geo[state.area].flag)} · ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =
@@ -889,6 +903,17 @@ function content() {
   if (tab === "look") return lookScreen({ logged: cloudReady() && !!cloudToken() });
   return screenContent({ state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt, online: online.on });
 }
+// Selo VIP na lateral: incentivo para quem não tem; dias restantes para quem tem (VIP é sempre por tempo).
+function vipBadge() {
+  const exp = entitlements().vip || 0, left = exp - Date.now();
+  if (left <= 0) return `<button class="vip-badge off" data-action="vip-info" title="Ver benefícios do VIP">👑 <b>Seja VIP</b><small>captura automática e +20% XP/ouro</small></button>`;
+  const d = Math.ceil(left / 86400000);
+  return `<button class="vip-badge on${d <= 3 ? " low" : ""}" data-action="vip-info" title="VIP até ${new Date(exp).toLocaleDateString("pt-BR")}">👑 <b>VIP ativo</b><small>faltam ${d} dia${d > 1 ? "s" : ""}</small></button>`;
+}
+function vipInfo() {
+  const exp = entitlements().vip || 0, on = exp > Date.now();
+  modal(`<span class="tag">👑 VIP</span><h2>${on ? "Você é VIP" : "Você ainda não é VIP"}</h2>${on ? `<p>Seu VIP vale até <b>${new Date(exp).toLocaleString("pt-BR")}</b> (${Math.ceil((exp - Date.now()) / 86400000)} dias). O VIP é por tempo: renove para continuar.</p>` : '<p class="muted">O VIP é por tempo (ex.: 30 dias), nunca vitalício.</p>'}<ul class="vip-perks">${["🎣 Captura automática: não precisa clicar em PUXAR", ...vipPerks].map((p) => `<li>${p}</li>`).join("")}</ul><p><button class="primary" data-action="vip-shop">${on ? "Renovar VIP" : "Ver planos VIP"}</button></p>`);
+}
 document.addEventListener("click", (e) => {
   const lb = e.target.closest("[data-lang]");
   if (lb?.dataset?.lang && typeof location !== "undefined") {
@@ -904,6 +929,9 @@ document.addEventListener("click", (e) => {
   let [a, id] = el.dataset.action.split(":");
   if (a.startsWith("dia-")) return premiumAction(a, id, el);
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
+  if (a === "legend") return legendDuel(Number(id));
+  if (a === "vip-info") return vipInfo();
+  if (a === "vip-shop") { $("modal").close?.(); navigate("market"); setTimeout(() => document.querySelector(".vip-tile")?.scrollIntoView({ block: "center" }), 300); return; }
   if (a === "wiki") { wikiUi.ch = id; contentDirty = true; render(); document.querySelector(".wk-main")?.scrollTo?.(0, 0); return; }
   if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
   if (a === "bank-send") {

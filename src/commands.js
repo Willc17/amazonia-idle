@@ -187,6 +187,7 @@ const handlers = {
       case "hatch": return e(A.hatchReady(s, now, rng), "O ovo chocou!");
       case "incubate": return e(A.incubate(s, now), "Ovo na chocadeira: choca em 2 horas de jogo aberto.");
       case "boss": { const x = A.fightBoss(s, a.id, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Vitória! " + (x.got.join(", ") || "sem drop desta vez") : "Derrota. Fortaleça o time.", go: null, battle: x }; }
+      case "legend": { const x = A.duelLegend(s, a.id, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Chefão derrotado! " + x.got.join(" · ") : "Derrota. Fortaleça a equipe e tente de novo.", go: null, battle: x }; }
       case "tower": { const x = A.climbTower(s, a.floors, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: "Torre: andar " + x.floor + ". " + x.loot.join(" · "), go: null }; }
       case "train": { const x = A.trainingFight(s, Math.max(1, Math.min(500, Math.floor(Number(a.lv) || 1))), Math.max(0, Math.min(49, Math.floor(Number(a.area) || 0))), rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Treino: vitória." : "Treino: derrota.", go: null, battle: x }; }
       case "evolve": return e(A.evolve(s, String(a.uid), now), "Evoluiu!");
