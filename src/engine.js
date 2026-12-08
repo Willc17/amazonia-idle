@@ -34,8 +34,8 @@ import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX } from "./data.js";
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.
 // Captura muito difícil (1.10): lendário começa em 0,15% e chega no máximo a 1% com tudo no topo.
 // Captura no molde da referência (08/12/2026, pedido do dono): 0,3–2,9% por tentativa, teto 10%.
-export const CATCH_BASE = [0.015, 0.015, 0.011, 0.008, 0.005, 0.002],
-  CATCH_CAP = [0.1, 0.1, 0.08, 0.06, 0.03, 0.01],
+export const CATCH_BASE = [0.03, 0.03, 0.022, 0.016, 0.01, 0.004], // ×2 a pedido do dono (09/12/2026); nota e qualidade não mudam
+  CATCH_CAP = [0.15, 0.15, 0.12, 0.09, 0.05, 0.015],
   ESCAPE_FLOOR = 0.0005, ESCAPE_XP = 0.6, XP_MULT = 3;
 export const catchChance = (rarity, bonus) => {
   const r = Math.max(1, Math.min(5, rarity | 0)), base = CATCH_BASE[r];
