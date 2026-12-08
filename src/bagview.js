@@ -10,7 +10,7 @@ import * as C from "./companions.js";
 
 const RAR = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RCOL = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
 // Ficha de equipe que o peixe teria se fosse recrutado (mesma identidade do recrutamento).
-const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 3, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 });
+const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 4, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 });
 const sheetOf = (c) => { try { return A.sheet(asComp(c)); } catch { return null; } };
 
 const ORDER = { S: 4, A: 3, B: 2, C: 1, D: 0 };

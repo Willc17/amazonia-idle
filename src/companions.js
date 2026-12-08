@@ -75,6 +75,10 @@ export const SPECIAL_ODDS = 4096;
 export const PURITY_V2 = [0.74495, 0.2, 0.05, 0.005, 0.00005];
 export const SPECIAL_ODDS_V2 = 24000;
 export const HIGH_GATE = 0.09; // v3: fração das notas Forte+ que passa no nascimento
+// v4 (desde 08/12/2026): a nota ao nascer é sorteada primeiro nesta escada [peso, de, até];
+// pureza, qualidade e genes são montados para bater com ela. Típico 0,2–0,5; acima de 1,5 é raríssimo.
+export const NOTA_BANDS_V4 = [[0.7, 0.16, 0.45], [0.26, 0.45, 0.95], [0.038, 0.95, 1.44], [0.0018, 1.5, 2.95], [0.00018, 3, 4.95], [0.000015, 5, 5.95], [0.000004, 6, 6.95], [0.000001, 7, 7.99]];
+export function rollNotaV4(u, v) { let a = 0; for (const [w, lo, hi] of NOTA_BANDS_V4) { a += w; if (u < a) return lo + (hi - lo) * v; } return 7.99; }
 export const QUALITY_BANDS = [[0.05, 0, 0.1], [0.05, 0.1, 0.2], [0.34, 0.2, 0.3], [0.2, 0.3, 0.4], [0.1, 0.4, 0.5], [0.1, 0.5, 0.6], [0.1, 0.6, 0.7], [0.05, 0.7, 0.8], [0.0067, 0.9, 1], [0.0033, 1, 1]];
 export function rollQuality(u) {
   const tot = QUALITY_BANDS.reduce((n, b) => n + b[0], 0);

@@ -120,11 +120,33 @@ export function identity(c) {
     const quality = v2 ? C.rollQuality(rnd()) : f ? Math.max(0, Math.min(1, c.w / f.max)) : 0;
     return { purity, genes, special, quality };
   };
+  if (c.v === 4) return identityV4(c, rnd, b);
   let r = roll();
   // v3 (desde 07/12/2026): nota Forte ou maior só é aceita com chance C.HIGH_GATE; senão sorteia de novo.
   if (c.v === 3) for (let t = 0; t < 40 && C.grade(r) >= 5 && rnd() >= C.HIGH_GATE; t++) r = roll();
   const { purity, genes, special, quality } = r;
   return { purity, genes, special, quality, element: C.fishElement(c.id), born: C.grade({ genes, purity, quality, special }), grade: C.finalNota(C.grade({ genes, purity, quality, special }), c.rf || []) };
+}
+
+// v4: sorteia a nota alvo e monta pureza/qualidade/genes coerentes com a fórmula da nota.
+const PW = [0, 0.35, 0.65, 0.85, 1];
+function identityV4(c, rnd, b) {
+  let T = C.rollNotaV4(rnd(), rnd());
+  if (b === "isca-genetica") T = Math.max(T, C.rollNotaV4(rnd(), rnd()));
+  const minG = 5 * (C.STATS.length / (C.STATS.length * C.GENE_MAX));
+  const pRoll = rnd(), pure = b === "isca-pura" ? 2 : 1;
+  let purity = 0, acc = 0;
+  for (let i = PW.length - 1; i >= 1; i--) { acc += C.PURITY_V2[i] * pure; if (pRoll < acc) { purity = i; break; } }
+  while (purity > 0 && 3 * PW[purity] + minG > T) purity--;
+  const quality = Math.max(0, Math.min(C.rollQuality(rnd()), (T - 3 * PW[purity] - minG) / 1.5));
+  let special = rnd() < (b === "isca-reluzente" ? 3 : 1) / C.SPECIAL_ODDS_V2;
+  if (special && T - 3 * PW[purity] - 1.5 * quality - 0.5 < minG) special = false;
+  const frac = (T - 3 * PW[purity] - 1.5 * quality - (special ? 0.5 : 0)) / 5, n = C.STATS.length;
+  let extra = Math.max(0, Math.min(n * (C.GENE_MAX - 1), Math.round(frac * n * C.GENE_MAX) - n));
+  const genes = C.STATS.map(() => 1);
+  while (extra > 0) { const i = Math.floor(rnd() * n); if (genes[i] < C.GENE_MAX) { genes[i]++; extra--; } }
+  const born = C.grade({ genes, purity, quality, special });
+  return { purity, genes, special, quality, element: C.fishElement(c.id), born, grade: C.finalNota(born, c.rf || []) };
 }
 
 // Status base da espécie (6 valores, total 250–600) pela raridade, porte e elemento.
@@ -173,7 +195,7 @@ export function sheet(c) {
 const byUid = (a, uid) => a.list.find((c) => c.uid === uid);
 export const activeOf = (s) => (s.aqua?.team?.length ? byUid(s.aqua, s.aqua.team[0]) : null);
 function newCompanion(id, uid, w, b, src, now, extra = {}) {
-  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, v: 3, ...extra };
+  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, v: 4, ...extra };
 }
 export function adopt(s, uid, now) {
   const a = aqua(s), i = s.bag.findIndex((c) => c.uid === uid);
