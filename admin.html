@@ -128,11 +128,26 @@ async function users() {
 async function detail(name) {
   const d = await call("/api/admin/user?username=" + encodeURIComponent(name));
   const box = document.createElement("div");
-  box.append(Object.assign(document.createElement("h2"), { textContent: "Extrato de " + name }),
+  box.append(giftForm(name), Object.assign(document.createElement("h2"), { textContent: "Extrato de " + name }),
     table(d.ledger, [[(r) => when(r.at), "Quando"], ["type", "Tipo"], ["diamonds", "💎"], [(r) => r.fish ?? r.item ?? r.pack ?? "", "Item"]]),
     Object.assign(document.createElement("h2"), { textContent: "Trocas" }),
     table(d.trades, [[(r) => when(r.at), "Quando"], ["seller", "Vendedor"], ["buyer", "Comprador"], ["price", "💎"]]));
   put("detail", box);
+}
+// Presentes para testes do beta: tudo fica registrado no extrato do jogador.
+const GIFTS = [["diamonds", "💎 Diamantes", "quantidade"], ["vip", "👑 VIP", "horas (24 = 1 dia)"], ["xp", "⭐ Boost XP", "horas"], ["gold", "🪙 Boost ouro", "horas"], ["quality", "✨ Boost qualidade", "horas"], ["coins", "🪙 Ouro", "quantidade"], ["item", "🎒 Item", "quantidade"], ["essence", "🔮 Essência", "quantidade"]];
+const ITEMS = ["ficha", "perola", "fragmento", "ovo", "fragaq", "pocao"];
+function giftForm(name) {
+  const f = document.createElement("form"), el = (t, p) => Object.assign(document.createElement(t), p);
+  const kind = el("select"), amt = el("input", { type: "number", value: 100, style: "width:110px" }), extra = el("input", { placeholder: "item ou mapa", style: "width:120px" }), why = el("input", { placeholder: "motivo (beta)", value: "teste beta" });
+  for (const [v, l] of GIFTS) kind.append(new Option(l, v));
+  const hint = el("small", { className: "muted" });
+  const sync = () => { const g = GIFTS.find((x) => x[0] === kind.value); hint.textContent = " " + g[2] + (kind.value === "item" ? " · itens: " + ITEMS.join(", ") : kind.value === "essence" ? " · mapa 0–49" : "") + " · negativo remove"; extra.hidden = !["item", "essence"].includes(kind.value); };
+  kind.onchange = sync; sync();
+  f.append(el("h2", { textContent: "🎁 Presentear " + name }), kind, " ", amt, " ", extra, " ", why, " ", el("button", { textContent: "Enviar" }), hint);
+  f.onsubmit = (e) => { e.preventDefault(); const n = Number(amt.value); if (!confirm("Dar " + n + " (" + kind.selectedOptions[0].text + ") para " + name + "?")) return;
+    run(async () => { await call("/api/admin/grant", { username: name, kind: kind.value, amount: n, item: extra.value.trim(), reason: why.value }); await detail(name); }); };
+  return f;
 }
 async function enter() { try { await load(); $("app").hidden = false; msg("Conectado a " + API); } catch (e) { $("app").hidden = true; msg(e.message, "bad"); } }
 $("go").onclick = () => { sessionStorage.setItem("pf-admin", $("tok").value.trim()); $("tok").value = ""; enter(); };
