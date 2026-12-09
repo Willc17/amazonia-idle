@@ -537,14 +537,22 @@ function aquaAction(op, id) {
     case "train": aqUi.train = { lv: Number(val("#aq-train-lv")) || 1, area: Number(val("#aq-train-area")) || 0 }; battleCmd("train", aqUi.train); return;
     case "calc": {
       const genes = [...document.querySelectorAll(".calc-gene")].map((x) => Math.max(1, Math.min(31, Math.floor(Number(x.value) || 1))));
-      aqUi.calc = { id: Number(val("#calc-id")) || 0, genes, q: Number(val("#calc-q")), purity: Number(val("#calc-p")), special: !!document.querySelector("#calc-s")?.checked, lv: Math.max(1, Math.min(500, Number(val("#calc-lv")) || 1)) };
+      const qn = id === "qr" ? val("#calc-qr") : val("#calc-q"), nid = Number(val("#calc-id")) || 0, k = aqUi.calc;
+      aqUi.calc = { ...k, id: nid, genes, q: Math.max(0, Math.min(100, Number(qn) || 0)) / 100, lv: Math.max(1, Math.min(500, Number(val("#calc-lv")) || 1)), ...(nid !== k.id ? { uid: "", ini: false } : {}) };
       break;
     }
+    case "calcp": aqUi.calc = { ...aqUi.calc, purity: Number(id) || 0 }; break;
+    case "calcs": aqUi.calc = { ...aqUi.calc, special: !aqUi.calc.special }; break;
+    case "calcph": aqUi.calc = { ...aqUi.calc, ph: Number(id) || 0 }; break;
+    case "calctab": aqUi.calc = { ...aqUi.calc, tab: id }; break;
+    case "calcreset": aqUi.calc = { id: aqUi.calc.id, genes: [16, 16, 16, 16, 16, 16], q: 0.5, purity: 0, special: false, lv: 1, ph: 0, tab: "calc" }; break;
+    case "calcclose": aqUi.sub = aqUi.calcBack || "time"; break;
+    case "cmpsel": aqUi.cmp = [val("#pc-ca") || undefined, val("#pc-cb") || undefined]; break;
     case "cmpa": aqUi.cmp = [id, (aqUi.cmp || [])[1]]; break;
     case "cmpb": aqUi.cmp = [(aqUi.cmp || [])[0], id]; break;
     case "cmpclear": aqUi.cmp = []; break;
     case "simlv": aqUi.simLv = { ...(aqUi.simLv || {}), [id]: Math.max(1, Math.min(500, Math.floor(Number(val("#aq-sim-lv")) || 1))) }; break;
-    case "calcfish": { const c = state.aqua?.list?.find((f) => f.uid === id); if (c) { const t = aquaIdentity(c); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: c.lv }; } aqUi.sub = "calc"; break; }
+    case "calcfish": { const c = state.aqua?.list?.find((f) => f.uid === id); if (c) { const t = aquaIdentity(c); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: c.lv, ph: c.ph || 0, uid: c.uid, ini: !!c.ini, tab: "calc" }; } aqUi.calcBack = aqUi.sub === "calc" ? "time" : aqUi.sub; aqUi.sub = "calc"; break; }
     case "expand": cmd("expand", {}); break;
     case "evolve": cmd("evolve", { uid: id }); break;
     case "unlock": cmd("unlock", { uid: id }); break;
@@ -1644,6 +1652,7 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   // Altura real do menu para as janelas ocuparem o resto da área central.
   const navH = () => { const n = document.getElementById("nav"), h = document.querySelector("body > header, header"), st = document.documentElement.style; if (n) { st.setProperty("--navh", n.offsetHeight + "px"); st.setProperty("--navb", Math.max(0, innerHeight - n.getBoundingClientRect().top) + "px"); } if (h) st.setProperty("--hdrh", h.getBoundingClientRect().bottom + "px"); };
   document.addEventListener("scroll", (e) => { const n = e.target; if (n?.id === "nav") n.classList.toggle("at-end", n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }, { capture: true, passive: true });
+  document.addEventListener("change", (e) => { if (e.target?.classList?.contains("pc-in")) aquaAction("calc", e.target.id === "calc-qr" ? "qr" : ""); else if (e.target?.classList?.contains("pc-sel")) aquaAction("cmpsel", ""); });
   document.addEventListener("change", (e) => { const t = e.target?.dataset?.tank; if (!t) return; const [n, slot] = t.split("|").map(Number); runCommand("aqua", "tank-set", { n, slot, uid: e.target.value }); });
   document.addEventListener("input", (e) => { if (e.target?.id !== "wd-amount") return; const box = e.target.closest(".wd-calc"), out = document.getElementById("wd-out"); if (!box || !out) return; const d = Math.max(0, Math.floor(Number(e.target.value) || 0)); out.textContent = (Math.floor(d * Number(box.dataset.rate) * (1 - Number(box.dataset.fee)) * 100) / 100).toFixed(2); });
   if (cloudReady()) cloudConfig().then((r) => { if (r.status === 200) { setServerConfig(r.json); contentDirty = true; render(); } }).catch(() => {});

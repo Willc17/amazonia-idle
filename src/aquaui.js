@@ -3,7 +3,6 @@ import { fish, areas } from "./data.js";
 import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { fishThumb } from "./art.js";
-import { starterSvg, hasStarterArt } from "./starterart.js";
 import { gi } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 
@@ -19,7 +18,8 @@ const notaLadder = (g) => `<div class="nota-ladder">${C.NOTA_TIERS.map((t) => `<
 // Visual de evolução: cada fase muda porte, aura e brilho; brilhante troca as cores.
 export const evoCls = (c, idt) => `evo evo-${c.ph || 0}${c.sh || idt?.special ? " shiny" : ""}`;
 // Companheiros: arte de evolução própria por espécie e fase (brilhante quando especial).
-const fishArt = (c, idt, size = 96) => (hasStarterArt(c.id) ? starterSvg(c.id, c.ph || 0, c.sh === true || !!idt?.special, size) : fishThumb(c.id, evoCls(c, idt)));
+// Arte realista da espécie; a fase aparece por efeitos (tamanho, brilho, aura) e o brilhante troca o tom.
+const fishArt = (c, idt, size = 96) => `<span class="evo-art" style="--sz:${size}px">${fishThumb(c.id, evoCls(c, idt))}</span>`;
 const hpClass = (h) => (h <= 0 ? "ko" : h < 0.3 ? "low" : h < 0.6 ? "mid" : "");
 function card(c, a, extra = "") {
   const sh = A.sheet(c), on = a.team[0] === c.uid, inTeam = a.team.includes(c.uid), nur = (a.tanks || []).find((t) => t.slots.includes(c.uid));
@@ -53,47 +53,12 @@ function compareBox(a) {
   return `<div class="aq-cmp"><table><tr><th></th><th>A · ${esc(sa.name)}</th><th>B · ${esc(sb.name)}</th></tr>${row("Nota", sa.idt.grade, sb.idt.grade, (v) => v.toFixed(2))}${row("Poder", sa.power, sb.power)}${row("Nível", fa.lv, fb.lv)}${C.STATS.map((n, i) => row(n, sa.stats[i], sb.stats[i])).join("")}${row("Genes", sa.idt.genes.reduce((x, y) => x + y, 0), sb.idt.genes.reduce((x, y) => x + y, 0))}</table><button class="linkish" data-action="aq-cmpclear">Limpar comparação</button></div>`;
 }
 
-// Calculadora de evolução: como o peixe fica em cada fase futura (arte, nota, poder, custo) para decidir se vale investir.
-function evoCalc(c, sh, simLv) {
-  const idt = sh.idt, ph = c.ph || 0, gsum = idt.genes.reduce((x, y) => x + y, 0);
-  const fut = C.PHASES.map((p, i) => {
-    const lv = Math.max(simLv, i > ph ? p.level : c.lv), f = A.sheet({ ...c, ph: i, lv });
-    return { i, p, lv, f, cost: A.EVOLVE_COST[i] };
-  });
-  const now = A.sheet({ ...c, lv: simLv }), top = fut[fut.length - 1].f;
-  const costTxt = (e) => !e ? "—" : [e.scales + " escamas", e.perola ? e.perola + " pérolas" : "", e.fragmento ? e.fragmento + " fragmento" + (e.fragmento > 1 ? "s" : "") : "", e.megacristal ? e.megacristal + " Cristal Mega" : ""].filter(Boolean).join(" · ");
-  const cards = fut.map(({ i, p, lv, f, cost }) => {
-    const t = C.notaTier(f.idt.grade), gain = Math.round((f.power / Math.max(1, now.power) - 1) * 100);
-    const st = i < ph ? "passou" : i === ph ? "atual" : "futura";
-    return `<div class="ec-card ${st}" style="--nc:${t.color}"><small class="ec-ph">${p.name}${i === ph ? " · agora" : ""}</small>
-      <span class="ec-art">${fishArt({ ...c, ph: i }, f.idt, 92)}</span>
-      <b class="ec-nota">${f.idt.grade.toFixed(2)}</b><small class="ec-tier">${t.name}</small>
-      <span class="ec-pw">${gi("sword", 13)} ${fmt(f.power)} <em>nv ${lv}</em></span>
-      ${i > ph ? `<span class="ec-gain ${gain > 0 ? "up" : ""}">${gain >= 0 ? "+" : ""}${gain}% de poder</span><small class="ec-cost">nv ${p.level} · ${costTxt(cost)}</small>` : `<span class="ec-gain">${i === ph ? "base da comparação" : "já evoluiu"}</span>`}
-    </div>`;
-  }).join("");
-  const nx = fut[ph + 1], parts = [["Genes (soma)", (gsum / 186) * 5, 5], ["Pureza", [0, 0.35, 0.65, 0.85, 1][idt.purity] * 3, 3], ["Qualidade", idt.quality * 1.5, 1.5], ["Especial", idt.special ? 0.5 : 0, 0.5]];
-  const tot = parts.reduce((x, y) => x + y[1], 0) || 1, base = A.baseStats(c.id), bsum = base.reduce((x, y) => x + y, 0), bmax = Math.max(...base);
-  const mk = top.idt.grade >= C.MARKET_RULE.grade || idt.purity >= C.MARKET_RULE.purity || idt.special;
-  const verdict = !nx ? "Fase final: só refino e nível ainda sobem o poder."
-    : `Evoluir para <b>${nx.p.name}</b> dá <b>+${Math.round((nx.f.power / Math.max(1, now.power) - 1) * 100)}%</b> de poder${nx.f.idt.grade > idt.grade + 0.001 ? ` e sobe a nota para <b>${nx.f.idt.grade.toFixed(2)}</b>` : ""}. Na Mega: <b>${fmt(top.power)}</b> de poder (nota ${top.idt.grade.toFixed(2)}).`;
-  return `<div class="aq-sub-h">${gi("calc", 18)} CALCULADORA DE EVOLUÇÃO</div>
-    <div class="evo-calc">
-      <div class="ec-top"><label>Comparar no nível <input id="aq-sim-lv" class="qty" type="number" min="${c.lv}" max="${C.LEVEL_MAX}" value="${simLv}"></label><button data-action="aq-simlv:${enc(c.uid)}">Calcular</button>
-        <span class="ec-verdict">${verdict}</span><span class="ec-mk ${mk ? "ok" : ""}">${mk ? "✔ atinge o Mercado na fase final" : "✕ não atinge o Mercado (nota " + C.MARKET_RULE.grade + "+, Pureza " + C.PURITY[C.MARKET_RULE.purity].name + "+ ou Especial)"}</span></div>
-      <div class="ec-row">${cards}</div>
-      <div class="ec-cols"><div class="ec-box"><h4>De onde vem a nota</h4>${parts.map(([n, v, m]) => `<div class="ec-bar"><span>${n}<small>${v.toFixed(2)} de ${m}</small></span><i><em style="width:${(v / tot) * 100}%"></em></i><b>${Math.round((v / tot) * 100)}%</b></div>`).join("")}<p class="muted small">${c.ini ? "Peixe inicial: a nota sobe a cada evolução." : "A nota é de nascimento: evoluir sobe o poder, não a nota. Refino soma até +2,0."}</p></div>
-      <div class="ec-box"><h4>Peso de cada atributo na espécie</h4>${C.STATS.map((n, i) => ({ n, i })).sort((x, y) => base[y.i] - base[x.i]).map(({ n, i }) => `<div class="ec-bar"><span>${n}<small>${Math.round((base[i] / bsum) * 100)}% · G ${idt.genes[i]}</small></span><i><em style="width:${(base[i] / bmax) * 100}%"></em></i><b>${base[i]}</b></div>`).join("")}<p class="muted small">Genes altos nos atributos que a espécie valoriza rendem mais poder.</p></div></div>
-    </div>`;
-}
-
 function detail(s, a, c, accountDays) {
   const sh = A.sheet(c), idt = sh.idt, elx = idt.element, next = (c.ph || 0) + 1;
   const mk = A.marketEligible(c, accountDays);
   const ev = next < C.PHASES.length ? A.EVOLVE_COST[next] : null;
   const tier = C.notaTier(idt.grade), up = C.NOTA_TIERS.find((t) => t.min > idt.grade);
   const gsum = idt.genes.reduce((x, y) => x + y, 0), mx = Math.max(1, ...sh.stats);
-  const simLv = Math.max(c.lv, Math.min(C.LEVEL_MAX, aqUi.simLv?.[c.uid] || C.LEVEL_MAX));
   const bars = C.STATS.map((n, i) => `<div class="aq-bar"><span>${n}</span><i><em style="width:${(sh.stats[i] / mx) * 100}%"></em></i><b>${fmt(sh.stats[i])}</b><small class="gene" title="Gene (1–31)">G ${idt.genes[i]}</small><small class="rf">${c.rf[i] ? "+" + c.rf[i] : ""}</small><span class="aq-bar-act"><button data-action="aq-refine:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Refinar ${n}: ${fmt(A.refineCost(c.rf[i] + 1))} escamas">＋ ${fmt(A.refineCost(c.rf[i] + 1))}</button>${relicOwned(a) ? `<button class="relic-btn" data-action="aq-relic:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Usar ${esc(A.ITEM_NAMES[relicOwned(a)])}">★</button>` : ""}</span></div>`).join("");
   return `<section class="aq-detail aq-sheet aq-panel ${tierOf(idt.grade)}" style="--elc:${C.ELEMENTS[elx].color};--nc:${tier.color}">
     <div class="aq-sheet-grid"><div class="aq-sheet-info">
@@ -101,12 +66,11 @@ function detail(s, a, c, accountDays) {
       <div class="aq-chips"><span class="chip lv">Nv ${c.lv}</span><span class="chip el">${el(elx)}</span><span class="chip">${sh.phase}</span>${A.locked(c) ? '<span class="chip lock">🔒 travado</span>' : ""}</div>
       <div class="aq-badges"><span class="bd pur"><small>PUREZA</small><b>${C.PURITY[idt.purity].name}</b></span><span class="bd qual"><small>QUALIDADE</small><b>${(idt.quality * 100).toFixed(0)}%</b></span><span class="bd gen"><small>GENES SOMADOS</small><b>${gsum}<em>/186</em></b></span></div>
       <div class="aq-boxes"><span><small>PODER</small><b>${gi("sword", 16)} ${fmt(sh.power)}</b></span><span><small>VIDA</small><b>${pct(c.hp)}%</b><i class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></i></span><span><small>XP</small><b>${fmt(c.xp)}/${fmt(sh.next)}</b><i class="aq-xp"><i style="width:${pct(c.xp / Math.max(1, sh.next))}%"></i></i></span></div>
-      <div class="aq-sheet-btns"><button data-action="aq-cmpa:${enc(c.uid)}">Comparar com A</button><button data-action="aq-cmpb:${enc(c.uid)}">Comparar com B</button><button data-action="aq-calcfish:${enc(c.uid)}">Calculadora livre</button></div>
-    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishArt(c, idt, 180)}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
+      <div class="aq-sheet-btns pc-btns"><button class="pc-calc" data-action="aq-calcfish:${enc(c.uid)}">Σ Calcular peixe</button><button data-action="aq-cmpa:${enc(c.uid)}">Comparar com A</button><button data-action="aq-cmpb:${enc(c.uid)}">Comparar com B</button>${ev ? `<button class="pc-evo" data-action="aq-evolve:${enc(c.uid)}">Evoluir para ${C.PHASES[next].name}</button>` : ""}</div>
+    </div><div class="aq-sheet-hero"><span class="pc-spot"></span><span class="pc-ped"></span><span class="aq-sprite big">${fishArt(c, idt, 180)}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
     ${compareBox(a)}
     <div class="aq-sub-h">${gi("xp", 18)} ATRIBUTOS ATUAIS</div>
     <div class="aq-stats-grid">${radar(sh.stats, idt.genes)}<div class="aq-bars">${bars}<p class="muted small">Barra = status atual · G = gene sorteado na captura (1–31, soma até 186) · ＋ refina o atributo (+${C.REFINE_NOTA.toFixed(3)} de nota cada).</p></div></div>
-    ${evoCalc(c, sh, simLv)}
     <div class="aq-actions">
       ${ev ? `<button class="primary" data-action="aq-evolve:${enc(c.uid)}">Evoluir para ${C.PHASES[next].name} (nv ${C.PHASES[next].level}, ${ev.scales} escamas${ev.perola ? `, ${ev.perola} pérolas` : ""}${ev.fragmento ? `, ${ev.fragmento} fragmento` : ""})</button>` : "<small>Fase final.</small>"}
       ${A.locked(c) ? `<button data-action="aq-unlock:${enc(c.uid)}">Destravar venda (${fmt(Math.ceil((c.spent || 0) * 0.1))} escamas)</button>` : ""}
@@ -324,32 +288,80 @@ function trainTab(s, a) {
   const tr = aqUi.train;
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("target", 24)} TREINO</span><small>sem custo, sem XP, não perde vida</small></div><p>Teste seu time contra 5 peixes de <label>nível <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label> do <label>ponto <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label> <button data-action="aq-train">Lutar</button></p>${battleLog(aqUi.battle)}</section>`;
 }
+// Calculadora (janela): escolhe espécie, genes, qualidade, pureza e brilhante; mostra nota, fase futura e combate.
+const ROMAN = ["I", "II", "III", "IV", "V"];
+const nf = (v, d = 3) => v.toFixed(d).replace(".", ",");
 function calcTab(s) {
-  const k = aqUi.calc, f = fish[k.id];
-  const idt = { genes: k.genes, purity: k.purity, quality: k.q, special: k.special };
-  const nota = C.grade(idt), sp = f ? fish.filter((x) => x.id !== undefined) : [];
-  const c = { uid: "calc", id: k.id, w: f.max * k.q, b: "", lv: k.lv, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 };
-  // Status com a identidade escolhida (não sorteada): usa a fórmula do jogo.
-  const base = A.baseStats(k.id), phases = C.PHASES.map((p, pi) => base.map((b, i) => Math.floor(((b * 2 + k.genes[i]) * k.lv / 100 + (i === 0 ? k.lv + 10 : 5)) * p.mult * (1 + C.PURITY[k.purity].bonus) * (1 + 0.08 * k.q) * (k.special ? 1.15 : 1))).reduce((x, y) => x + y, 0));
-  const R = C.MARKET_RULE, mk = nota >= R.grade || k.purity >= R.purity || k.special;
-  const tier = C.notaTier(nota), label = tier.name, next = C.NOTA_TIERS.find((t) => t.min > nota), capped = Math.min(C.DROP_CAP, nota);
-  return `<section class="calc"><div class="section-title"><button class="linkish" data-action="aq-sub:time">← Voltar à equipe</button> CALCULADORA LIVRE</div><p class="muted">A nota (0–10) mede o quão bom o exemplar <b>nasceu</b>: genes, pureza, qualidade e Especial. Treinar não muda a nota. Compare só dentro da mesma espécie.</p>
-  <div class="calc-grid"><div><label>Espécie <select id="calc-id">${fish.map((x) => `<option value="${x.id}" ${x.id === k.id ? "selected" : ""}>#${x.id + 1} ${esc(x.name)}</option>`).join("")}</select></label>
-  <p>${C.STATS.map((n, i) => `<label>${n} <input class="qty calc-gene" data-i="${i}" type="number" min="1" max="31" value="${k.genes[i]}"></label>`).join(" ")}</p>
-  <p><label>Qualidade <input id="calc-q" type="range" min="0" max="1" step="0.01" value="${k.q}"> ${(k.q * 100).toFixed(0)}%</label> <label>Pureza <select id="calc-p">${C.PURITY.map((p, i) => `<option value="${i}" ${k.purity === i ? "selected" : ""}>${p.name}</option>`).join("")}</select></label> <label><input id="calc-s" type="checkbox" ${k.special ? "checked" : ""}> Especial</label> <label>Nível <input id="calc-lv" class="qty" type="number" min="1" max="500" value="${k.lv}"></label></p>
-  <button data-action="aq-calc">Calcular</button></div>
-  <div class="calc-out ${tier.id}" style="--nc:${tier.color}"><b class="calc-nota">${nota.toFixed(2)}</b><small>/ 10 · <b class="nota-name">${label}</b></small>${notaLadder(nota)}<p class="muted">${next ? `↑ faltam ${(next.min - nota).toFixed(2)} para <b>${next.name}</b>` : "Topo da escada: nascimento perfeito"}</p>${nota >= 8 ? `<p class="notice">Na captura a nota para em <b>Mítico</b> (${capped.toFixed(2)}). ${label} só com refino: cada +1 de refino soma ${(C.REFINE_NOTA).toFixed(3)} de nota.</p>` : ""}<p>${mk ? "✔ Atende a regra de qualidade do mercado de diamantes (ainda precisa de nível 50+)." : `✕ Abaixo da regra do mercado (nota ${R.grade}+, pureza ${C.PURITY[R.purity].name}+ ou Especial).`}</p>
-  <table class="aq-stats">${C.PHASES.map((p, i) => `<tr><td>${p.name}</td><td>poder ${phases[i].toLocaleString("pt-BR")}</td><td>nv ${Math.max(k.lv, p.level)}+</td></tr>`).join("")}</table><small>${el(C.fishElement(k.id))} · base ${base.join("/")}</small></div></div></section>`;
+  const k = aqUi.calc, f = fish[k.id] || fish[0], ph = k.ph || 0, a = s.aqua || A.freshAqua();
+  const base = A.baseStats(k.id), mul = (p) => C.PHASES[p].mult * (1 + C.PURITY[k.purity].bonus) * (1 + 0.08 * k.q) * (k.special ? 1.15 : 1);
+  const st = (p, lv) => base.map((b, i) => Math.floor(((b * 2 + k.genes[i]) * lv / 100 + (i === 0 ? lv + 10 : 5)) * mul(p)));
+  const pow = (p, lv) => st(p, lv).reduce((x, y) => x + y, 0);
+  const notaAt = (p) => (k.ini && k.uid ? A.sheet({ uid: k.uid, id: k.id, w: 0, b: "", lv: k.lv, xp: 0, ph: p, rf: [0, 0, 0, 0, 0, 0], hp: 1, v: 5, ini: true, sh: k.special }).idt.grade : C.grade({ genes: k.genes, purity: k.purity, quality: k.q, special: k.special }));
+  const nota = notaAt(ph), tier = C.notaTier(nota), next = C.NOTA_TIERS.find((t) => t.min > nota), R = C.MARKET_RULE;
+  const mkRule = `nota ${R.grade}+ ou pureza ${C.PURITY[R.purity].name}+/brilhante`;
+  const mk = nota >= R.grade || k.purity >= R.purity || k.special, mega = C.PHASES.length - 1, megaNota = notaAt(mega), megaTier = C.notaTier(megaNota);
+  const megaLv = Math.max(k.lv, C.PHASES[mega].level);
+  const fakeC = (p) => ({ uid: k.uid || "calc", id: k.id, ph: p, sh: k.special, ini: k.ini });
+  const gsum = k.genes.reduce((x, y) => x + y, 0), bsum = base.reduce((x, y) => x + y, 0), bmax = Math.max(...base);
+  const parts = [["Genes (soma)", (gsum / 186) * 5], ["Qualidade", k.q * 1.5], ["Pureza", [0, 0.35, 0.65, 0.85, 1][k.purity] * 3], ["Brilhante", k.special ? 0.5 : 0]];
+  const tot = parts.reduce((x, y) => x + y[1], 0) || 1;
+  const order = C.STATS.map((n, i) => i).sort((x, y) => base[y] - base[x]);
+  const head = `<div class="pc-head"><h2>CALCULADORA DE PEIXE</h2><button class="pc-x" data-action="aq-calcclose" aria-label="Fechar">✕</button></div>
+    <div class="pc-tabs"><button class="${k.tab !== "cmp" ? "on" : ""}" data-action="aq-calctab:calc">Calcular peixe</button><button class="${k.tab === "cmp" ? "on" : ""}" data-action="aq-calctab:cmp">Comparar peixes</button></div>`;
+  if (k.tab === "cmp") {
+    const [ua, ub] = aqUi.cmp || [];
+    const opts = (u) => `<option value="">— escolher —</option>` + a.list.map((c) => `<option value="${esc(c.uid)}" ${c.uid === u ? "selected" : ""}>${esc(fish[c.id].name)} · Nv ${c.lv} · ${A.identity(c).grade.toFixed(2)}</option>`).join("");
+    return `<div class="pc-overlay"><section class="pc-modal" role="dialog" aria-label="Calculadora">${head}
+      <div class="pc-cmp-pick"><label>Peixe A <select id="pc-ca" class="pc-sel">${opts(ua)}</select></label><label>Peixe B <select id="pc-cb" class="pc-sel">${opts(ub)}</select></label></div>
+      ${compareBox(a) || '<p class="muted">Escolha dois peixes seus para comparar.</p>'}</section></div>`;
+  }
+  const genes = C.STATS.map((n, i) => `<label><small>${n.toUpperCase()}</small><input class="pc-in calc-gene" type="number" min="1" max="31" value="${k.genes[i]}"><i style="--w:${(k.genes[i] / 31) * 100}%"></i></label>`).join("");
+  const pur = C.PURITY.map((p, i) => `<button class="${k.purity === i ? "on" : ""}" title="${p.name}" data-action="aq-calcp:${i}">${ROMAN[i]}</button>`).join("");
+  const phs = C.PHASES.map((p, i) => `<button class="${i === ph ? "on" : ""}" data-action="aq-calcph:${i}">${p.name}</button>`).join("");
+  const partBars = parts.map(([n, v]) => `<div class="pc-bar"><span>${n}<small>${Math.round((v / tot) * 100)}%</small></span><i><em style="width:${(v / tot) * 100}%"></em></i><b>${Math.round((v / tot) * 100)}%</b></div>`).join("");
+  const statBars = order.map((i) => `<div class="pc-bar"><span>${C.STATS[i].toUpperCase()}<small>${Math.round((base[i] / bsum) * 100)}%</small></span><i><em class="${i === order[0] ? "top" : ""}" style="width:${(base[i] / bmax) * 100}%"></em></i><b>${base[i]}</b></div>`).join("");
+  return `<div class="pc-overlay"><section class="pc-modal" role="dialog" aria-label="Calculadora">${head}
+    <p class="pc-intro">A <b>nota N</b> (0–10) mede o quão forte o peixe <b>nasceu</b>: genes, qualidade, pureza e brilhante juntos. Treinar não muda a nota${k.ini ? " (peixe inicial: sobe a cada evolução)" : ""}. <b>Escolha a espécie primeiro</b>: 0 e 10 são o pior e o melhor nascimento daquela espécie, não entre espécies diferentes.</p>
+    ${k.uid ? `<div class="pc-note">▣ Números de ${esc(f.name)} Nv${k.lv}, trazidos da ficha.</div>` : ""}
+    <div class="pc-grid"><div class="pc-left">
+      <small class="pc-lab">ESPÉCIE</small>
+      <label class="pc-species"><span class="pc-mini">${fishArt(fakeC(0), { special: k.special }, 34)}</span><select id="calc-id" class="pc-in">${fish.map((x) => `<option value="${x.id}" ${x.id === k.id ? "selected" : ""}>#${x.id + 1} ${esc(x.name)}</option>`).join("")}</select></label>
+      <small class="pc-lab">GENE POR ATRIBUTO <em>soma ${gsum}</em></small>
+      <div class="pc-genes">${genes}</div>
+      <div class="pc-row2"><div><small class="pc-lab">QUALIDADE <em>0–100%</em></small><div class="pc-q"><input id="calc-q" class="pc-in" type="number" min="0" max="100" value="${Math.round(k.q * 100)}"><input id="calc-qr" class="pc-in" type="range" min="0" max="100" value="${Math.round(k.q * 100)}"></div></div>
+        <div><small class="pc-lab">PUREZA <em>I–V</em></small><div class="pc-pur">${pur}</div></div></div>
+      <small class="pc-lab">BRILHANTE <em>+0,5 de nota · +15% atributos</em></small>
+      <button class="pc-shiny ${k.special ? "on" : ""}" data-action="aq-calcs">✨ Brilhante</button>
+      <div class="pc-row2 end"><label class="pc-lv"><small class="pc-lab">NÍVEL</small><input id="calc-lv" class="pc-in" type="number" min="1" max="500" value="${k.lv}"></label><button class="pc-clear" data-action="aq-calcreset">Limpar</button></div>
+    </div><div class="pc-hero" style="--nc:${tier.color}">
+      <div class="pc-stage"><span class="pc-spot"></span><span class="pc-ped"></span><span class="pc-fish">${fishArt(fakeC(ph), { special: k.special }, 200)}</span></div>
+      <div class="pc-phs">${phs}</div>
+      <b class="pc-nota">${nf(nota)}<small> / 10,0</small></b><span class="pc-tier">${tier.name.toUpperCase()}</span>
+      ${notaLadder(nota)}
+      <small class="pc-next">${next ? `↑ faltam <b>${nf(next.min - nota)}</b> para <b>${next.name}</b>` : "Topo da escada"}</small>
+      <span class="pc-mk ${mk ? "ok" : ""}">${mk ? "✔ atinge" : "✕ não atinge"} o Mercado (${mkRule})</span>
+    </div></div>
+    <div class="pc-box"><h4>✦ POTENCIAL NA EVOLUÇÃO MEGA</h4><div class="pc-mega" style="--nc:${megaTier.color}"><span>${fishArt(fakeC(mega), { special: k.special }, 76)}</span><div><b>Mega ${esc(f.name)}</b><p>N= <b class="nc">${nf(megaNota)}</b> <small>${megaTier.name}</small></p><small>⚔ ${fmt(pow(mega, megaLv))} de poder no nv ${megaLv} · ${megaNota >= R.grade || k.purity >= R.purity || k.special ? "atinge o Mercado" : "abaixo do Mercado"}</small></div></div></div>
+    <div class="pc-cols"><div class="pc-box"><h4>Σ DE ONDE VEM A NOTA</h4>${partBars}</div>
+      <div class="pc-box"><h4>★ PESO DE CADA ATRIBUTO NA NOTA</h4><p class="small"><b>${C.STATS[order[0]].toUpperCase()}</b> pesa mais nesta espécie (${Math.round((base[order[0]] / bsum) * 100)}% da soma).</p>${statBars}<p class="muted small">Genes altos nos atributos que a espécie valoriza rendem mais poder.</p></div></div>
+    <div class="pc-box"><h4>⚔ EM COMBATE</h4><div class="pc-combat">
+      <span><small>MULTIPLICADOR DE ATRIBUTOS</small><b>×${nf(mul(ph), 2)}</b><em>${C.PHASES[ph].name} · Pureza ${ROMAN[k.purity]}</em></span>
+      <span><small>PODER (AGORA)</small><b>⚔ ${fmt(pow(ph, k.lv))}</b><em>Nv${k.lv}</em></span>
+      <span><small>PODER NO MÁXIMO</small><b>⚔ ${fmt(pow(mega, C.LEVEL_MAX))}</b><em>Mega Nv${C.LEVEL_MAX}</em></span>
+      <span><small>VIDA DE COMBATE</small><b>${fmt(st(ph, k.lv)[0])}</b><em>Nv${k.lv}</em></span></div>
+      <p class="muted small">A nota mede o nascimento. Evoluir multiplica os atributos: Juvenil ×${C.PHASES[1].mult}, Adulto ×${C.PHASES[2].mult}, Ancestral ×${C.PHASES[3].mult}, Mega ×${C.PHASES[4].mult}.</p></div>
+    <p class="pc-foot">A nota de <b>${esc(f.name)}</b> compara só com outros <b>${esc(f.name)}</b>: não use para ranquear espécies diferentes.</p>
+  </section></div>`;
 }
 export { ITEM_IC };
 // Escolha do peixe inicial (uma única vez). Mostra a linha de evolução de cada um.
 export function starterPick(s) {
   const a = s.aqua || A.freshAqua();
   if (a.starter) return "";
-  const stage = (id, ph) => `<span class="aq-sprite">${starterSvg(id, ph, false, 46)}<small>${C.PHASES[ph].name}</small></span>`;
+  const stage = (id, ph) => `<span class="aq-sprite">${fishArt({ id, ph }, null, 46)}<small>${C.PHASES[ph].name}</small></span>`;
   return `<section class="starter-pick"><div class="sp-head"><span class="tag">ESCOLHA ÚNICA</span><h2>Escolha seu peixe inicial</h2><p>Ele começa no nível ${A.STARTER_LV}, pronto para as primeiras expedições. Com XP e itens ele evolui até a forma Mega. Há 1 chance em ${A.STARTER_SHINY_ODDS} de vir <b>brilhante</b> ✨.</p></div>
   <div class="sp-cards">${A.STARTERS.map((st, i) => { const E = C.ELEMENTS[C.fishElement(st.id)]; return `<div class="sp-card" style="--elc:${E.color}">
-    <div class="sp-hero">${starterSvg(st.id, 0, false, 130)}</div>
+    <div class="sp-hero">${fishArt({ id: st.id, ph: 0 }, null, 130)}</div>
     <b class="sp-name">${esc(st.title)}</b><span class="sp-role">${E.icon} ${E.name} · ${st.role}</span><p>${esc(st.text)}</p>
     <div class="sp-line">${C.PHASES.map((_, ph) => stage(st.id, ph)).join('<i class="sp-arrow">›</i>')}</div>
     <div class="sp-notes">${A.STARTER_NOTA.map((n, ph) => `<span style="--nc:${C.notaTier(n).color}" title="${C.PHASES[ph].name}">${n.toFixed(1)}</span>`).join("")}</div>
@@ -365,7 +377,7 @@ export function aquaScreen(s, { online, accountDays = 0 }) {
   const badge = { caca: a.hunting ? '<i class="aq-live"></i>' : "", missoes: a.mission && !A.missionLeft(s, Date.now()) ? '<i class="aq-badge">!</i>' : a.mission ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };
   const res = `<div class="aq-res">${C.ELEMENTS.map((e, i) => `<span title="Escamas ${e.name}" style="--elc:${e.color}">${gi("scale", 18, e.color)}<b>${fmt(a.scales[i])}</b></span>`).join("")}<span title="Pérolas Abissais">${gi("pearl", 18)}<b>${a.items.perola}</b></span><span title="Fragmentos Ancestrais">${gi("fragment", 18)}<b>${a.items.fragmento}</b></span><span title="Fichas de Chefe">${gi("ticket", 18)}<b>${a.items.ficha}</b></span><span title="Ovos de cardume">${gi("egg", 18)}<b>${a.items.ovo}</b></span><span title="Ouro">${gi("coin", 18)}<b>${fmt(s.coins)}</b></span></div>`;
   const entering = aqUi.shown !== aqUi.sub;
-  const body = aqUi.sub === "chefes" ? bossTab(s, a) : aqUi.sub === "torre" ? towerTab(s, a) : aqUi.sub === "treino" ? trainTab(s, a) : aqUi.sub === "calc" ? calcTab(s) : aqUi.sub === "viveiros" ? nurseryTab(s, a) : aqUi.sub === "loja" ? shopTab(s, a) : aqUi.sub === "arena" ? arenaTab(s, a) : aqUi.sub === "missoes" ? missionsTab(s, a) : aqUi.sub === "caca" ? huntTab(s, a) : teamTab(s, a, accountDays);
+  const body = aqUi.sub === "chefes" ? bossTab(s, a) : aqUi.sub === "torre" ? towerTab(s, a) : aqUi.sub === "treino" ? trainTab(s, a) : aqUi.sub === "calc" ? teamTab(s, a, accountDays) + calcTab(s) : aqUi.sub === "viveiros" ? nurseryTab(s, a) : aqUi.sub === "loja" ? shopTab(s, a) : aqUi.sub === "arena" ? arenaTab(s, a) : aqUi.sub === "missoes" ? missionsTab(s, a) : aqUi.sub === "caca" ? huntTab(s, a) : teamTab(s, a, accountDays);
   if (!a.starter) return `<div class="aq-root">${starterPick(s)}</div>`;
   return `<div class="aq-root">${res}<nav class="aq-tabs" role="tablist">${subs.map(([id, ic, n]) => `<button role="tab" aria-selected="${aqUi.sub === id}" data-action="aq-sub:${id}" class="${aqUi.sub === id ? "active" : ""}"><span class="ic">${gi(ic, 30)}</span><span>${n}</span>${badge[id] || ""}</button>`).join("")}<a class="aq-guide" href="guia.html" target="_blank" rel="noopener">${gi("book", 22)} Guia</a></nav>
     <div class="${entering ? "aq-enter" : ""}">${sceneBanner(aqUi.sub)}${body}</div></div>${((aqUi.shown = aqUi.sub), "")}`;
