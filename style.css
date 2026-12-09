@@ -2813,3 +2813,28 @@ button.primary:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 @media (prefers-reduced-motion: reduce) { .starter-art.ph4 { animation: none; } }
 .aq-body .starter-art, .pk-row .starter-art, .tank-slot .starter-art { width: 56px; height: auto; }
 .aq-body .starter-art { width: 64px; }
+.evo-calc{display:grid;gap:10px}
+.ec-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ec-verdict{flex:1 1 280px;font-size:.85rem}
+.ec-mk{font-size:.78rem;padding:3px 10px;border-radius:99px;border:1px solid #c0504d;color:#f2a3a0}
+.ec-mk.ok{border-color:#3fbf6b;color:#8fe3aa}
+.ec-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ec-card{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);text-align:center}
+.ec-card.atual{border-color:var(--nc);box-shadow:0 0 0 1px var(--nc) inset}
+.ec-card.passou{opacity:.5}
+.ec-ph{font-weight:700;font-size:.75rem}
+.ec-art .starter-art,.ec-art .fish-thumb{width:92px;max-width:100%;height:auto}
+.ec-nota{font-size:1.25rem;color:var(--nc)}
+.ec-tier{font-size:.65rem;text-transform:uppercase;color:var(--nc)}
+.ec-pw{font-size:.8rem}.ec-pw em{opacity:.6;font-style:normal;font-size:.7rem}
+.ec-gain{font-size:.72rem;opacity:.75}.ec-gain.up{color:#8fe3aa;opacity:1;font-weight:700}
+.ec-cost{font-size:.65rem;opacity:.65}
+.ec-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ec-box{background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px}
+.ec-box h4{margin:0 0 6px;font-size:.8rem}
+.ec-bar{display:grid;grid-template-columns:120px 1fr 40px;gap:6px;align-items:center;font-size:.75rem;margin:3px 0}
+.ec-bar span small{display:block;opacity:.6;font-size:.65rem}
+.ec-bar i{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.ec-bar em{display:block;height:100%;background:linear-gradient(90deg,#2f9e5a,#7fe39f)}
+.ec-bar b{text-align:right}
+@media (max-width:700px){.ec-row{grid-template-columns:repeat(2,minmax(0,1fr))}.ec-cols{grid-template-columns:1fr}}

@@ -42,7 +42,6 @@ function radar(vals, genes) {
   const axes = vals.map((_, i) => { const [x, y] = pt(i, R), [lx, ly] = pt(i, R + 12); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rg"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${C.STATS[i].slice(0, 6)}</text>`; }).join("");
   return `<svg class="aq-radar" viewBox="0 0 180 175" role="img" aria-label="Radar de atributos">${grid}${axes}<polygon points="${poly((i) => (R * vals[i]) / mx)}" class="rv"/><polygon points="${poly((i) => (R * genes[i]) / 31)}" class="rgn"/></svg>`;
 }
-const phasePower = (id, genes, lv, purity, q, special) => { const base = A.baseStats(id); return C.PHASES.map((p) => base.map((b, i) => Math.floor(((b * 2 + genes[i]) * lv / 100 + (i === 0 ? lv + 10 : 5)) * p.mult * (1 + C.PURITY[purity].bonus) * (1 + 0.08 * q) * (special ? 1.15 : 1))).reduce((x, y) => x + y, 0)); };
 
 function compareBox(a) {
   const [ua, ub] = aqUi.cmp || [];
@@ -54,6 +53,40 @@ function compareBox(a) {
   return `<div class="aq-cmp"><table><tr><th></th><th>A · ${esc(sa.name)}</th><th>B · ${esc(sb.name)}</th></tr>${row("Nota", sa.idt.grade, sb.idt.grade, (v) => v.toFixed(2))}${row("Poder", sa.power, sb.power)}${row("Nível", fa.lv, fb.lv)}${C.STATS.map((n, i) => row(n, sa.stats[i], sb.stats[i])).join("")}${row("Genes", sa.idt.genes.reduce((x, y) => x + y, 0), sb.idt.genes.reduce((x, y) => x + y, 0))}</table><button class="linkish" data-action="aq-cmpclear">Limpar comparação</button></div>`;
 }
 
+// Calculadora de evolução: como o peixe fica em cada fase futura (arte, nota, poder, custo) para decidir se vale investir.
+function evoCalc(c, sh, simLv) {
+  const idt = sh.idt, ph = c.ph || 0, gsum = idt.genes.reduce((x, y) => x + y, 0);
+  const fut = C.PHASES.map((p, i) => {
+    const lv = Math.max(simLv, i > ph ? p.level : c.lv), f = A.sheet({ ...c, ph: i, lv });
+    return { i, p, lv, f, cost: A.EVOLVE_COST[i] };
+  });
+  const now = A.sheet({ ...c, lv: simLv }), top = fut[fut.length - 1].f;
+  const costTxt = (e) => !e ? "—" : [e.scales + " escamas", e.perola ? e.perola + " pérolas" : "", e.fragmento ? e.fragmento + " fragmento" + (e.fragmento > 1 ? "s" : "") : "", e.megacristal ? e.megacristal + " Cristal Mega" : ""].filter(Boolean).join(" · ");
+  const cards = fut.map(({ i, p, lv, f, cost }) => {
+    const t = C.notaTier(f.idt.grade), gain = Math.round((f.power / Math.max(1, now.power) - 1) * 100);
+    const st = i < ph ? "passou" : i === ph ? "atual" : "futura";
+    return `<div class="ec-card ${st}" style="--nc:${t.color}"><small class="ec-ph">${p.name}${i === ph ? " · agora" : ""}</small>
+      <span class="ec-art">${fishArt({ ...c, ph: i }, f.idt, 92)}</span>
+      <b class="ec-nota">${f.idt.grade.toFixed(2)}</b><small class="ec-tier">${t.name}</small>
+      <span class="ec-pw">${gi("sword", 13)} ${fmt(f.power)} <em>nv ${lv}</em></span>
+      ${i > ph ? `<span class="ec-gain ${gain > 0 ? "up" : ""}">${gain >= 0 ? "+" : ""}${gain}% de poder</span><small class="ec-cost">nv ${p.level} · ${costTxt(cost)}</small>` : `<span class="ec-gain">${i === ph ? "base da comparação" : "já evoluiu"}</span>`}
+    </div>`;
+  }).join("");
+  const nx = fut[ph + 1], parts = [["Genes (soma)", (gsum / 186) * 5, 5], ["Pureza", [0, 0.35, 0.65, 0.85, 1][idt.purity] * 3, 3], ["Qualidade", idt.quality * 1.5, 1.5], ["Especial", idt.special ? 0.5 : 0, 0.5]];
+  const tot = parts.reduce((x, y) => x + y[1], 0) || 1, base = A.baseStats(c.id), bsum = base.reduce((x, y) => x + y, 0), bmax = Math.max(...base);
+  const mk = top.idt.grade >= C.MARKET_RULE.grade || idt.purity >= C.MARKET_RULE.purity || idt.special;
+  const verdict = !nx ? "Fase final: só refino e nível ainda sobem o poder."
+    : `Evoluir para <b>${nx.p.name}</b> dá <b>+${Math.round((nx.f.power / Math.max(1, now.power) - 1) * 100)}%</b> de poder${nx.f.idt.grade > idt.grade + 0.001 ? ` e sobe a nota para <b>${nx.f.idt.grade.toFixed(2)}</b>` : ""}. Na Mega: <b>${fmt(top.power)}</b> de poder (nota ${top.idt.grade.toFixed(2)}).`;
+  return `<div class="aq-sub-h">${gi("calc", 18)} CALCULADORA DE EVOLUÇÃO</div>
+    <div class="evo-calc">
+      <div class="ec-top"><label>Comparar no nível <input id="aq-sim-lv" class="qty" type="number" min="${c.lv}" max="${C.LEVEL_MAX}" value="${simLv}"></label><button data-action="aq-simlv:${enc(c.uid)}">Calcular</button>
+        <span class="ec-verdict">${verdict}</span><span class="ec-mk ${mk ? "ok" : ""}">${mk ? "✔ atinge o Mercado na fase final" : "✕ não atinge o Mercado (nota " + C.MARKET_RULE.grade + "+, Pureza " + C.PURITY[C.MARKET_RULE.purity].name + "+ ou Especial)"}</span></div>
+      <div class="ec-row">${cards}</div>
+      <div class="ec-cols"><div class="ec-box"><h4>De onde vem a nota</h4>${parts.map(([n, v, m]) => `<div class="ec-bar"><span>${n}<small>${v.toFixed(2)} de ${m}</small></span><i><em style="width:${(v / tot) * 100}%"></em></i><b>${Math.round((v / tot) * 100)}%</b></div>`).join("")}<p class="muted small">${c.ini ? "Peixe inicial: a nota sobe a cada evolução." : "A nota é de nascimento: evoluir sobe o poder, não a nota. Refino soma até +2,0."}</p></div>
+      <div class="ec-box"><h4>Peso de cada atributo na espécie</h4>${C.STATS.map((n, i) => ({ n, i })).sort((x, y) => base[y.i] - base[x.i]).map(({ n, i }) => `<div class="ec-bar"><span>${n}<small>${Math.round((base[i] / bsum) * 100)}% · G ${idt.genes[i]}</small></span><i><em style="width:${(base[i] / bmax) * 100}%"></em></i><b>${base[i]}</b></div>`).join("")}<p class="muted small">Genes altos nos atributos que a espécie valoriza rendem mais poder.</p></div></div>
+    </div>`;
+}
+
 function detail(s, a, c, accountDays) {
   const sh = A.sheet(c), idt = sh.idt, elx = idt.element, next = (c.ph || 0) + 1;
   const mk = A.marketEligible(c, accountDays);
@@ -61,7 +94,6 @@ function detail(s, a, c, accountDays) {
   const tier = C.notaTier(idt.grade), up = C.NOTA_TIERS.find((t) => t.min > idt.grade);
   const gsum = idt.genes.reduce((x, y) => x + y, 0), mx = Math.max(1, ...sh.stats);
   const simLv = Math.max(c.lv, Math.min(C.LEVEL_MAX, aqUi.simLv?.[c.uid] || C.LEVEL_MAX));
-  const pw = phasePower(c.id, idt.genes, simLv, idt.purity, idt.quality, idt.special);
   const bars = C.STATS.map((n, i) => `<div class="aq-bar"><span>${n}</span><i><em style="width:${(sh.stats[i] / mx) * 100}%"></em></i><b>${fmt(sh.stats[i])}</b><small class="gene" title="Gene (1–31)">G ${idt.genes[i]}</small><small class="rf">${c.rf[i] ? "+" + c.rf[i] : ""}</small><span class="aq-bar-act"><button data-action="aq-refine:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Refinar ${n}: ${fmt(A.refineCost(c.rf[i] + 1))} escamas">＋ ${fmt(A.refineCost(c.rf[i] + 1))}</button>${relicOwned(a) ? `<button class="relic-btn" data-action="aq-relic:${enc(c.uid)}|${i}" ${c.rf[i] >= 10 ? "disabled" : ""} title="Usar ${esc(A.ITEM_NAMES[relicOwned(a)])}">★</button>` : ""}</span></div>`).join("");
   return `<section class="aq-detail aq-sheet aq-panel ${tierOf(idt.grade)}" style="--elc:${C.ELEMENTS[elx].color};--nc:${tier.color}">
     <div class="aq-sheet-grid"><div class="aq-sheet-info">
@@ -74,10 +106,7 @@ function detail(s, a, c, accountDays) {
     ${compareBox(a)}
     <div class="aq-sub-h">${gi("xp", 18)} ATRIBUTOS ATUAIS</div>
     <div class="aq-stats-grid">${radar(sh.stats, idt.genes)}<div class="aq-bars">${bars}<p class="muted small">Barra = status atual · G = gene sorteado na captura (1–31, soma até 186) · ＋ refina o atributo (+${C.REFINE_NOTA.toFixed(3)} de nota cada).</p></div></div>
-    <div class="aq-sub-h">${gi("calc", 18)} CALCULADORA DESTE PEIXE</div>
-    <div class="aq-sim"><label>Simular no nível <input id="aq-sim-lv" class="qty" type="number" min="${c.lv}" max="${C.LEVEL_MAX}" value="${simLv}"></label><button data-action="aq-simlv:${enc(c.uid)}">Calcular</button>
-      <table class="aq-stats">${C.PHASES.map((p, i) => `<tr class="${i === (c.ph || 0) ? "cur" : ""}"><td>${p.name}</td><td>poder ${fmt(pw[i])}</td><td>${i < (c.ph || 0) ? "passou" : i === (c.ph || 0) ? "fase atual" : "evolui no nv " + p.level}</td></tr>`).join("")}</table>
-      <small class="muted">${C.MARKET_RULE && (idt.grade >= C.MARKET_RULE.grade || idt.purity >= C.MARKET_RULE.purity || idt.special) ? "✔ Qualidade aceita no mercado de diamantes." : "✕ Qualidade abaixo da regra do mercado de diamantes."} · ${c.w} kg · origem ${esc(c.src)}${c.by ? " (de " + esc(c.by) + ")" : ""}</small></div>
+    ${evoCalc(c, sh, simLv)}
     <div class="aq-actions">
       ${ev ? `<button class="primary" data-action="aq-evolve:${enc(c.uid)}">Evoluir para ${C.PHASES[next].name} (nv ${C.PHASES[next].level}, ${ev.scales} escamas${ev.perola ? `, ${ev.perola} pérolas` : ""}${ev.fragmento ? `, ${ev.fragmento} fragmento` : ""})</button>` : "<small>Fase final.</small>"}
       ${A.locked(c) ? `<button data-action="aq-unlock:${enc(c.uid)}">Destravar venda (${fmt(Math.ceil((c.spent || 0) * 0.1))} escamas)</button>` : ""}
