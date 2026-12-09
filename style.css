@@ -2803,3 +2803,11 @@ button.primary:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 .sp-line .fish-thumb { width: 40px; height: 30px; } .sp-line small { font-size: 9px; color: #9fb3aa; }
 .sp-arrow { font-style: normal; color: #6f8a82; font-size: 14px; }
 .sp-notes { display: flex; gap: 4px; } .sp-notes span { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #08130f; background: var(--nc); }
+/* Arte própria dos iniciais */
+.starter-art { display: block; max-width: 100%; height: auto; overflow: visible; }
+.aq-card .aq-sprite .starter-art { width: 96px; margin: 0 auto; }
+.aq-sprite.big .starter-art { width: 180px; }
+.sp-line .starter-art { width: 46px; }
+.starter-art.ph4 { animation: megaBob 2.6s ease-in-out infinite; }
+@keyframes megaBob { 50% { transform: translateY(-2px); filter: drop-shadow(0 0 6px rgba(160, 140, 255, .8)); } }
+@media (prefers-reduced-motion: reduce) { .starter-art.ph4 { animation: none; } }

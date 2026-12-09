@@ -3,6 +3,7 @@ import { fish, areas } from "./data.js";
 import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { fishThumb } from "./art.js";
+import { starterSvg, hasStarterArt } from "./starterart.js";
 import { gi } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 
@@ -17,13 +18,15 @@ const tierOf = (g) => "nt " + C.notaTier(g).id + (g >= 7 ? " t-a" : g >= 5 ? " t
 const notaLadder = (g) => `<div class="nota-ladder">${C.NOTA_TIERS.map((t) => `<i class="${t.id}${g >= t.min ? " on" : ""}${t.min >= 8 ? " locked" : ""}" title="${t.name}${t.min >= 8 ? " · só com refino" : ""}"></i>`).join("")}<b style="left:${g * 10}%"></b></div>`;
 // Visual de evolução: cada fase muda porte, aura e brilho; brilhante troca as cores.
 export const evoCls = (c, idt) => `evo evo-${c.ph || 0}${c.sh || idt?.special ? " shiny" : ""}`;
+// Iniciais têm arte própria por fase; os demais usam o retrato da espécie com efeitos de fase.
+const fishArt = (c, idt, size = 96) => (c.ini && hasStarterArt(c.id) ? starterSvg(c.id, c.ph || 0, c.sh === true, size) : fishThumb(c.id, evoCls(c, idt)));
 const hpClass = (h) => (h <= 0 ? "ko" : h < 0.3 ? "low" : h < 0.6 ? "mid" : "");
 function card(c, a, extra = "") {
   const sh = A.sheet(c), on = a.team[0] === c.uid, inTeam = a.team.includes(c.uid), nur = (a.tanks || []).find((t) => t.slots.includes(c.uid));
   const E = C.ELEMENTS[sh.idt.element];
   return `<button class="aq-card ${tierOf(sh.idt.grade)}${aqUi.focus === c.uid ? " sel" : ""}${sh.idt.special ? " special" : ""}${c.hp <= 0 ? " fainted" : ""}" style="--elc:${E.color}" data-action="aq-focus:${enc(c.uid)}" title="${esc(sh.name)} · nota ${sh.idt.grade.toFixed(1)}">
     <span class="aq-lv">Nv ${sh.lv}</span><span class="aq-elx" title="${E.name}">${gi("scale", 16, E.color)}</span>
-    <span class="aq-sprite">${fishThumb(c.id, evoCls(c, sh.idt))}${c.ini ? '<i class="ini-tag" title="Peixe inicial">★</i>' : ""}</span>
+    <span class="aq-sprite">${fishArt(c, sh.idt)}${c.ini ? '<i class="ini-tag" title="Peixe inicial">★</i>' : ""}</span>
     <b>${esc(sh.name)}${sh.idt.special ? " <i class=\"aq-spark\">✦</i>" : ""}</b>
     <small>${sh.phase} · ${gi("sword", 13)} ${fmt(sh.power)}</small>
     <span class="aq-grade" style="--nc:${C.notaTier(sh.idt.grade).color}">${"★".repeat(Math.max(1, Math.round(sh.idt.grade / 2)))}<em>${sh.idt.grade.toFixed(1)} ${C.notaTier(sh.idt.grade).name}</em></span>
@@ -67,7 +70,7 @@ function detail(s, a, c, accountDays) {
       <div class="aq-badges"><span class="bd pur"><small>PUREZA</small><b>${C.PURITY[idt.purity].name}</b></span><span class="bd qual"><small>QUALIDADE</small><b>${(idt.quality * 100).toFixed(0)}%</b></span><span class="bd gen"><small>GENES SOMADOS</small><b>${gsum}<em>/186</em></b></span></div>
       <div class="aq-boxes"><span><small>PODER</small><b>${gi("sword", 16)} ${fmt(sh.power)}</b></span><span><small>VIDA</small><b>${pct(c.hp)}%</b><i class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></i></span><span><small>XP</small><b>${fmt(c.xp)}/${fmt(sh.next)}</b><i class="aq-xp"><i style="width:${pct(c.xp / Math.max(1, sh.next))}%"></i></i></span></div>
       <div class="aq-sheet-btns"><button data-action="aq-cmpa:${enc(c.uid)}">Comparar com A</button><button data-action="aq-cmpb:${enc(c.uid)}">Comparar com B</button><button data-action="aq-calcfish:${enc(c.uid)}">Calculadora livre</button></div>
-    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishThumb(c.id, evoCls(c, idt))}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
+    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishArt(c, idt, 180)}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
     ${compareBox(a)}
     <div class="aq-sub-h">${gi("xp", 18)} ATRIBUTOS ATUAIS</div>
     <div class="aq-stats-grid">${radar(sh.stats, idt.genes)}<div class="aq-bars">${bars}<p class="muted small">Barra = status atual · G = gene sorteado na captura (1–31, soma até 186) · ＋ refina o atributo (+${C.REFINE_NOTA.toFixed(3)} de nota cada).</p></div></div>
@@ -314,10 +317,10 @@ export { ITEM_IC };
 export function starterPick(s) {
   const a = s.aqua || A.freshAqua();
   if (a.starter) return "";
-  const stage = (id, ph) => `<span class="aq-sprite"><span class="fish-wrap">${fishThumb(id, `evo evo-${ph}`)}</span><small>${C.PHASES[ph].name}</small></span>`;
+  const stage = (id, ph) => `<span class="aq-sprite">${starterSvg(id, ph, false, 46)}<small>${C.PHASES[ph].name}</small></span>`;
   return `<section class="starter-pick"><div class="sp-head"><span class="tag">ESCOLHA ÚNICA</span><h2>Escolha seu peixe inicial</h2><p>Ele começa no nível ${A.STARTER_LV}, pronto para as primeiras expedições. Com XP e itens ele evolui até a forma Mega. Há 1 chance em ${A.STARTER_SHINY_ODDS} de vir <b>brilhante</b> ✨.</p></div>
   <div class="sp-cards">${A.STARTERS.map((st, i) => { const E = C.ELEMENTS[C.fishElement(st.id)]; return `<div class="sp-card" style="--elc:${E.color}">
-    <div class="sp-hero">${fishThumb(st.id, "evo evo-0")}</div>
+    <div class="sp-hero">${starterSvg(st.id, 0, false, 130)}</div>
     <b class="sp-name">${esc(st.title)}</b><span class="sp-role">${E.icon} ${E.name} · ${st.role}</span><p>${esc(st.text)}</p>
     <div class="sp-line">${C.PHASES.map((_, ph) => stage(st.id, ph)).join('<i class="sp-arrow">›</i>')}</div>
     <div class="sp-notes">${A.STARTER_NOTA.map((n, ph) => `<span style="--nc:${C.notaTier(n).color}" title="${C.PHASES[ph].name}">${n.toFixed(1)}</span>`).join("")}</div>
