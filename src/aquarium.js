@@ -122,7 +122,7 @@ export function identity(c) {
     return { purity, genes, special, quality };
   };
   if (c.v === 5) return identityV4(c, rnd, "", STARTER_NOTA[c.ph || 0] + (rnd() - 0.5) * 0.2 + (c.sh === true ? 0.5 : 0), c.sh === true);
-  if (c.v === 4) return identityV4(c, rnd, b);
+  if (c.v === 4) return identityV4(c, rnd, b, undefined, c.sh === true);
   let r = roll();
   // v3 (desde 07/12/2026): nota Forte ou maior só é aceita com chance C.HIGH_GATE; senão sorteia de novo.
   if (c.v === 3) for (let t = 0; t < 40 && C.grade(r) >= 5 && rnd() >= C.HIGH_GATE; t++) r = roll();
@@ -142,7 +142,7 @@ function identityV4(c, rnd, b, fixedT, shiny = false) {
   while (purity > 0 && 3 * PW[purity] + minG > T) purity--;
   const quality = Math.max(0, Math.min(C.rollQuality(rnd()), (T - 3 * PW[purity] - minG) / 1.5));
   let special = rnd() < (b === "isca-reluzente" ? 3 : 1) / C.SPECIAL_ODDS_V2;
-  if (fixedT !== undefined) special = shiny;
+  if (fixedT !== undefined || shiny) special = shiny;
   if (special && !shiny && T - 3 * PW[purity] - 1.5 * quality - 0.5 < minG) special = false;
   const frac = (T - 3 * PW[purity] - 1.5 * quality - (special ? 0.5 : 0)) / 5, n = C.STATS.length;
   let extra = Math.max(0, Math.min(n * (C.GENE_MAX - 1), Math.round(frac * n * C.GENE_MAX) - n));
@@ -173,7 +173,7 @@ export function baseStats(id) {
 }
 export function stats(c, idt = identity(c)) {
   const base = baseStats(c.id), lv = c.lv, ph = C.PHASES[c.ph || 0].mult;
-  const mult = ph * (1 + C.PURITY[idt.purity].bonus) * (1 + 0.08 * idt.quality) * (idt.special ? 1.15 : 1);
+  const mult = ph * (1 + C.PURITY[idt.purity].bonus) * (1 + 0.08 * idt.quality) * (idt.special ? C.SHINY_MULT : 1);
   return base.map((b, i) => Math.floor(((b * 2 + idt.genes[i] + (c.rf?.[i] || 0) * 2) * lv / 100 + (i === 0 ? lv + 10 : 5)) * mult));
 }
 export const power = (c, st = stats(c)) => st.reduce((a, b) => a + b, 0);
@@ -433,16 +433,18 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
     const cap = a.capture, hook = HOOK_IDS[cap.hook];
     if (cap.on && prey.rarity >= cap.min && prey.rarity <= C.rodMaxRarity(rod) && a.items[hook] > 0 && a.list.length < a.cap) {
       a.items[hook]--;
-      if (rng() < huntCaptureChance(s, prey.rarity, cap.hook, rod)) {
+      // Peixe brilhante selvagem: 1 em C.SHINY_WILD_ODDS encontros, e capturá-lo é C.SHINY_CATCH_MULT vezes a chance normal.
+      const wildShiny = rng() < 1 / C.SHINY_WILD_ODDS;
+      if (rng() < huntCaptureChance(s, prey.rarity, cap.hook, rod) * (wildShiny ? C.SHINY_CATCH_MULT : 1)) {
         const bait = cap.bait && a.items[cap.bait] > 0 ? cap.bait : "";
         if (bait) a.items[bait]--;
         let w = prey.max * (0.12 + rng() * 0.86);
         if (bait === "isca-porte") w = Math.max(w, prey.max * (0.12 + rng() * 0.86));
-        const nc = newCompanion(prey.id, "h" + now.toString(36) + Math.floor(rng() * 1e9).toString(36) + k, Math.min(prey.max * 0.98, w), bait, "caca", now, { area: a.zone });
+        const nc = newCompanion(prey.id, "h" + now.toString(36) + Math.floor(rng() * 1e9).toString(36) + k, Math.min(prey.max * 0.98, w), bait, "caca", now, { area: a.zone, ...(wildShiny ? { sh: true } : {}) });
         a.list.push(nc);
         a.stats.captured++;
         out.captured.push(nc.uid);
-        logA(a, `Capturou ${prey.name}! Nota ${identity(nc).grade}.`, now);
+        logA(a, `${wildShiny ? "✨ BRILHANTE! " : ""}Capturou ${prey.name}! Nota ${identity(nc).grade}.`, now);
       }
     }
     // O golpe do inimigo cai num peixe da equipe por vez.

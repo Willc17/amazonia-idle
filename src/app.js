@@ -1,3 +1,4 @@
+import { grade as C_grade } from "./companions.js";
 import { taxonomy } from "./taxonomy.js";
 import { wikiScreen, wikiUi } from "./wiki.js";
 import { applyCommand, COMMANDS } from "./commands.js";
@@ -552,7 +553,8 @@ function aquaAction(op, id) {
     case "cmpb": aqUi.cmp = [(aqUi.cmp || [])[0], id]; break;
     case "cmpclear": aqUi.cmp = []; break;
     case "simlv": aqUi.simLv = { ...(aqUi.simLv || {}), [id]: Math.max(1, Math.min(500, Math.floor(Number(val("#aq-sim-lv")) || 1))) }; break;
-    case "calcfish": { const c = state.aqua?.list?.find((f) => f.uid === id); if (c) { const t = aquaIdentity(c); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: c.lv, ph: c.ph || 0, uid: c.uid, ini: !!c.ini, tab: "calc" }; } aqUi.calcBack = aqUi.sub === "calc" ? "time" : aqUi.sub; aqUi.sub = "calc"; break; }
+    case "calcbag": { const c = state.bag.find((f) => f.uid === id); if (c) { const t = aquaIdentity({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 4, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 }); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: 1, ph: 0, uid: "", ini: false, tab: "calc" }; aqUi.calcBack = "time"; aqUi.sub = "calc"; return navigate("aqua"); } break; }
+    case "calcfish": { const c = state.aqua?.list?.find((f) => f.uid === id); if (c) { const t = aquaIdentity(c); aqUi.calc = { id: c.id, genes: [...t.genes], q: t.quality, purity: t.purity, special: t.special, lv: c.lv, ph: c.ph || 0, uid: c.uid, ini: !!c.ini, sh0: c.sh === true, g0: C_grade({ genes: t.genes, purity: t.purity, quality: t.quality, special: t.special }), tab: "calc" }; } aqUi.calcBack = aqUi.sub === "calc" ? "time" : aqUi.sub; aqUi.sub = "calc"; break; }
     case "expand": cmd("expand", {}); break;
     case "evolve": cmd("evolve", { uid: id }); break;
     case "unlock": cmd("unlock", { uid: id }); break;

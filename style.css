@@ -2920,3 +2920,35 @@ button.primary:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 .aq-sheet-hero .aq-nota,.aq-sheet-hero .aq-tiername{position:relative;z-index:1}
 .aq-sheet-hero .aq-sprite{position:relative;z-index:1}
 #content:has(.pc-overlay){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Requisitos nos botões */
+.req{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:6px;vertical-align:middle}
+.req i{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.28);color:#d9ffe6}
+.req i.no{color:#ffb4b4;background:rgba(120,0,0,.35)}
+.req i b{font-size:.62rem;opacity:.85}
+button:disabled,button[disabled]{filter:grayscale(1) brightness(.7);opacity:.7;cursor:not-allowed!important;box-shadow:none!important}
+button:disabled .req i.no{filter:none}
+/* Chefes compactos */
+.bhead{display:flex;gap:10px;align-items:center;margin-left:auto}
+.bhead>span{display:inline-flex;gap:4px;align-items:center;background:rgba(0,0,0,.3);padding:3px 10px;border-radius:99px}
+.aq-help{width:24px;height:24px;border-radius:50%;border:1px solid #c79a54;background:#2a2410;color:#ffd86b;font-weight:900;cursor:help}
+.bcard{display:grid;gap:6px;justify-items:center;text-align:center}
+.bname{font-size:.85rem;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btags{display:flex;gap:5px;justify-content:center;font-size:.68rem}
+.btags span{background:rgba(0,0,0,.3);border-radius:99px;padding:2px 7px;display:inline-flex;gap:3px;align-items:center}
+.bdrops{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:100%}
+.bdrop{display:grid;justify-items:center;gap:1px;background:rgba(0,0,0,.28);border-radius:8px;padding:4px 1px;cursor:help}
+.bdrop b{font-size:.66rem;color:#ffd86b}.bdrop small{font-size:.58rem;opacity:.65}
+.bdrop.relic{outline:1px solid #ffd86b;background:rgba(255,216,107,.12)}
+.bpen{font-size:.66rem;font-weight:800}.bpen.bad{color:#ff9a8a}.bpen.ok{color:#8fe3aa}
+.bcard button{width:100%}
+.fh-modal .fh-badges,.fh-modal .fh-boxes{display:grid!important;grid-template-columns:repeat(3,1fr)!important}
+.fh-modal .fh-badges>span,.fh-modal .fh-boxes>span{display:grid!important}
+.fh-modal .fh-evos{display:grid!important;grid-template-columns:repeat(5,1fr)!important}
+.fh-modal .fh-evos>div{display:grid!important;justify-items:center}
+.fh-modal .fh-chips{display:flex!important}
+.fh-modal .pc-btns{display:grid!important;grid-template-columns:1fr 1fr}
+.fh-modal .pc-bar{display:grid!important}
+@media (max-width:760px){.fh-modal .fh-evos{grid-template-columns:repeat(3,1fr)!important}.fh-modal .fh-badges,.fh-modal .fh-boxes{grid-template-columns:1fr 1fr!important}}
+.fh-modal .fh-badges>span{border-radius:9px!important;padding:7px 9px!important;color:#08221a!important}
+.fh-modal .fh-badges .pur{background:linear-gradient(#7fe08f,#3fae5c)!important}.fh-modal .fh-badges .qual{background:linear-gradient(#ffe08a,#f0b43c)!important}.fh-modal .fh-badges .gen{background:linear-gradient(#7fc8ff,#3a8ee8)!important}
+.fh-modal .fh-boxes>span{background:#0a1715!important;border:1px solid #2d5a50!important;border-radius:9px!important;padding:7px 9px!important}

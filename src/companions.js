@@ -74,6 +74,8 @@ export const SPECIAL_ODDS = 4096;
 // Pureza 74,5/20/5/0,5/0,005%; Especial 1 em 24.000; qualidade por faixas (10% fraca … ~1% lendária).
 export const PURITY_V2 = [0.74495, 0.2, 0.05, 0.005, 0.00005];
 export const SPECIAL_ODDS_V2 = 24000;
+// Brilhante: status ×1,5 e +0,5 de nota. Na caça aparece 1 em 8192 encontros e capturá-lo tem metade da chance normal.
+export const SHINY_MULT = 1.5, SHINY_WILD_ODDS = 8192, SHINY_CATCH_MULT = 0.5;
 export const HIGH_GATE = 0.09; // v3: fração das notas Forte+ que passa no nascimento
 // v4 (desde 08/12/2026): a nota ao nascer é sorteada primeiro nesta escada [peso, de, até];
 // pureza, qualidade e genes são montados para bater com ela. Típico 0,2–0,5; acima de 1,5 é raríssimo.
