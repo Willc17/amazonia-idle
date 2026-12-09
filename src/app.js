@@ -774,6 +774,19 @@ function showNextAch() {
   el.classList.add("show");
   setTimeout(() => { el.classList.remove("ach-pop"); showNextAch(); }, 4200);
 }
+// Textos explicativos longos viram um ícone ⓘ que abre o texto ao tocar (telas limpas, nada se perde).
+const openHints = new Set();
+const HINT_SEL = "p.aq-hint, p.muted, p.notice, p.pc-intro, p.pc-foot, p.shop-note, p.auto-where, p.prot-note, p.small, .section-intro, .hint, .explain, p:not([class])";
+function compactText(root) {
+  root?.querySelectorAll?.(HINT_SEL).forEach((p) => {
+    if (p.classList.contains("hint-c") || p.closest(".hint-keep, dialog, .wd-warn, ul, ol, [class*=wiki], [class*=wk-]") || p.querySelector("button, input, select, a, textarea")) return;
+    const t = (p.textContent || "").trim();
+    if (t.length < 70) return;
+    p.classList.add("hint-c"); p.tabIndex = 0; p.setAttribute("role", "button"); p.title = t; p.setAttribute("aria-label", "Ajuda: " + t); if (openHints.has(t)) p.classList.add("open");
+  });
+}
+if (typeof document !== "undefined") document.addEventListener("click", (e) => { const h = e.target.closest?.(".hint-c"); if (h) { const on = h.classList.toggle("open"), t = (h.textContent || "").trim(); on ? openHints.add(t) : openHints.delete(t); } });
+
 function render() {
   announceAchievements();
   syncDaily(state, Math.max(Date.now(), state.last));
@@ -868,6 +881,7 @@ function render() {
   restoreUi($("content"), contentUi);
   restoreUi($("right"), rightUi && { ...rightUi, fields: [] });
   if (rightFocus) restoreFocus(document, rightFocus);
+  compactText($("content")); compactText($("right"));
   translateTree(document.querySelector?.(".world-toolbar"));
   translateTree(document.querySelector?.("header"));
   translateTree(document.querySelector?.("footer"));
