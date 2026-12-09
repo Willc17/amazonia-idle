@@ -15,13 +15,15 @@ export const aqUi = { sub: "time", focus: null, arena: null, fight: null, battle
 
 const tierOf = (g) => "nt " + C.notaTier(g).id + (g >= 7 ? " t-a" : g >= 5 ? " t-b" : " t-c");
 const notaLadder = (g) => `<div class="nota-ladder">${C.NOTA_TIERS.map((t) => `<i class="${t.id}${g >= t.min ? " on" : ""}${t.min >= 8 ? " locked" : ""}" title="${t.name}${t.min >= 8 ? " · só com refino" : ""}"></i>`).join("")}<b style="left:${g * 10}%"></b></div>`;
+// Visual de evolução: cada fase muda porte, aura e brilho; brilhante troca as cores.
+export const evoCls = (c, idt) => `evo evo-${c.ph || 0}${c.sh || idt?.special ? " shiny" : ""}`;
 const hpClass = (h) => (h <= 0 ? "ko" : h < 0.3 ? "low" : h < 0.6 ? "mid" : "");
 function card(c, a, extra = "") {
   const sh = A.sheet(c), on = a.team[0] === c.uid, inTeam = a.team.includes(c.uid), nur = (a.tanks || []).find((t) => t.slots.includes(c.uid));
   const E = C.ELEMENTS[sh.idt.element];
   return `<button class="aq-card ${tierOf(sh.idt.grade)}${aqUi.focus === c.uid ? " sel" : ""}${sh.idt.special ? " special" : ""}${c.hp <= 0 ? " fainted" : ""}" style="--elc:${E.color}" data-action="aq-focus:${enc(c.uid)}" title="${esc(sh.name)} · nota ${sh.idt.grade.toFixed(1)}">
     <span class="aq-lv">Nv ${sh.lv}</span><span class="aq-elx" title="${E.name}">${gi("scale", 16, E.color)}</span>
-    <span class="aq-sprite">${fishThumb(c.id)}</span>
+    <span class="aq-sprite">${fishThumb(c.id, evoCls(c, sh.idt))}${c.ini ? '<i class="ini-tag" title="Peixe inicial">★</i>' : ""}</span>
     <b>${esc(sh.name)}${sh.idt.special ? " <i class=\"aq-spark\">✦</i>" : ""}</b>
     <small>${sh.phase} · ${gi("sword", 13)} ${fmt(sh.power)}</small>
     <span class="aq-grade" style="--nc:${C.notaTier(sh.idt.grade).color}">${"★".repeat(Math.max(1, Math.round(sh.idt.grade / 2)))}<em>${sh.idt.grade.toFixed(1)} ${C.notaTier(sh.idt.grade).name}</em></span>
@@ -65,7 +67,7 @@ function detail(s, a, c, accountDays) {
       <div class="aq-badges"><span class="bd pur"><small>PUREZA</small><b>${C.PURITY[idt.purity].name}</b></span><span class="bd qual"><small>QUALIDADE</small><b>${(idt.quality * 100).toFixed(0)}%</b></span><span class="bd gen"><small>GENES SOMADOS</small><b>${gsum}<em>/186</em></b></span></div>
       <div class="aq-boxes"><span><small>PODER</small><b>${gi("sword", 16)} ${fmt(sh.power)}</b></span><span><small>VIDA</small><b>${pct(c.hp)}%</b><i class="aq-hp ${hpClass(c.hp)}"><i style="width:${pct(c.hp)}%"></i></i></span><span><small>XP</small><b>${fmt(c.xp)}/${fmt(sh.next)}</b><i class="aq-xp"><i style="width:${pct(c.xp / Math.max(1, sh.next))}%"></i></i></span></div>
       <div class="aq-sheet-btns"><button data-action="aq-cmpa:${enc(c.uid)}">Comparar com A</button><button data-action="aq-cmpb:${enc(c.uid)}">Comparar com B</button><button data-action="aq-calcfish:${enc(c.uid)}">Calculadora livre</button></div>
-    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishThumb(c.id)}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
+    </div><div class="aq-sheet-hero"><span class="aq-sprite big">${fishThumb(c.id, evoCls(c, idt))}</span><b class="aq-nota">${idt.grade.toFixed(3)}<small>/ 10,0</small></b><span class="aq-tiername">${tier.name.toUpperCase()}</span>${notaLadder(idt.grade)}<small class="muted">${up ? `faltam ${(up.min - idt.grade).toFixed(2)} para ${up.name}${up.min >= 8 ? " (só com refino)" : ""}` : "Topo da escada"}${idt.grade > idt.born + 0.001 ? ` · nasceu ${Math.min(C.DROP_CAP, idt.born).toFixed(2)}` : ""}</small></div></div>
     ${compareBox(a)}
     <div class="aq-sub-h">${gi("xp", 18)} ATRIBUTOS ATUAIS</div>
     <div class="aq-stats-grid">${radar(sh.stats, idt.genes)}<div class="aq-bars">${bars}<p class="muted small">Barra = status atual · G = gene sorteado na captura (1–31, soma até 186) · ＋ refina o atributo (+${C.REFINE_NOTA.toFixed(3)} de nota cada).</p></div></div>
@@ -308,6 +310,21 @@ function calcTab(s) {
   <table class="aq-stats">${C.PHASES.map((p, i) => `<tr><td>${p.name}</td><td>poder ${phases[i].toLocaleString("pt-BR")}</td><td>nv ${Math.max(k.lv, p.level)}+</td></tr>`).join("")}</table><small>${el(C.fishElement(k.id))} · base ${base.join("/")}</small></div></div></section>`;
 }
 export { ITEM_IC };
+// Escolha do peixe inicial (uma única vez). Mostra a linha de evolução de cada um.
+export function starterPick(s) {
+  const a = s.aqua || A.freshAqua();
+  if (a.starter) return "";
+  const stage = (id, ph) => `<span class="aq-sprite"><span class="fish-wrap">${fishThumb(id, `evo evo-${ph}`)}</span><small>${C.PHASES[ph].name}</small></span>`;
+  return `<section class="starter-pick"><div class="sp-head"><span class="tag">ESCOLHA ÚNICA</span><h2>Escolha seu peixe inicial</h2><p>Ele começa no nível ${A.STARTER_LV}, pronto para as primeiras expedições. Com XP e itens ele evolui até a forma Mega. Há 1 chance em ${A.STARTER_SHINY_ODDS} de vir <b>brilhante</b> ✨.</p></div>
+  <div class="sp-cards">${A.STARTERS.map((st, i) => { const E = C.ELEMENTS[C.fishElement(st.id)]; return `<div class="sp-card" style="--elc:${E.color}">
+    <div class="sp-hero">${fishThumb(st.id, "evo evo-0")}</div>
+    <b class="sp-name">${esc(st.title)}</b><span class="sp-role">${E.icon} ${E.name} · ${st.role}</span><p>${esc(st.text)}</p>
+    <div class="sp-line">${C.PHASES.map((_, ph) => stage(st.id, ph)).join('<i class="sp-arrow">›</i>')}</div>
+    <div class="sp-notes">${A.STARTER_NOTA.map((n, ph) => `<span style="--nc:${C.notaTier(n).color}" title="${C.PHASES[ph].name}">${n.toFixed(1)}</span>`).join("")}</div>
+    <button class="primary wide" data-action="aq-starter:${i}">Escolher ${esc(st.title)}</button></div>`; }).join("")}</div>
+  <small class="muted">Evoluir pede nível + itens: Juvenil nv ${C.PHASES[1].level} · Adulto nv ${C.PHASES[2].level} · Ancestral nv ${C.PHASES[3].level} · Mega nv ${C.PHASES[4].level} + Cristal Mega (chefões lendários). O inicial não pode ser vendido nem solto.</small></section>`;
+}
+
 export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);
   if (!online) return `<section class="aq-panel offline-card"><div class="empty-ic">${gi("team", 56)}<b>Equipe de peixes</b><small>${gi("profile", 14)} entre na conta para jogar</small></div><div class="icon-row" style="justify-content:center"><button class="primary" onclick="document.getElementById('settings').click()">${gi("profile", 18)} Entrar</button><button data-action="aq-sub:calc">${gi("calc", 18)}</button><a class="aq-guide" href="guia.html" target="_blank" rel="noopener">${gi("book", 18)}</a></div></section>`;
@@ -317,6 +334,7 @@ export function aquaScreen(s, { online, accountDays = 0 }) {
   const res = `<div class="aq-res">${C.ELEMENTS.map((e, i) => `<span title="Escamas ${e.name}" style="--elc:${e.color}">${gi("scale", 18, e.color)}<b>${fmt(a.scales[i])}</b></span>`).join("")}<span title="Pérolas Abissais">${gi("pearl", 18)}<b>${a.items.perola}</b></span><span title="Fragmentos Ancestrais">${gi("fragment", 18)}<b>${a.items.fragmento}</b></span><span title="Fichas de Chefe">${gi("ticket", 18)}<b>${a.items.ficha}</b></span><span title="Ovos de cardume">${gi("egg", 18)}<b>${a.items.ovo}</b></span><span title="Ouro">${gi("coin", 18)}<b>${fmt(s.coins)}</b></span></div>`;
   const entering = aqUi.shown !== aqUi.sub;
   const body = aqUi.sub === "chefes" ? bossTab(s, a) : aqUi.sub === "torre" ? towerTab(s, a) : aqUi.sub === "treino" ? trainTab(s, a) : aqUi.sub === "calc" ? calcTab(s) : aqUi.sub === "viveiros" ? nurseryTab(s, a) : aqUi.sub === "loja" ? shopTab(s, a) : aqUi.sub === "arena" ? arenaTab(s, a) : aqUi.sub === "missoes" ? missionsTab(s, a) : aqUi.sub === "caca" ? huntTab(s, a) : teamTab(s, a, accountDays);
+  if (!a.starter) return `<div class="aq-root">${starterPick(s)}</div>`;
   return `<div class="aq-root">${res}<nav class="aq-tabs" role="tablist">${subs.map(([id, ic, n]) => `<button role="tab" aria-selected="${aqUi.sub === id}" data-action="aq-sub:${id}" class="${aqUi.sub === id ? "active" : ""}"><span class="ic">${gi(ic, 30)}</span><span>${n}</span>${badge[id] || ""}</button>`).join("")}<a class="aq-guide" href="guia.html" target="_blank" rel="noopener">${gi("book", 22)} Guia</a></nav>
     <div class="${entering ? "aq-enter" : ""}">${sceneBanner(aqUi.sub)}${body}</div></div>${((aqUi.shown = aqUi.sub), "")}`;
 }

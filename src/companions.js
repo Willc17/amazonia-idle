@@ -97,6 +97,7 @@ export const PHASES = [
   { name: "Juvenil", mult: 1.15, level: 60, cost: "15 escamas do elemento" },
   { name: "Adulto", mult: 1.35, level: 180, cost: "60 escamas + 3 Pérolas Abissais" },
   { name: "Ancestral", mult: 1.6, level: 350, cost: "200 escamas + 12 Pérolas + 1 Fragmento Ancestral" },
+  { name: "Mega", mult: 1.9, level: 450, cost: "400 escamas + 25 Pérolas + 3 Fragmentos + 1 Cristal Mega" },
 ];
 export const LEVEL_MAX = 500;
 export const xpToNext = (L) => Math.round(40 * Math.pow(L, 2.4));

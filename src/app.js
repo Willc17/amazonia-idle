@@ -62,7 +62,7 @@ import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, c
 import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
-import { foodPick as aqFoodPick, identity as aquaIdentity } from "./aquarium.js";
+import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
 import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
@@ -314,6 +314,17 @@ function applyServer(view) {
   online.carry = (state.run?.carryMs || 0) / 1000;
   runtimeLast = online.syncAt;
   handleResults(view.results || [], view.attempts || 0, wasAuto, online.syncAt);
+  starterNudge();
+}
+// Uma vez por sessão: quem ainda não escolheu o peixe inicial recebe o convite.
+let starterNudged = false;
+function starterNudge() {
+  if (starterNudged || !online.on || state.aqua?.starter || loginGate) return;
+  starterNudged = true;
+  setTimeout(() => {
+    if ($("modal")?.open) return;
+    modal(`<span class="tag">NOVIDADE</span><h2>Escolha seu peixe inicial</h2><p>Três peixes esperam por você na aba <b>Equipe</b>. O escolhido começa no nível 15, evolui até a forma <b>Mega</b> e pode vir <b>brilhante</b> ✨.</p><button class="primary" data-tab="aqua" onclick="document.getElementById('modal').close()">Ver os peixes</button>`);
+  }, 1200);
 }
 async function onlinePoll() {
   if (!online.on || online.busy) return;
@@ -495,6 +506,11 @@ function aquaAction(op, id) {
     case "zone": aqUi.zone = Number(id); break;
     case "focus": aqUi.focus = aqUi.focus === id ? null : id; break;
     case "adopt": cmd("adopt", { uid: id }); break;
+    case "starter": {
+      const st = AQ_STARTERS[Number(id)];
+      if (st && confirm(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`)) cmd("starter", { idx: Number(id) });
+      break;
+    }
     case "feed": { const food = aqFoodPick(state, Number(y) || 5).map((c) => c.uid); if (food.length) cmd("feed", { uid: decodeURIComponent(x), food }); break; }
     case "mission": cmd("mission", { id }); break;
     case "mclaim": cmd("mission-claim", {}); break;

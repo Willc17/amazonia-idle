@@ -51,7 +51,8 @@ const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescime
 export const RELIC_NAMES = ["Coroa de Escamas", "Dente do Trovão", "Olho de Âmbar", "Barbatana Ancestral", "Pérola Negra Viva", "Espinho de Coral Rubro", "Lâmina de Gelo Eterno", "Coração do Abismo", "Lanterna do Fundo", "Cetro das Marés"];
 const RELIC_KEYS = RELIC_NAMES.map((_, i) => "rel" + i);
 RELIC_NAMES.forEach((n, i) => (ITEM_NAMES["rel" + i] = "Relíquia: " + n));
-const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", "fragaq", "xshare", ...RELIC_KEYS];
+ITEM_NAMES.megacristal = "Cristal Mega";
+const ITEM_KEYS = [...Object.keys(ITEM_PRICES), "perola", "fragmento", "ovo", "ficha", "fragaq", "xshare", "megacristal", ...RELIC_KEYS];
 // Aquários (XP compartilhado): cada aquário tem postos; o peixe registrado recebe uma fatia do XP
 // de cada abate do peixe que está na expedição. A fatia é EXTRA: o peixe da expedição leva 100% sempre.
 export const TANKS = [
@@ -120,6 +121,7 @@ export function identity(c) {
     const quality = v2 ? C.rollQuality(rnd()) : f ? Math.max(0, Math.min(1, c.w / f.max)) : 0;
     return { purity, genes, special, quality };
   };
+  if (c.v === 5) return identityV4(c, rnd, "", STARTER_NOTA[c.ph || 0] + (rnd() - 0.5) * 0.2 + (c.sh === true ? 0.5 : 0), c.sh === true);
   if (c.v === 4) return identityV4(c, rnd, b);
   let r = roll();
   // v3 (desde 07/12/2026): nota Forte ou maior só é aceita com chance C.HIGH_GATE; senão sorteia de novo.
@@ -130,9 +132,9 @@ export function identity(c) {
 
 // v4: sorteia a nota alvo e monta pureza/qualidade/genes coerentes com a fórmula da nota.
 const PW = [0, 0.35, 0.65, 0.85, 1];
-function identityV4(c, rnd, b) {
-  let T = C.rollNotaV4(rnd(), rnd());
-  if (b === "isca-genetica") T = Math.max(T, C.rollNotaV4(rnd(), rnd()));
+function identityV4(c, rnd, b, fixedT, shiny = false) {
+  let T = fixedT ?? C.rollNotaV4(rnd(), rnd());
+  if (fixedT === undefined && b === "isca-genetica") T = Math.max(T, C.rollNotaV4(rnd(), rnd()));
   const minG = 5 * (C.STATS.length / (C.STATS.length * C.GENE_MAX));
   const pRoll = rnd(), pure = b === "isca-pura" ? 2 : 1;
   let purity = 0, acc = 0;
@@ -140,7 +142,8 @@ function identityV4(c, rnd, b) {
   while (purity > 0 && 3 * PW[purity] + minG > T) purity--;
   const quality = Math.max(0, Math.min(C.rollQuality(rnd()), (T - 3 * PW[purity] - minG) / 1.5));
   let special = rnd() < (b === "isca-reluzente" ? 3 : 1) / C.SPECIAL_ODDS_V2;
-  if (special && T - 3 * PW[purity] - 1.5 * quality - 0.5 < minG) special = false;
+  if (fixedT !== undefined) special = shiny;
+  if (special && !shiny && T - 3 * PW[purity] - 1.5 * quality - 0.5 < minG) special = false;
   const frac = (T - 3 * PW[purity] - 1.5 * quality - (special ? 0.5 : 0)) / 5, n = C.STATS.length;
   let extra = Math.max(0, Math.min(n * (C.GENE_MAX - 1), Math.round(frac * n * C.GENE_MAX) - n));
   const genes = C.STATS.map(() => 1);
@@ -180,6 +183,7 @@ export const locked = (c) => (c.rf || []).some((n) => n > 0) && !c.unl;
 export function marketEligible(c, accountDays = 99) {
   const idt = identity(c), R = C.MARKET_RULE;
   const why = [];
+  if (c.ini) why.push("peixe inicial não pode ser anunciado");
   if (!(idt.grade >= R.grade || idt.purity >= R.purity || idt.special)) why.push(`nota ${R.grade}+, Pureza ${C.PURITY[R.purity].name}+ ou Especial`);
   if (c.lv < R.level) why.push(`nível ${R.level}+`);
   if (locked(c)) why.push("destravar o refino");
@@ -189,6 +193,32 @@ export function marketEligible(c, accountDays = 99) {
 export function sheet(c) {
   const idt = identity(c), st = stats(c, idt);
   return { ...c, name: fish[c.id].name, idt, stats: st, power: power(c, st), next: C.xpToNext(c.lv), phase: C.PHASES[c.ph || 0].name };
+}
+
+// ---------- Peixes iniciais ----------
+// O jogador escolhe 1 entre 3, uma única vez. Começa no nível 15 (já encara as primeiras expedições),
+// com nota baixa que sobe a cada evolução: Alevino 1,2 → Juvenil 2 → Adulto 3 (Razoável) → Ancestral 4 → Mega 5 (Forte).
+// Brilhante (1 em 64): cores diferentes, +0,5 de nota e +15% de status. Não pode ser vendido, solto nem anunciado.
+export const STARTERS = [
+  { id: 2, title: "Matrinxã", role: "Veloz", text: "Nada rápido e ataca primeiro. Ótimo para expedições curtas." },
+  { id: 9, title: "Traíra", role: "Resistente", text: "Mordida forte e couro grosso. Aguenta lutas longas." },
+  { id: 16, title: "Tamoatá", role: "Equilibrado", text: "Bom em tudo. A escolha mais segura para começar." },
+];
+export const STARTER_NOTA = [1.2, 2, 3, 4, 5];
+export const STARTER_LV = 15, STARTER_SHINY_ODDS = 64;
+export function chooseStarter(s, idx, now, rng) {
+  const a = aqua(s), st = STARTERS[Number(idx)];
+  if (!st) return { err: "Peixe inicial inválido." };
+  if (a.starter) return { err: "Você já escolheu seu peixe inicial." };
+  if (a.list.length >= a.cap) return { err: "Aquário cheio: libere uma vaga para receber o peixe inicial." };
+  const uid = "ini-" + now.toString(36) + "-" + Math.floor(rng() * 1e9).toString(36);
+  const shiny = rng() < 1 / STARTER_SHINY_ODDS;
+  const c = newCompanion(st.id, uid, fish[st.id].max * 0.55, "", "inicial", now, { lv: STARTER_LV, v: 5, ini: true, ...(shiny ? { sh: true } : {}) });
+  a.list.push(c);
+  if (a.team.length < TEAM_SIZE) a.team.unshift(uid);
+  a.starter = Number(idx) + 1;
+  logA(a, `Você escolheu ${st.title} como peixe inicial${shiny ? " (BRILHANTE!)" : ""}!`, now);
+  return { uid, shiny };
 }
 
 // ---------- Aquário e time ----------
@@ -222,6 +252,7 @@ export function setTeam(s, uids) {
 export function releaseCompanion(s, uid) {
   const a = aqua(s), c = byUid(a, uid);
   if (!c) return "Peixe não encontrado.";
+  if (c.ini) return "Seu peixe inicial é único: não pode ser solto nem vendido.";
   if (a.team.includes(uid)) return "Tire o peixe do time primeiro.";
   a.nursery = a.nursery.filter((n) => n.uid !== uid);
   clearTanks(a, uid);
@@ -562,7 +593,7 @@ export function xshareToggle(s, uid, now) {
 const clearTanks = (a, uid) => { for (const t of a.tanks || []) t.slots = t.slots.map((u) => (u === uid ? "" : u)); };
 
 // ---------- Evolução e refino ----------
-export const EVOLVE_COST = [null, { scales: 15, perola: 0, fragmento: 0 }, { scales: 60, perola: 3, fragmento: 0 }, { scales: 200, perola: 12, fragmento: 1 }];
+export const EVOLVE_COST = [null, { scales: 15, perola: 0, fragmento: 0 }, { scales: 60, perola: 3, fragmento: 0 }, { scales: 200, perola: 12, fragmento: 1 }, { scales: 400, perola: 25, fragmento: 3, megacristal: 1 }];
 export function evolve(s, uid, now) {
   const a = aqua(s), c = byUid(a, uid);
   if (!c) return "Peixe não encontrado.";
@@ -570,10 +601,12 @@ export function evolve(s, uid, now) {
   if (next >= C.PHASES.length) return "Já está na fase final.";
   const need = EVOLVE_COST[next], el = C.fishElement(c.id);
   if (c.lv < C.PHASES[next].level) return `Precisa do nível ${C.PHASES[next].level}.`;
+  if (need.megacristal && !(a.items.megacristal >= need.megacristal)) return "Falta 1 Cristal Mega (cai ao vencer os chefões lendários).";
   if (a.scales[el] < need.scales || a.items.perola < need.perola || a.items.fragmento < need.fragmento) return `Faltam itens: ${need.scales} escamas ${C.ELEMENTS[el].name}${need.perola ? `, ${need.perola} Pérolas` : ""}${need.fragmento ? `, ${need.fragmento} Fragmento` : ""}.`;
   a.scales[el] -= need.scales;
   a.items.perola -= need.perola;
   a.items.fragmento -= need.fragmento;
+  if (need.megacristal) a.items.megacristal -= need.megacristal;
   c.ph = next;
   a.stats.evolved++;
   logA(a, `${fish[c.id].name} evoluiu para ${C.PHASES[next].name}!`, now);
@@ -672,15 +705,18 @@ export function validateAqua(o) {
   const seen = new Set();
   a.list = o.list.map((c) => {
     if (!ok(c) || typeof c.uid !== "string" || c.uid.length > 100 || seen.has(c.uid) || !int(c.id, fish.length - 1) || !num(c.w, 1000) || c.w > fish[c.id].max + 1e-9) fail("peixe");
-    if (!int(c.lv, C.LEVEL_MAX) || c.lv < 1 || !int(c.xp) || !int(c.ph || 0, 3) || !num(c.hp, 1)) fail("nível");
+    if (!int(c.lv, C.LEVEL_MAX) || c.lv < 1 || !int(c.xp) || !int(c.ph || 0, C.PHASES.length - 1) || !num(c.hp, 1)) fail("nível");
     if (!Array.isArray(c.rf) || c.rf.length !== 6 || c.rf.some((n) => !int(n, 10))) fail("refino");
-    if (!["", ...BAIT_IDS].includes(c.b || "") || !["pesca", "caca", "ovo", "mercado"].includes(c.src)) fail("origem");
+    if (!["", ...BAIT_IDS].includes(c.b || "") || !["pesca", "caca", "ovo", "mercado", "inicial"].includes(c.src)) fail("origem");
     seen.add(c.uid);
     const out = { uid: c.uid, id: c.id, w: c.w, b: c.b || "", lv: c.lv, xp: c.xp, ph: c.ph || 0, rf: [...c.rf], hp: c.hp, src: c.src, at: int(c.at, 4102444800000) ? c.at : 0 };
     if (int(c.area, areas.length - 1)) out.area = c.area;
     if (int(c.spent)) out.spent = c.spent;
     if (c.unl === true) out.unl = true;
     if (c.xs === true) out.xs = true;
+    if (int(c.v, 5) && c.v >= 1) out.v = c.v; // versão da identidade: sem ela a nota mudava ao recarregar
+    if (c.ini === true) out.ini = true;
+    if (c.sh === true) out.sh = true;
     if (int(c.xsAt, 4102444800000)) out.xsAt = c.xsAt;
     if (typeof c.by === "string" && c.by.length <= 20) out.by = c.by;
     return out;
@@ -739,6 +775,8 @@ export function validateAqua(o) {
   }
   if (ok(o.focus)) for (const [u, k] of Object.entries(o.focus)) if (a.team.includes(u) && FOCUS[k]) a.focus[u] = k;
   a.missionsDone = int(o.missionsDone, 1e9) ? o.missionsDone : 0;
+  if (int(o.starter, STARTERS.length)) a.starter = o.starter;
+  if (a.list.filter((c) => c.ini).length > 1) fail("peixe inicial");
   if (ok(o.stats)) for (const k of Object.keys(a.stats)) a.stats[k] = int(o.stats[k]) ? o.stats[k] : 0;
   if (Array.isArray(o.log)) a.log = o.log.filter((l) => ok(l) && typeof l.text === "string" && l.text.length <= 140 && int(l.at, 4102444800000)).slice(0, 30).map((l) => ({ at: l.at, text: l.text }));
   return a;
@@ -941,6 +979,7 @@ export function legendFoe(r, tier) {
   const base = stats(c), st = base.map((v, i) => Math.round(v * (i === 0 ? BOSS_HP : BOSS_ATK)));
   return { id: sp.id, lv, ph: c.ph, el: C.fishElement(sp.id), st, power: Math.round(power(c, base) * 4), grade: 0, boss: true };
 }
+export const MEGA_DROP = 0.25;
 export function duelLegend(s, r, now, rng) {
   r = Number(r);
   if (!Number.isInteger(r) || !bossSpecies[r]) return { err: "Chefão inexistente." };
@@ -956,10 +995,11 @@ export function duelLegend(s, r, now, rng) {
     reward = { gems: 15 + r * 5 + st.tier * 5, coins: 2000 * (r + 1) * (st.tier + 1) };
     if (s.wallet) s.wallet.gems += reward.gems;
     s.coins += reward.coins;
+    if (rng() < MEGA_DROP) { aqua(s).items.megacristal++; reward.mega = 1; }
     (s.activities.legends ??= []).push({ region: r, tier: st.tier, id: bossSpecies[r].id });
     st.tier++;
     st.cd = 0;
   } else st.cd = now + LEGEND_LOSS_CD;
   st.hp = bossMaxHp(r, st.tier);
-  return { won, got: won ? [`+${reward.gems} pérolas`, `+${reward.coins} ouro`] : [], log: res.log, foe, reward };
+  return { won, got: won ? [`+${reward.gems} pérolas`, `+${reward.coins} ouro`, ...(reward.mega ? ["💎 Cristal Mega!"] : [])] : [], log: res.log, foe, reward };
 }

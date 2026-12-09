@@ -190,6 +190,7 @@ const handlers = {
       case "legend": { const x = A.duelLegend(s, a.id, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Chefão derrotado! " + x.got.join(" · ") : "Derrota. Fortaleça a equipe e tente de novo.", go: null, battle: x }; }
       case "tower": { const x = A.climbTower(s, a.floors, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: "Torre: andar " + x.floor + ". " + x.loot.join(" · "), go: null }; }
       case "train": { const x = A.trainingFight(s, Math.max(1, Math.min(500, Math.floor(Number(a.lv) || 1))), Math.max(0, Math.min(49, Math.floor(Number(a.area) || 0))), rng); return x.err ? r(false, x.err) : { ok: true, msg: x.won ? "Treino: vitória." : "Treino: derrota.", go: null, battle: x }; }
+      case "starter": { const x = A.chooseStarter(s, a.idx, now, rng); return x.err ? r(false, x.err) : { ok: true, msg: x.shiny ? "✨ Que sorte! Seu peixe inicial é BRILHANTE!" : "Peixe inicial escolhido! Ele já está na sua equipe.", go: null, starter: x }; }
       case "evolve": return e(A.evolve(s, String(a.uid), now), "Evoluiu!");
       case "refine": return e(A.refine(s, String(a.uid), a.stat, typeof a.relic === "string" ? a.relic : ""), "Refinado.");
       case "unlock": return e(A.unlockRefine(s, String(a.uid)), "Destravado para venda.");
