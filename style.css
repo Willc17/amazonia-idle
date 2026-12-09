@@ -2811,3 +2811,5 @@ button.primary:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 .starter-art.ph4 { animation: megaBob 2.6s ease-in-out infinite; }
 @keyframes megaBob { 50% { transform: translateY(-2px); filter: drop-shadow(0 0 6px rgba(160, 140, 255, .8)); } }
 @media (prefers-reduced-motion: reduce) { .starter-art.ph4 { animation: none; } }
+.aq-body .starter-art, .pk-row .starter-art, .tank-slot .starter-art { width: 56px; height: auto; }
+.aq-body .starter-art { width: 64px; }
