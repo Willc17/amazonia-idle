@@ -1,3 +1,4 @@
+import { bagNota, MARKET_NOTA } from "./aquarium.js";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
 import { fish } from "./data.js";
 import { fishThumb } from "./art.js";
@@ -103,10 +104,10 @@ export function rmtView(state, online) {
 <b class="rmt-nm">${isT ? tankName(l) : nm(l.fish)}</b>${c ? `<small class="rmt-ph">${c.phase}</small>` : ""}<div class="rmt-ch">${chips}</div>
 <div class="rmt-pr">♦ <b>${fmt(l.price)}</b><small>${l.seller ? "de " + l.seller : ""}</small></div>${act}</div>`;
   };
-  const free = state.bag.filter((c) => !c.protected).sort((x, y) => (y.uid === mf?.uid) - (x.uid === mf?.uid) || (y.id === fid) - (x.id === fid)).slice(0, 40);
+  const free = state.bag.filter((c) => !c.protected).map((c) => ({ c, n: bagNota(c) })).filter((x) => x.n >= MARKET_NOTA).sort((x, y) => (y.c.uid === mf?.uid) - (x.c.uid === mf?.uid) || y.n - x.n).slice(0, 40);
   const pick = U.pick || mf?.uid ? `<div class="rmt-modal" role="dialog"><div class="rmt-mbox"><div class="rmt-mh"><b>＋ Novo anúncio</b><button data-action="rmt-pick:0" aria-label="Fechar">✕</button></div>
-<p class="muted">🐟 Mochila → preço em ♦ → Anunciar · taxa ${Math.round(trade.fee * 100)}% · ⏳ 7d</p>
-<div class="rmt-sel">${free.length ? free.map((c) => `<div class="rmt-row ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span><b>${fish[c.id].name}</b><small>⚖ ${c.weight} kg</small></span>${gradeBadge(c.id, c.weight)}<input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button class="rmt-buy" data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("") : '<p class="muted">🎒 vazio</p>'}</div>
+<p class="muted">📈 só nota ${MARKET_NOTA}+ · 🐟 Mochila → preço em ♦ → Anunciar · taxa ${Math.round(trade.fee * 100)}% · ⏳ 7d</p>
+<div class="rmt-sel">${free.length ? free.map(({ c, n }) => `<div class="rmt-row ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span><b>${fish[c.id].name}</b><small>⚖ ${c.weight} kg</small></span><i class="rmt-n">N ${n.toFixed(2)}</i><input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button class="rmt-buy" data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("") : `<p class="muted">🎒 Nenhum peixe com nota ${MARKET_NOTA}+ na mochila.</p>`}</div>
 <p class="muted">🐠 Peixes da Equipe: abra a ficha na Equipe → ♦ Anunciar.</p></div></div>` : "";
   return `<section class="panel rmt">
 <div class="rmt-top"><h2>♦ Mercado RMT</h2><input id="rmt-q" data-rmt="q" value="${U.q.replace(/"/g, "&quot;")}" placeholder="🔍 buscar peixe…" aria-label="Buscar"><button class="rmt-new" data-action="rmt-pick:1">＋ Anunciar</button><button class="rmt-tab ${U.view === "sale" ? "on" : ""}" data-action="rmt-view:sale">🛒 À venda <i>${others.length}</i></button><button class="rmt-tab ${U.view === "mine" ? "on" : ""}" data-action="rmt-view:mine">📋 Meus <i>${trade.mine.length}</i></button><span class="rmt-bal" title="Diamantes">♦ <b>${fmt(trade.diamonds)}</b></span><button class="rmt-tab" data-action="trade-refresh" title="Atualizar">⟳</button></div>

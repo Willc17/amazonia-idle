@@ -188,6 +188,9 @@ export const power = (c, st = stats(c)) => st.reduce((a, b) => a + b, 0);
 // Poder de um peixe "médio" do mesmo nível (base 70, gene 16, sem bônus): referência de dificuldade.
 export const expectedPower = (lv) => 6 * ((140 + 16) * lv / 100 + 5) + lv + 5;
 export const locked = (c) => (c.rf || []).some((n) => n > 0) && !c.unl;
+// Nota de um peixe ainda na mochila (mesma conta da ficha).
+export const MARKET_NOTA = C.MARKET_RULE.grade;
+export const bagNota = (f) => identity({ uid: f.uid, id: f.id, w: f.weight, b: "", v: 6, lv: 1, xp: 0, ph: C.wildPhase(f.uid), rf: [0, 0, 0, 0, 0, 0], hp: 1 }).grade;
 export function marketEligible(c, accountDays = 99) {
   const idt = identity(c), R = C.MARKET_RULE;
   const why = [];

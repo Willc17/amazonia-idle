@@ -171,7 +171,7 @@ export function grade({ genes = [], purity = 0, quality = 0.5, special = false }
   const p = [0, 0.35, 0.65, 0.85, 1][purity] ?? 0;
   return Math.round((g * 5 + p * 3 + Math.min(1, Math.max(0, quality)) * 1.5 + (special ? 0.5 : 0)) * 10) / 10;
 }
-export const MARKET_RULE = { grade: 3, purity: 2, level: 50, accountDays: 7 };
+export const MARKET_RULE = { grade: 3.5, purity: 2, level: 50, accountDays: 7 };
 // Escada da nota (0–10): 10 faixas. Na captura a nota vai no máximo até Mítico (abaixo de 8);
 // Lendário e Divino ficam visíveis, mas só se alcançam refinando o peixe (cada +1 de refino soma nota).
 export const NOTA_TIERS = [
