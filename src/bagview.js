@@ -10,7 +10,7 @@ import * as C from "./companions.js";
 
 const RAR = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RCOL = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
 // Ficha de equipe que o peixe teria se fosse recrutado (mesma identidade do recrutamento).
-const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 6, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 });
+const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 6, lv: 1, xp: 0, ph: C.wildPhase(c.uid), rf: [0, 0, 0, 0, 0, 0], hp: 1 });
 const sheetOf = (c) => { try { return A.sheet(asComp(c)); } catch { return null; } };
 
 const ORDER = { S: 4, A: 3, B: 2, C: 1, D: 0 };
@@ -63,32 +63,32 @@ export function bagView(s, cap, ui = bagUi) {
       .map(({ c, g }) => {
         const f = fish[c.id], sh = sheetOf(c), nota = sh ? sh.idt.grade : 0, t = C.notaTier(nota), open = ui.focus === c.uid, u = encodeURIComponent(c.uid), r = f.rarity;
         const gsum = sh ? sh.idt.genes.reduce((x, y) => x + y, 0) : 0;
-        const cell = `<button class="bag-cell ${t.id} ${ui.selected.has(c.uid) ? "sel" : ""} ${c.protected ? "locked" : ""} ${open ? "open" : ""} g-${g}" style="--rc:${t.color};--nc:${t.color}" aria-pressed="${ui.selected.has(c.uid)}" aria-expanded="${open}" aria-label="${f.name} · ${RAR[r]} · nota ${nota.toFixed(2)} ${t.name}${c.protected ? " · protegido" : ""}" data-action="bag-pick:${u}"><span class="rar-tag">${t.name}${c.golden ? " · ✦" : ""}</span>${c.protected ? '<span class="lock">🔒</span>' : ""}${fishThumb(c.id)}<b>${f.name}</b><span class="mini-chips"><i class="nt">${nota.toFixed(2)}</i><i style="color:${RCOL[r]}">${RAR[r]}</i><i>G ${gsum}</i><i class="gr grade-${g}">${g}</i></span><small>${c.weight} kg · ${pix("coin")}${c.value}</small></button>`;
+        const cell = `<button class="bag-cell ${t.id} ${ui.selected.has(c.uid) ? "sel" : ""} ${c.protected ? "locked" : ""} ${open ? "open" : ""} g-${g}" style="--rc:${t.color};--nc:${t.color}" aria-pressed="${ui.selected.has(c.uid)}" aria-expanded="${open}" aria-label="${f.name} · ${RAR[r]} · nota ${nota.toFixed(2)} ${t.name}${c.protected ? " · protegido" : ""}" data-action="bag-pick:${u}"><span class="rar-tag">${t.name}${c.golden ? " · ✦" : ""}</span>${c.protected ? '<span class="lock">🔒</span>' : ""}${fishThumb(c.id, "evo evo-" + (sh ? sh.ph || 0 : 0))}<b>${f.name}</b><span class="mini-chips"><i class="ph">${C.PHASES[sh ? sh.ph || 0 : 0].name}</i><i class="nt">${nota.toFixed(2)}</i><i style="color:${RCOL[r]}">${RAR[r]}</i><i>G ${gsum}</i><i class="gr grade-${g}">${g}</i></span><small>${c.weight} kg · ${pix("coin")}${c.value}</small></button>`;
         if (!open || !sh) return cell;
         const up = C.NOTA_TIERS.find((x) => x.min > nota), mx = Math.max(1, ...sh.stats);
         const el = C.ELEMENTS[C.fishElement(c.id)], megaPw = A.sheet({ ...asComp(c), ph: C.PHASES.length - 1, lv: C.LEVEL_MAX }).power;
         const shc = sh.idt.special ? " shiny" : "";
         const evo = (p) => `<span class="fh-art">${fishThumb(c.id, "evo evo-" + p + shc)}</span>`;
         const ladder = C.NOTA_TIERS.map((x) => `<i class="${x.id}${nota >= x.min ? " on" : ""}"></i>`).join("");
-        const evos = C.PHASES.map((p, i) => `<div>${evo(i)}<b>${p.name}</b><small>nv ${p.level} · ⚔ ${A.sheet({ ...asComp(c), ph: i, lv: Math.max(1, p.level) }).power.toLocaleString("pt-BR")}</small></div>`).join("");
+        const evos = C.PHASES.map((p, i) => `<div>${evo(i)}<b>${p.name}${i === (sh.ph || 0) ? " · agora" : ""}</b><small class="fh-n" style="color:${C.notaTier(A.sheet({ ...asComp(c), ph: i }).idt.grade).color}">N ${A.sheet({ ...asComp(c), ph: i }).idt.grade.toFixed(2)}</small><small>nv ${p.level} · ⚔ ${A.sheet({ ...asComp(c), ph: i, lv: Math.max(1, p.level) }).power.toLocaleString("pt-BR")}</small></div>`).join("");
         const bars = C.STATS.map((n, k) => `<div class="pc-bar"><span>${n.toUpperCase()}<small>gene ${sh.idt.genes[k]}/31</small></span><i><em style="width:${(sh.stats[k] / mx) * 100}%"></em></i><b>${sh.stats[k]}</b></div>`).join("");
         const next = up ? `↑ faltam <b>${(up.min - nota).toFixed(3).replace(".", ",")}</b> para <b>${up.name}</b>` : "Topo da escada";
         const exp = `<div class="pc-overlay fh-overlay"><section class="pc-modal fh-modal" role="dialog" aria-label="Ficha do peixe" style="--nc:${t.color};--elc:${el.color}">
           <div class="pc-head"><h2>${f.name.toUpperCase()}</h2><button class="pc-x" data-action="bag-close" aria-label="Fechar">✕</button></div>
           <div class="pc-grid"><div class="fh-info">
             <h3>${f.name}${sh.idt.special ? ' <i class="aq-spark">✦ Brilhante</i>' : ""}</h3>
-            <div class="fh-chips"><span class="chip lv">Nv 1</span><span class="chip el" style="background:${el.color}">${el.name.toUpperCase()}</span><span class="chip">${RAR[r]} ${"◆".repeat(r)}</span>${c.protected ? '<span class="chip">🔒 protegido</span>' : ""}</div>
+            <div class="fh-chips"><span class="chip lv">Nv 1</span><span class="chip">${C.PHASES[sh.ph || 0].name}</span><span class="chip el" style="background:${el.color}">${el.name.toUpperCase()}</span><span class="chip">${RAR[r]} ${"◆".repeat(r)}</span>${c.protected ? '<span class="chip">🔒 protegido</span>' : ""}</div>
             <div class="fh-badges"><span class="pur"><small>PUREZA</small><b>${C.PURITY[sh.idt.purity].name}</b></span><span class="qual"><small>QUALIDADE</small><b>${(sh.idt.quality * 100).toFixed(0)}%</b></span><span class="gen"><small>GENES SOMADOS</small><b>${gsum}<em>/186</em></b></span></div>
             <div class="fh-boxes"><span><small>⚔ PODER NV 1</small><b>${sh.power.toLocaleString("pt-BR")}</b></span><span><small>✚ VIDA DE COMBATE</small><b>${sh.stats[0].toLocaleString("pt-BR")}</b></span><span><small>⚔ PODER MÁXIMO</small><b>${megaPw.toLocaleString("pt-BR")}</b><em>Mega nv ${C.LEVEL_MAX}</em></span></div>
-            <div class="pc-btns fh-btns"><button class="pc-calc" data-action="aq-calcbag:${u}">Σ Calcular peixe</button><button class="pc-evo" data-action="aq-adopt:${u}" ${c.protected ? "disabled" : ""}>＋ Recrutar para a equipe</button><button data-action="item-sell:${u}" ${c.protected ? "disabled" : ""}>${pix("coin")} Vender · ${c.value}</button><button data-action="item-study:${u}">${pix("researchbook")} Estudar</button><button data-action="trophy:${u}" ${s.activities.trophies.length >= trophySlots(s) ? "disabled" : ""}>${pix("trophy")} Troféu</button><button data-action="item-protect:${u}">${c.protected ? "🔓 Desproteger" : "🔒 Proteger"}</button><button data-action="item-release:${u}" ${c.protected ? "disabled" : ""}>${pix("net")} Soltar</button></div>
+            <div class="pc-btns fh-btns"><button class="pc-calc" data-action="aq-calcbag:${u}">Σ Calcular peixe</button><button class="pc-evo" data-action="aq-adopt:${u}" ${c.protected ? "disabled" : ""}>＋ Recrutar para a equipe</button>${sh.idt.grade >= C.MARKET_RULE.grade ? `<button class="mkt-btn" data-action="mkt-sell:${u}" ${c.protected ? "disabled" : ""}>♦ Anunciar</button>` : ""}<button class="mkt-btn2" data-action="mkt-like:${c.id}">🔍 Similares ♦</button><button data-action="item-sell:${u}" ${c.protected ? "disabled" : ""}>${pix("coin")} Vender · ${c.value}</button><button data-action="item-study:${u}">${pix("researchbook")} Estudar</button><button data-action="trophy:${u}" ${s.activities.trophies.length >= trophySlots(s) ? "disabled" : ""}>${pix("trophy")} Troféu</button><button data-action="item-protect:${u}">${c.protected ? "🔓 Desproteger" : "🔒 Proteger"}</button><button data-action="item-release:${u}" ${c.protected ? "disabled" : ""}>${pix("net")} Soltar</button></div>
           </div><div class="pc-hero fh-hero">
-            <div class="pc-stage"><span class="pc-spot"></span><span class="pc-ped"></span><span class="pc-fish">${fishThumb(c.id, shc.trim())}</span></div>
+            <div class="pc-stage"><span class="pc-spot"></span><span class="pc-ped"></span><span class="pc-fish">${fishThumb(c.id, "evo evo-" + (sh.ph || 0) + shc)}</span></div>
             <b class="pc-nota">${nota.toFixed(3).replace(".", ",")}<small> / 10,0</small></b><span class="pc-tier">${t.name.toUpperCase()}</span>
             <div class="nota-ladder">${ladder}<b style="left:${nota * 10}%"></b></div>
             <small class="pc-next">${next}</small>
             <small class="muted">${f.scientific} · ${c.weight} kg · ${c.length} cm · ${areas[f.area][0]}</small>
           </div></div>
-          <div class="pc-box"><h4>✦ EVOLUÇÕES SE RECRUTAR</h4><div class="fh-evos">${evos}</div></div>
+          <div class="pc-box"><h4>✦ NOTA E PODER EM CADA FASE</h4><div class="fh-evos">${evos}</div></div>
           <div class="pc-box"><h4>★ ATRIBUTOS (NV 1)</h4><div class="fh-stats">${bars}</div><p class="muted small">O gene de cada atributo é sorteado na captura (1–31). A nota compara só com a mesma espécie.</p></div>
         </section></div>`;
         return cell + exp;

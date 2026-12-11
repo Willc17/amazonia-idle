@@ -96,7 +96,14 @@ const logA = (a, text, at) => {
 };
 
 // ---------- Identidade (fixa: derivada do uid, espécie, peso e isca usada) ----------
+// Nota final: a de nascimento ajustada pela fase (só peixes evoluídos chegam ao topo) e pelo brilhante.
+// Iniciais (v5) já têm nota própria por fase.
 export function identity(c) {
+  const r = identityBase(c);
+  if (c.v === 5) return r;
+  return { ...r, born: r.born, grade: C.phaseNota(r.grade, c.ph || 0, r.special) };
+}
+function identityBase(c) {
   const f = fish[c.id];
   const rnd = seeded(fnv(c.uid + "|" + c.id));
   const b = c.b || "", v2 = c.v >= 2;
@@ -235,7 +242,7 @@ export function adopt(s, uid, now) {
   const c = s.bag[i];
   if (c.protected) return "Desproteja o peixe para adotá-lo.";
   s.bag.splice(i, 1);
-  a.list.push(newCompanion(c.id, c.uid, c.weight, "", "pesca", now, { area: c.area }));
+  a.list.push(newCompanion(c.id, c.uid, c.weight, "", "pesca", now, { area: c.area, ph: C.wildPhase(c.uid) }));
   if (a.team.length < TEAM_SIZE) a.team.push(c.uid);
   logA(a, `${fish[c.id].name} entrou na equipe.`, now);
   return "";
@@ -441,7 +448,7 @@ export function aquaTick(s, ms, now, rng, mult = { xp: 1, gold: 1 }, rod = 1) {
         if (bait) a.items[bait]--;
         let w = prey.max * (0.12 + rng() * 0.86);
         if (bait === "isca-porte") w = Math.max(w, prey.max * (0.12 + rng() * 0.86));
-        const nc = newCompanion(prey.id, "h" + now.toString(36) + Math.floor(rng() * 1e9).toString(36) + k, Math.min(prey.max * 0.98, w), bait, "caca", now, { area: a.zone, ...(wildShiny ? { sh: true } : {}) });
+        const nc = newCompanion(prey.id, "h" + now.toString(36) + Math.floor(rng() * 1e9).toString(36) + k, Math.min(prey.max * 0.98, w), bait, "caca", now, { area: a.zone, ph: C.wildPhase("h" + now.toString(36) + k), ...(wildShiny ? { sh: true } : {}) });
         a.list.push(nc);
         a.stats.captured++;
         out.captured.push(nc.uid);

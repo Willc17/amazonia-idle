@@ -2971,3 +2971,10 @@ button:disabled .req i.no{filter:none}
 .gear-lv{background:#10231f!important;color:#ffe9a8!important;border:1.5px solid #f3c55a;font-weight:900;font-size:12px!important;min-width:17px;text-align:center;line-height:16px!important;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 .tour{left:auto!important;right:16px!important;transform:none!important;bottom:16px!important;width:min(380px,calc(100vw - 20px))!important}
 .binfo>div{grid-template-columns:1fr!important}.binfo>div b{white-space:normal;word-break:break-word}.bdrops{grid-template-columns:repeat(auto-fit,minmax(34px,1fr))!important}
+.binfo>div{display:grid!important;grid-template-columns:26px 1fr auto!important;align-items:center;gap:6px;padding:4px 6px!important}
+.binfo>div b{font-size:13px}.binfo>div small{opacity:.8;font-size:11px}
+.binfo-i{right:2px!important;top:2px!important;bottom:auto!important;width:18px;height:18px;font-size:12px;line-height:18px;border-radius:50%;background:#0008;font-style:normal}
+.mkt-btn{background:linear-gradient(#5ad1ff,#2a7fd6)!important;color:#fff!important;font-weight:800}
+.mkt-btn2{background:#16354a!important;color:#9fe0ff!important}
+.cap.mk-hl{outline:2px solid #5ad1ff;box-shadow:0 0 12px #5ad1ff88}
+.mk-focus{display:flex;gap:8px;align-items:center;color:#9fe0ff}
