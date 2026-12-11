@@ -3091,3 +3091,5 @@ button,.hotspot,.aq-tabs button,.bag-cell,.rmt-card,.act-card{transition-duratio
 @media (max-width:640px){.rmt-side{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px!important;padding:6px!important}.rmt-side small{display:none}.rmt-side .rmt-f{flex:0 0 auto;white-space:nowrap}.rmt-top{gap:6px}.rmt-top h2{width:100%}.rmt-top input{min-width:0;flex:1 1 100%}}
 @media (max-width:640px){.interior .hotspot .spot-label{display:none!important}}
 .ach-grid .q-bar{height:16px!important;position:relative}.ach-grid .q-bar span,.ach-grid .q-bar small,.ach-grid .q-bar em{font-size:11px!important;line-height:16px!important;font-weight:700}
+.aq-tabs>button{min-width:66px;width:auto!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important;line-height:1.1;text-align:center;overflow-wrap:anywhere}.aq-tabs>button .tab-badge,.aq-tabs>button sup{position:absolute}
+@media (min-width:641px) and (max-width:1180px){body #nav>button>span:not(.icon):not(.nav-lg):not(:first-child){display:none!important}#nav>button{padding-top:6px!important;padding-bottom:6px!important}}
