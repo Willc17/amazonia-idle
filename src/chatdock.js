@@ -28,6 +28,8 @@ export function mountChatDock({ isOnline, toast = () => {}, sound }) {
     const tabs = CH.filter(([k]) => k !== "guild" || st.hasGuild);
     const u = unread();
     root.classList.toggle("open", st.open);
+    // Guarda o que está sendo digitado: a lista é redesenhada a cada atualização.
+    const old = root.querySelector?.("#cd-text"), typed = old ? old.value : "", hadFocus = old && doc.activeElement === old, sel = old ? [old.selectionStart, old.selectionEnd] : null;
     root.innerHTML = st.open
       ? `<section class="cd-panel" role="dialog" aria-label="Chat global">
           <header class="cd-head">${tabs.map(([k, ic, n]) => `<button class="cd-tab ${st.ch === k ? "on" : ""}" data-cd="ch:${k}" title="${n}" aria-label="${n}">${chatIcon(ic)}<span>${n}</span></button>`).join("")}
@@ -38,6 +40,9 @@ export function mountChatDock({ isOnline, toast = () => {}, sound }) {
       : `<button class="cd-fab" data-cd="open" title="Chat global" aria-label="Abrir chat global">${gi("chat", 30)}${u ? `<b class="cd-badge">${u > 99 ? "99+" : u}</b>` : ""}</button>`;
     const box = root.querySelector?.("#cd-list");
     if (box) box.scrollTop = box.scrollHeight;
+    const inp = root.querySelector?.("#cd-text");
+    if (inp && typed) inp.value = typed;
+    if (inp && hadFocus) { inp.focus(); if (sel) try { inp.setSelectionRange(sel[0], sel[1]); } catch {} }
   }
   async function load(ch = st.ch) {
     if (!isOnline() || st.busy) return;

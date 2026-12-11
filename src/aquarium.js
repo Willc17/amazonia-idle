@@ -122,6 +122,7 @@ export function identity(c) {
     return { purity, genes, special, quality };
   };
   if (c.v === 5) return identityV4(c, rnd, "", STARTER_NOTA[c.ph || 0] + (rnd() - 0.5) * 0.2 + (c.sh === true ? 0.5 : 0), c.sh === true);
+  if (c.v === 6) return identityV4(c, rnd, b, undefined, c.sh === true, C.rollNotaV6);
   if (c.v === 4) return identityV4(c, rnd, b, undefined, c.sh === true);
   let r = roll();
   // v3 (desde 07/12/2026): nota Forte ou maior só é aceita com chance C.HIGH_GATE; senão sorteia de novo.
@@ -132,9 +133,9 @@ export function identity(c) {
 
 // v4: sorteia a nota alvo e monta pureza/qualidade/genes coerentes com a fórmula da nota.
 const PW = [0, 0.35, 0.65, 0.85, 1];
-function identityV4(c, rnd, b, fixedT, shiny = false) {
-  let T = fixedT ?? C.rollNotaV4(rnd(), rnd());
-  if (fixedT === undefined && b === "isca-genetica") T = Math.max(T, C.rollNotaV4(rnd(), rnd()));
+function identityV4(c, rnd, b, fixedT, shiny = false, roll = C.rollNotaV4) {
+  let T = fixedT ?? roll(rnd(), rnd());
+  if (fixedT === undefined && b === "isca-genetica") T = Math.max(T, roll(rnd(), rnd()));
   const minG = 5 * (C.STATS.length / (C.STATS.length * C.GENE_MAX));
   const pRoll = rnd(), pure = b === "isca-pura" ? 2 : 1;
   let purity = 0, acc = 0;
@@ -225,7 +226,7 @@ export function chooseStarter(s, idx, now, rng) {
 const byUid = (a, uid) => a.list.find((c) => c.uid === uid);
 export const activeOf = (s) => (s.aqua?.team?.length ? byUid(s.aqua, s.aqua.team[0]) : null);
 function newCompanion(id, uid, w, b, src, now, extra = {}) {
-  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, v: 4, ...extra };
+  return { uid, id, w: +w.toFixed(2), b, lv: b === "isca-crescimento" ? 6 : 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1, src, at: now, v: 6, ...extra };
 }
 export function adopt(s, uid, now) {
   const a = aqua(s), i = s.bag.findIndex((c) => c.uid === uid);
@@ -716,7 +717,7 @@ export function validateAqua(o) {
     if (int(c.spent)) out.spent = c.spent;
     if (c.unl === true) out.unl = true;
     if (c.xs === true) out.xs = true;
-    if (int(c.v, 5) && c.v >= 1) out.v = c.v; // versão da identidade: sem ela a nota mudava ao recarregar
+    if (int(c.v, 6) && c.v >= 1) out.v = c.v; // versão da identidade: sem ela a nota mudava ao recarregar
     if (c.ini === true) out.ini = true;
     if (c.sh === true) out.sh = true;
     if (int(c.xsAt, 4102444800000)) out.xsAt = c.xsAt;

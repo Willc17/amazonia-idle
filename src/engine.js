@@ -195,11 +195,13 @@ export function catchFish(s, rng = Math.random, options = {}) {
     season = seasonAt(now),
     pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
   // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
-  const chance = catchChance(f.rarity, catchBonus(s, now, bait.bonus)) + (onShoal(s, now) ? SHOAL_BONUS : 0);
+  // Primeiro peixe da conta (tutorial): captura garantida e sem precisar puxar.
+  const firstFish = !options.forced && (s.caught | 0) === 0;
+  const chance = firstFish ? 1 : catchChance(f.rarity, catchBonus(s, now, bait.bonus)) + (onShoal(s, now) ? SHOAL_BONUS : 0);
   // Essência do mapa: drop raríssimo em qualquer briga fora do santuário (não usa o rng do sorteio, para não mudar sementes).
   if (!options.forced && !sanctuary && essenceRoll(now, s) < ESSENCE_DROP) { s.essences ||= {}; s.essences[s.area] = (s.essences[s.area] || 0) + 1; s.lastEssence = { area: s.area, at: now }; }
   // Sem VIP a linha só segura um peixe por vez: se já há um esperando o puxão, o novo escapa.
-  const pullIt = needsPull(s, f, now, options), lineBusy = pullIt && s.hooked && now < s.hooked.exp;
+  const pullIt = !firstFish && needsPull(s, f, now, options), lineBusy = pullIt && s.hooked && now < s.hooked.exp;
   const prem = premiumMult(now);
   const xpFull = () =>
     (12 + f.rarity * 5) * XP_MULT *

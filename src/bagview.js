@@ -10,7 +10,7 @@ import * as C from "./companions.js";
 
 const RAR = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RCOL = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
 // Ficha de equipe que o peixe teria se fosse recrutado (mesma identidade do recrutamento).
-const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 4, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 });
+const asComp = (c) => ({ uid: c.uid, id: c.id, w: c.weight, b: "", v: 6, lv: 1, xp: 0, ph: 0, rf: [0, 0, 0, 0, 0, 0], hp: 1 });
 const sheetOf = (c) => { try { return A.sheet(asComp(c)); } catch { return null; } };
 
 const ORDER = { S: 4, A: 3, B: 2, C: 1, D: 0 };
@@ -69,7 +69,7 @@ export function bagView(s, cap, ui = bagUi) {
         const el = C.ELEMENTS[C.fishElement(c.id)], megaPw = A.sheet({ ...asComp(c), ph: C.PHASES.length - 1, lv: C.LEVEL_MAX }).power;
         const shc = sh.idt.special ? " shiny" : "";
         const evo = (p) => `<span class="fh-art">${fishThumb(c.id, "evo evo-" + p + shc)}</span>`;
-        const ladder = C.NOTA_TIERS.map((x) => `<i class="${x.id}${nota >= x.min ? " on" : ""}${x.min >= 8 ? " locked" : ""}"></i>`).join("");
+        const ladder = C.NOTA_TIERS.map((x) => `<i class="${x.id}${nota >= x.min ? " on" : ""}"></i>`).join("");
         const evos = C.PHASES.map((p, i) => `<div>${evo(i)}<b>${p.name}</b><small>nv ${p.level} · ⚔ ${A.sheet({ ...asComp(c), ph: i, lv: Math.max(1, p.level) }).power.toLocaleString("pt-BR")}</small></div>`).join("");
         const bars = C.STATS.map((n, k) => `<div class="pc-bar"><span>${n.toUpperCase()}<small>gene ${sh.idt.genes[k]}/31</small></span><i><em style="width:${(sh.stats[k] / mx) * 100}%"></em></i><b>${sh.stats[k]}</b></div>`).join("");
         const next = up ? `↑ faltam <b>${(up.min - nota).toFixed(3).replace(".", ",")}</b> para <b>${up.name}</b>` : "Topo da escada";

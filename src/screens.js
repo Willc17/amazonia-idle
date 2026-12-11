@@ -118,7 +118,7 @@ export function screenContent(ctx) {
     }
     case "workshop":
       return (
-        `<section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><div class="tile-grid">${recipes
+        `<div class="mat-bar" title="Seus materiais"><span title="Ouro">🪙 <b>${state.coins.toLocaleString("pt-BR")}</b></span><span title="Madeira">🪵 <b>${state.materials.madeira}</b></span><span title="Metal">⛓ <b>${state.materials.metal}</b></span><span title="Fibra">🧵 <b>${state.materials.fibra}</b></span><span title="Peças">⚙ <b>${state.supplies?.parts || 0}</b></span><span title="Pontos de pesquisa">📖 <b>${state.research.points}</b></span></div><section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><div class="tile-grid">${recipes
           .map((r) => {
             const n = state.gear[r.id], g = gearCost(r, n),
               cost = { coins: g.coins, [r.mat]: g.mat },
