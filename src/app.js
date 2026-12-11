@@ -2,7 +2,7 @@ import { grade as C_grade, wildPhase as C_wildPhase } from "./companions.js";
 import { taxonomy } from "./taxonomy.js";
 import { wikiScreen, wikiUi } from "./wiki.js";
 import { applyCommand, COMMANDS } from "./commands.js";
-import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus } from "./marketview.js";
+import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js";
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
 import { environmentAt } from "./environment.js";
@@ -652,14 +652,14 @@ function levelUp(lv) {
 }
 const windowTitles = {
   map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "PEIXES", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
-  afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", workshop: "OFICINA DO BENTO",
+  afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", rmt: "♦ MERCADO RMT", workshop: "OFICINA DO BENTO",
   guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "INVENTÁRIO", social: "COMUNIDADE",
 };
 // Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
-const WIN_SHORT = { map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
+const WIN_SHORT = { rmt: "RMT", map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
 const WIN_HINT = { map: "Escolha onde pescar. Pontos novos abrem conforme seu nível.", achievements: "Metas difíceis de longo prazo, com prêmio em ouro e pérolas.", bag: "Seus peixes pescados: venda, estude ou recrute para a equipe.", pockets: "Seus peixes pescados: venda, estude ou recrute para a equipe.", catalog: "Todas as espécies do mundo. Descubra para completar a coleção.", research: "Estude peixes para ganhar bônus permanentes de pesca.", activities: "Missões do dia, metas da semana e prêmios para coletar.", afk: "Regras do que fazer com os peixes enquanto você está fora.", report: "O que aconteceu enquanto você estava fora.", market: "Compre iscas e equipamentos; venda o que pescou.", workshop: "Melhore vara, linha e barco para pegar peixes melhores.", guild: "Junte-se a outros pescadores e dispute em grupo.", home: "Seu canto: decoração e descanso.", shipyard: "Barcos para chegar a águas mais distantes.", aqua: "Peixes que lutam por você: alimente, evolua e mande em missões.", look: "Mude o visual do seu pescador.", social: "Amigos, ranking e chat com outros jogadores." };
 const WIN_LINKS = { bag: ["market", "research", "aqua"], pockets: ["market", "research", "aqua"], market: ["bag", "workshop"], research: ["catalog", "bag"], catalog: ["research", "map"], workshop: ["market", "bag"], aqua: ["bag", "map"], map: ["catalog", "fish"], activities: ["achievements", "research"], achievements: ["activities"] };
-const WIN_IC = { bag: "backpack", pockets: "backpack", market: "shop", research: "book", catalog: "book", workshop: "hook", aqua: "team", map: "arena", fish: "fish", activities: "target", achievements: "trophy" };
+const WIN_IC = { rmt: "shop", bag: "backpack", pockets: "backpack", market: "shop", research: "book", catalog: "book", workshop: "hook", aqua: "team", map: "arena", fish: "fish", activities: "target", achievements: "trophy" };
 function winQuick(t) {
   return `<span class="win-quick">${(WIN_LINKS[t] || []).map((x) => `<button data-tab="${x}" title="${windowTitles[x] || "Pescar"}" aria-label="Abrir ${windowTitles[x] || "pesca"}">${gi(WIN_IC[x] || "box", 20)}<i>${WIN_SHORT[x] || "pescar"}</i></button>`).join("")}</span>`;
 }
@@ -717,12 +717,13 @@ async function tradeAction(a, id) {
   } else r = await cloudTradeCancel(id);
   if (r.status !== 200) return toast(r.json.error || "Sem conexão com o servidor.");
   if (r.json.state) applyServer({ state: r.json.state });
+  if (a === "trade-list") { setMarketFocus(null); rmtSet("pick", "0"); }
   toast(a === "trade-list" ? "Peixe anunciado." : a === "trade-buy" ? "Compra concluída: o peixe está na sua mochila." : "Anúncio cancelado: o peixe voltou para a mochila.");
   refreshWallet();
   refreshMarket();
 }
 function navigate(to) {
-  if (to === "market") refreshMarket();
+  if (to === "market" || to === "rmt") refreshMarket();
   if (to === "social") setTimeout(() => socLoad(), 0);
   if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
   // Histórico de janelas: fechar volta para a janela anterior, não para a pesca.
@@ -809,6 +810,7 @@ function render() {
     ["research", "Ciência"],
     ["workshop", "Oficina"],
     ["market", "Mercado"],
+    ["rmt", "Mercado RMT (diamantes)", "RMT"],
     ["activities", "Atividades"],
     ["aqua", "Equipe"],
     ["achievements", "Conquistas"],
@@ -817,7 +819,7 @@ function render() {
   ]
     .map(
       ([id, name, short]) =>
-        `<button data-tab="${id}" title="${name}" aria-label="${name}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("team", 24) : id === "social" ? gi("friends", 24) : id === "research" || id === "wiki" ? gi("book", 24) : id === "workshop" ? gi("hook", 24) : id === "market" ? gi("shop", 24) : id === "achievements" ? gi("trophy", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
+        `<button data-tab="${id}" title="${name}" aria-label="${name}" class="${tab === id ? "active" : ""}">${id === "aqua" ? gi("team", 24) : id === "social" ? gi("friends", 24) : id === "research" || id === "wiki" ? gi("book", 24) : id === "workshop" ? gi("hook", 24) : id === "market" ? gi("shop", 24) : id === "rmt" ? `<span class="rmt-ic">♦</span>` : id === "achievements" ? gi("trophy", 24) : icon(id === "fish" ? "rod" : id === "catalog" ? "book" : id === "afk" ? "reel" : id === "activities" ? "guild" : id)}<span${short ? ' class="nav-lg"' : ""}>${name}</span>${short ? `<span class="nav-sm">${short}</span>` : ""}</button>`,
     )
     .join("");
   $("profile").innerHTML =
@@ -971,7 +973,9 @@ document.addEventListener("click", (e) => {
   if (el.dataset.tab) return navigate(el.dataset.tab);
   let [a, id] = el.dataset.action.split(":");
   if (a.startsWith("dia-")) return premiumAction(a, id, el);
-  if (a === "mkt-sell" || a === "mkt-like") { setMarketFocus(a === "mkt-sell" ? { uid: decodeURIComponent(id) } : { id }); bagUi.focus = ""; return navigate("market"); }
+  if (a === "mkt-sell" || a === "mkt-like") { setMarketFocus(a === "mkt-sell" ? { uid: decodeURIComponent(id) } : { id }); bagUi.focus = ""; if (a === "mkt-sell") rmtSet("pick", "1"); return navigate("rmt"); }
+  if (a.startsWith("rmt-")) { const k = a.slice(4); if (k === "pick" && id !== "1") setMarketFocus(null); if (k === "view" || k === "reset") setMarketFocus(null); rmtSet(k, id); contentDirty = true; return render(); }
+  if (a === "trade-refresh") return refreshMarket();
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
@@ -1063,6 +1067,7 @@ document.addEventListener("click", (e) => {
 // Painel de automações: selects e chaves aplicam ao vivo, sem pausar a sessão.
 // Filtros da mochila (busca, ordenação, região).
 document.addEventListener("input", (e) => {
+  if (e.target.dataset?.rmt === "q") { rmtUi.q = e.target.value; contentDirty = true; render(); const el = $("rmt-q"); if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } return; }
   const k = e.target.dataset?.bag;
   if (k !== "q") return;
   bagUi.q = e.target.value;

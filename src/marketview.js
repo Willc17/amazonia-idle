@@ -66,3 +66,54 @@ export function withdrawView(online) {
     <button class="primary big" data-action="dia-withdraw">Pedir saque</button></div>` : `<p class="notice">Complete os requisitos acima para liberar o saque.</p>`;
   return `<section class="panel withdraw">${head}${checklist}${calc}${warn}${reqs}</section>`;
 }
+
+// Aba RMT: vitrine própria do mercado de jogadores (diamantes), com filtros à esquerda e cards.
+export const rmtUi = { view: "sale", kind: "all", sort: "price", q: "", shiny: false, mega: false, nota3: false, pick: false };
+export function rmtSet(k, v) {
+  if (k === "view" || k === "kind" || k === "sort") rmtUi[k] = v;
+  else if (k === "flag") rmtUi[v] = !rmtUi[v];
+  else if (k === "pick") rmtUi.pick = v === "1";
+  else if (k === "reset") Object.assign(rmtUi, { kind: "all", sort: "price", q: "", shiny: false, mega: false, nota3: false });
+  if (k !== "pick") rmtUi.pick = false;
+}
+export function rmtView(state, online) {
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
+  if (!online) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">🔌 Entre na sua conta para usar o mercado.</p></section>`;
+  if (!trade) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">⏳</p></section>`;
+  const U = rmtUi, fid = mf?.id || state.bag.find((c) => c.uid === mf?.uid)?.id;
+  const kindOf = (l) => (l.kind === "tank" ? "tank" : l.companion ? "companion" : "fish");
+  const q = U.q.trim().toLowerCase();
+  let list = (U.view === "mine" ? trade.mine : trade.listings.filter((l) => !l.mine)).filter((l) =>
+    (U.kind === "all" || kindOf(l) === U.kind) &&
+    (!q || (l.kind === "tank" ? tankName(l) : nm(l.fish)).toLowerCase().includes(q)) &&
+    (!U.shiny || l.companion?.special) && (!U.mega || l.companion?.phase === "Mega") &&
+    (!U.nota3 || (l.companion?.nota ?? l.grade ?? 0) >= 3));
+  const nota = (l) => l.companion?.nota ?? 0;
+  list = list.sort((a, b) => (fid ? (b.fish === fid) - (a.fish === fid) : 0) || (U.sort === "price-d" ? b.price - a.price : U.sort === "nota" ? nota(b) - nota(a) : U.sort === "new" ? (b.created || 0) - (a.created || 0) : a.price - b.price));
+  const side = (k, v, ic, label, n) => `<button class="rmt-f ${U[k] === v ? "on" : ""}" data-action="rmt-${k}:${v}">${ic} ${label}${n !== undefined ? `<i>${n}</i>` : ""}</button>`;
+  const flag = (f, ic, label) => `<button class="rmt-f ${U[f] ? "on" : ""}" data-action="rmt-flag:${f}">${ic} ${label}</button>`;
+  const others = trade.listings.filter((l) => !l.mine);
+  const card = (l) => {
+    const c = l.companion, isT = l.kind === "tank";
+    const art = isT ? tankTile(l) : fishThumb(l.fish, c ? "evo evo-" + (["Alevino", "Juvenil", "Adulto", "Ancestral", "Mega"].indexOf(c.phase) | 0) + (c.special ? " shiny" : "") : "");
+    const days = l.created ? Math.max(0, Math.floor((Date.now() - l.created) / 864e5)) : 0;
+    const chips = isT ? `<i>⚡ ${Math.round(l.tank.share * 100)}%</i><i>👥 ${l.tank.slots}</i>` : c ? `<i class="n">N ${c.nota.toFixed(2)}</i><i>P${c.purity}</i><i>Nv ${c.lv}</i><i>⚔ ${fmt(c.power)}</i>` : `<i>⚖ ${l.weight} kg</i>${l.grade ? `<i class="n">${l.grade}</i>` : ""}`;
+    const act = l.mine ? `<button class="rmt-del" data-action="trade-cancel:${l.id}">✕ Remover</button>` : `<button class="rmt-buy" data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>Comprar</button>`;
+    return `<div class="rmt-card ${l.fish === fid ? "mk-hl" : ""} ${c?.special ? "sh" : ""}"><div class="rmt-art">${art}<span class="rmt-age">⏳ ${days}d${l.expired ? " ✕" : ""}</span>${c?.special ? '<span class="rmt-shy">✦</span>' : ""}</div>
+<b class="rmt-nm">${isT ? tankName(l) : nm(l.fish)}</b>${c ? `<small class="rmt-ph">${c.phase}</small>` : ""}<div class="rmt-ch">${chips}</div>
+<div class="rmt-pr">♦ <b>${fmt(l.price)}</b><small>${l.seller ? "de " + l.seller : ""}</small></div>${act}</div>`;
+  };
+  const free = state.bag.filter((c) => !c.protected).sort((x, y) => (y.uid === mf?.uid) - (x.uid === mf?.uid) || (y.id === fid) - (x.id === fid)).slice(0, 40);
+  const pick = U.pick || mf?.uid ? `<div class="rmt-modal" role="dialog"><div class="rmt-mbox"><div class="rmt-mh"><b>＋ Novo anúncio</b><button data-action="rmt-pick:0" aria-label="Fechar">✕</button></div>
+<p class="muted">🐟 Mochila → preço em ♦ → Anunciar · taxa ${Math.round(trade.fee * 100)}% · ⏳ 7d</p>
+<div class="rmt-sel">${free.length ? free.map((c) => `<div class="rmt-row ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span><b>${fish[c.id].name}</b><small>⚖ ${c.weight} kg</small></span>${gradeBadge(c.id, c.weight)}<input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button class="rmt-buy" data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("") : '<p class="muted">🎒 vazio</p>'}</div>
+<p class="muted">🐠 Peixes da Equipe: abra a ficha na Equipe → ♦ Anunciar.</p></div></div>` : "";
+  return `<section class="panel rmt">
+<div class="rmt-top"><h2>♦ Mercado RMT</h2><input id="rmt-q" data-rmt="q" value="${U.q.replace(/"/g, "&quot;")}" placeholder="🔍 buscar peixe…" aria-label="Buscar"><button class="rmt-new" data-action="rmt-pick:1">＋ Anunciar</button><button class="rmt-tab ${U.view === "sale" ? "on" : ""}" data-action="rmt-view:sale">🛒 À venda <i>${others.length}</i></button><button class="rmt-tab ${U.view === "mine" ? "on" : ""}" data-action="rmt-view:mine">📋 Meus <i>${trade.mine.length}</i></button><span class="rmt-bal" title="Diamantes">♦ <b>${fmt(trade.diamonds)}</b></span><button class="rmt-tab" data-action="trade-refresh" title="Atualizar">⟳</button></div>
+<div class="rmt-body"><aside class="rmt-side">
+<small>TIPO</small>${side("kind", "all", "🌐", "Todos")}${side("kind", "fish", "🐟", "Peixes")}${side("kind", "companion", "⭐", "Equipe")}${side("kind", "tank", "🏺", "Aquários")}
+<small>RARIDADE</small>${flag("shiny", "✦", "Só brilhante")}${flag("mega", "👑", "Só Mega")}${flag("nota3", "📈", "Nota 3+")}
+<small>ORDEM</small>${side("sort", "price", "⬆", "Menor preço")}${side("sort", "price-d", "⬇", "Maior preço")}${side("sort", "nota", "★", "Maior nota")}${side("sort", "new", "🆕", "Mais novos")}
+<button class="rmt-f" data-action="rmt-reset:1">⟲ Limpar</button></aside>
+<div class="rmt-grid">${list.length ? list.map(card).join("") : `<p class="muted rmt-empty">${U.view === "mine" ? "📋 Nenhum anúncio seu." : "🛒 Nada à venda com esses filtros."}</p>`}</div></div>${pick}</section>`;
+}

@@ -4,7 +4,7 @@ import { boats } from "./content.js";
 import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js";
 import { featureView, workshopExtras, guidanceView, boatView } from "./views.js";
 import { speciesRoute } from "./journey.js";
-import { serverMarketView, playerMarketView, withdrawView } from "./marketview.js";
+import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge } from "./quality.js";
 import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js";
@@ -129,12 +129,13 @@ export function screenContent(ctx) {
           })
           .join("")}</div>${gearTable(state)}</section>` + workshopExtras(state)
       );
+    case "rmt":
+      return rmtView(state, ctx.online) + withdrawView(ctx.online);
     case "market":
       return (
         sellCounter(state) +
-        playerMarketView(state, ctx.online) +
+        `<button class="rmt-go" data-tab="rmt">♦ Mercado RMT · comprar e vender peixes por diamantes →</button>` +
         serverMarketView(state, ctx.online) +
-        withdrawView(ctx.online) +
         `<section class="panel gem-shop"><h2>${pix("fragment", "pearl big")} Loja de pérolas <small class="muted">você tem ${fmt(state.wallet?.gems || 0)}</small></h2><p class="muted">Pérolas vêm de subir de nível (+2), peixes nota S (+1), faixas da copa (+5/10/20) e marcos (+3).</p><div class="tile-grid">${gemShop.map((g) => `<div class="tile">${pix(g.icon, "big")}<h4>${g.label}</h4><span class="chip">${pix("fragment", "pearl")}${g.gems}</span>${button("Trocar", "gem-buy:" + g.id, (state.wallet?.gems || 0) < g.gems)}</div>`).join("")}</div></section>${diamondShop()}<section class="panel founder-shop"><h2>${pix("star", "big")} Pacotes de Fundador <span class="tag">APOIO</span></h2><p class="muted">Gostou do PlanetFish? Apoie o desenvolvimento até o lançamento oficial. Quem apoiar recebe benefícios de Fundador no lançamento.</p><ul class="founder-terms">${supportTerms.map((t) => `<li>${t}</li>`).join("")}</ul><div class="tile-grid">${founderTiers.map((t) => { const u = supportUrl(t.id); return `<div class="tile founder">${pix("trophy", "big")}<h4>${t.name}</h4><span class="lv">${t.price}</span><ul>${t.perks.map((p) => `<li>${p}</li>`).join("")}</ul>${u ? `<a class="btn" href="${u}" target="_blank" rel="noopener noreferrer">Apoiar (Pix ou cartão)</a>` : `<button disabled>Em breve</button>`}</div>`; }).join("")}</div></section>` +
         `<section class="panel shop-panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
       );
