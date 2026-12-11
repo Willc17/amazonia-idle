@@ -6,7 +6,7 @@ export const interiors = {
   workshop: { npc: 1, npcX: 58, say: "Traga madeira e metal que eu deixo tua vara afiada.", spots: [
     ["Bancada · equipamento", 32, 58, "jump:.gear-panel", "rodpix"], ["Fabricação", 86, 66, "jump:.craft-panel", "parts"], ["Melhorias", 76, 28, "jump:.improve-panel", "star"] ] },
   guild: { npc: 5, npcX: 60, say: "As encomendas da comunidade estão no quadro.", spots: [
-    ["Quadro de missões", 10, 42, "activities", "quest"], ["Desafios do dia", 30, 38, "jump:.guild-panel", "trophy"], ["Copa semanal", 46, 50, "activities", "star"] ] },
+    ["Quadro de missões", 12, 50, "activities", "quest"], ["Desafios do dia", 34, 30, "jump:.guild-panel", "trophy"], ["Copa semanal", 46, 50, "activities", "star"] ] },
   research: { npc: 3, npcX: 30, say: "Cada espécie estudada revela um pouco mais do rio.", spots: [
     ["Aquários · catálogo", 84, 52, "catalog", "search"], ["Mesa de estudo", 52, 64, "jump:.research-panel", "researchbook"], ["Estudar espécimes", 72, 30, "bag", "lab"] ] },
   shipyard: { npc: 2, npcX: 62, say: "Um bom casco leva a gente mais longe.", spots: [

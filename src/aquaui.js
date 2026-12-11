@@ -279,7 +279,7 @@ export function battleLog(b) {
   if (!b) return "";
   const mine = [...new Set(b.log.filter((l) => l.side === "A").map((l) => l.atk))], foes = b.foe.map((f) => f.id);
   const ko = new Set(b.log.filter((l) => l.ko).map((l) => l.def));
-  const steps = b.log.slice(0, 40), d = 0.45;
+  const steps = b.log.slice(0, 40), d = 0.18;
   const end = (steps.length * d).toFixed(2);
   return `<div class="aq-battle ${b.won ? "won" : "lost"}">
     <div class="aq-sides"><div class="side a">${mine.map((id) => `<span class="aq-body ${ko.has(id) ? "will-ko" : ""}" style="--end:${end}s">${fishThumb(id)}</span>`).join("")}</div><b class="vs">VS</b><div class="side b">${foes.map((id) => `<span class="aq-body ${ko.has(id) ? "will-ko" : ""}" style="--end:${end}s">${fishThumb(id)}</span>`).join("")}</div></div>
