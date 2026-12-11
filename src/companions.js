@@ -89,6 +89,15 @@ export const NOTA_BANDS_V4 = [[0.7, 0.16, 0.45], [0.26, 0.45, 0.95], [0.038, 0.9
 // v6 (peixes novos desde 11/12/2026): nascem mais fortes; Razoável (3+) segue raro (~4%) e o teto de 3,5 continua difícil.
 export const NOTA_BANDS_V6 = [[0.4, 0.5, 1], [0.38, 1, 2], [0.18, 2, 2.95], [0.035, 3, 4.5], [0.005, 4.5, 7]];
 export function rollNotaV6(u, v) { let a = 0; for (const [w, lo, hi] of NOTA_BANDS_V6) { a += w; if (u < a) return lo + (hi - lo) * v; } return NOTA_BANDS_V6[NOTA_BANDS_V6.length - 1][2]; }
+// Peixes v4 (antes de 11/12/2026): a nota mantém a posição relativa (percentil) mas passa para a escala v6, mais forte.
+// Só sobe: o peixe nunca perde nota com isso. Genes, pureza e qualidade não mudam.
+export function notaV4toV6(g) {
+  let acc = 0, u = 1;
+  for (const [w, lo, hi] of NOTA_BANDS_V4) { if (g <= hi) { u = acc + w * Math.max(0, Math.min(1, (g - lo) / (hi - lo))); break; } acc += w; }
+  const tot = NOTA_BANDS_V6.reduce((n, b) => n + b[0], 0);
+  return Math.max(g, rollNotaV6(Math.min(u, 0.999999) * tot, (Math.min(u, 0.999999) * tot - NOTA_BANDS_V6.slice(0, bandIdx(Math.min(u, 0.999999) * tot)).reduce((n, b) => n + b[0], 0)) / NOTA_BANDS_V6[bandIdx(Math.min(u, 0.999999) * tot)][0]));
+}
+function bandIdx(u) { let a = 0; for (let i = 0; i < NOTA_BANDS_V6.length; i++) { a += NOTA_BANDS_V6[i][0]; if (u < a) return i; } return NOTA_BANDS_V6.length - 1; }
 export function rollNotaV4(u, v) { let a = 0; for (const [w, lo, hi] of NOTA_BANDS_V4) { a += w; if (u < a) return lo + (hi - lo) * v; } return 7.99; }
 export const QUALITY_BANDS = [[0.05, 0, 0.1], [0.05, 0.1, 0.2], [0.34, 0.2, 0.3], [0.2, 0.3, 0.4], [0.1, 0.4, 0.5], [0.1, 0.5, 0.6], [0.1, 0.6, 0.7], [0.05, 0.7, 0.8], [0.0067, 0.9, 1], [0.0033, 1, 1]];
 export function rollQuality(u) {

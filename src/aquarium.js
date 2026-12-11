@@ -101,7 +101,8 @@ const logA = (a, text, at) => {
 export function identity(c) {
   const r = identityBase(c);
   if (c.v === 5) return r;
-  return { ...r, born: r.born, grade: C.phaseNota(r.grade, c.ph || 0, r.special) };
+  const g = c.v === 4 ? C.notaV4toV6(r.grade) : r.grade;
+  return { ...r, born: r.born, grade: C.phaseNota(g, c.ph || 0, r.special) };
 }
 function identityBase(c) {
   const f = fish[c.id];

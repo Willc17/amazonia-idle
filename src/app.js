@@ -652,7 +652,7 @@ function levelUp(lv) {
 }
 const windowTitles = {
   map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "PEIXES", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
-  afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", rmt: "♦ MERCADO RMT", workshop: "OFICINA DO BENTO",
+  afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", rmt: "♦ MERCADO RMT", wiki: "FISHPEDIA", workshop: "OFICINA DO BENTO",
   guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "INVENTÁRIO", social: "COMUNIDADE",
 };
 // Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
@@ -723,6 +723,7 @@ async function tradeAction(a, id) {
   refreshMarket();
 }
 function navigate(to) {
+  bagUi.focus = ""; // ficha da mochila fecha ao trocar de aba
   if (to === "market" || to === "rmt") refreshMarket();
   if (to === "social") setTimeout(() => socLoad(), 0);
   if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
