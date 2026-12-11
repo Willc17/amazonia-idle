@@ -3093,3 +3093,12 @@ button,.hotspot,.aq-tabs button,.bag-cell,.rmt-card,.act-card{transition-duratio
 .ach-grid .q-bar{height:16px!important;position:relative}.ach-grid .q-bar span,.ach-grid .q-bar small,.ach-grid .q-bar em{font-size:11px!important;line-height:16px!important;font-weight:700}
 .aq-tabs>button{min-width:66px;width:auto!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important;line-height:1.1;text-align:center;overflow-wrap:anywhere}.aq-tabs>button .tab-badge,.aq-tabs>button sup{position:absolute}
 @media (min-width:641px) and (max-width:1180px){body #nav>button>span:not(.icon):not(.nav-lg):not(:first-child){display:none!important}#nav>button{padding-top:6px!important;padding-bottom:6px!important}}
+/* ondas 20: legibilidade mínima 10.5px e alvos de toque >=30px */
+.spot-card .spot-biome,.spot-card .spot-n,.spot-card small,.map-pin small{font-size:10.5px!important}
+h4 .bonus{font-size:11px!important}
+.pc-lab,.pc-box small,.pc-row2 small,.calc small{font-size:10.5px!important}
+[data-action^="aq-calcph:"]{min-height:30px!important}
+.cont-pin small,.map-cont small,#content .map-board small{font-size:10.5px!important}
+.world-map .map-node small{font-size:10px!important}.aq-card .aq-tag{font-size:10px!important;letter-spacing:.02em}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5d26b!important;outline-offset:2px!important}
+.wk-side button{font-size:11.5px!important;min-height:30px}

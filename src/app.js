@@ -248,8 +248,11 @@ function handleResults(results, attempts, active, now) {
     }
     const lvNow = level(state);
     if (lvNow > shownLevel) {
+      const lvKey = "pf-lv-seen:" + (state.name || "");
+      let seenLv = 0; try { seenLv = Number(globalThis.localStorage?.getItem(lvKey)) || 0; } catch { /* sem storage */ }
       shownLevel = lvNow;
-      levelUp(lvNow);
+      // Anuncia só nível nunca anunciado (estado da nuvem pode chegar depois do local).
+      if (lvNow > seenLv) { try { globalThis.localStorage?.setItem(lvKey, String(lvNow)); } catch { /* sem storage */ } levelUp(lvNow); }
     }
     recent.unshift(c);
     recent.length = Math.min(recent.length, 8);

@@ -268,7 +268,7 @@ function arenaTab(s, a) {
     <div class="pbar green" title="Vitórias"><i style="width:${wr}%"></i><span>${gi("trophy", 14)} ${me.wins}/${me.fights} · ${wr}%</span></div>
     ${me.reward ? `<button class="primary" data-action="aq-arena-claim">${gi("chest", 18)} ${me.reward.scales} · ${me.reward.perola} · ${fmt(me.reward.gold)}</button>` : ""}
     <div class="def-row" title="Defesa registrada">${gi("tower", 18)}${me.defense ? me.defense.map((d) => `<span class="aq-sprite" title="${esc(fish[d.id].name)} nv ${d.lv}">${fishThumb(d.id)}<small>${d.lv}</small></span>`).join("") : '<small class="muted">—</small>'}</div>
-    <div class="icon-row"><button data-action="aq-arena-def" title="Registrar time atual como defesa">${gi("tower", 18)} Defesa</button><button class="primary" data-action="aq-arena-fight" ${me.defense ? "" : "disabled"}>${gi("sword", 18)} Lutar</button><button data-action="aq-arena-load" title="Atualizar" aria-label="Atualizar">⟳</button></div>
+    <div class="icon-row"><button data-action="aq-arena-def" title="Registrar time atual como defesa">${gi("tower", 18)} Defesa</button><button class="primary" data-action="aq-arena-fight" ${me.defense ? "title=\"Lutar na arena\"" : "disabled title=\"Registre sua Defesa primeiro (botão ao lado)\""}>${gi("sword", 18)} Lutar</button><button data-action="aq-arena-load" title="Atualizar" aria-label="Atualizar">⟳</button></div>
     ${f ? `<div class="aq-fight"><b>${f.won ? "Vitória" : "Derrota"} contra ${esc(f.foe)}</b>${f.log.slice(0, 30).map((l) => `<div><small>${l.side === "A" ? "Você" : "Rival"}: ${esc(fish[l.atk].name)} → ${esc(fish[l.def].name)} −${l.dmg}${l.ko ? " · nocaute" : ""}</small></div>`).join("")}</div>` : ""}
   </section>
   <section><div class="section-title">RANKING</div><table class="aq-stats">${ar.top.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name || "?")}</td><td>${p.elo}</td><td>${esc(p.tier.name)} ${esc(p.tier.div)}</td><td>poder ${fmt(p.power)}</td></tr>`).join("") || "<tr><td>Ninguém registrou defesa ainda.</td></tr>"}</table></section>`;
@@ -316,7 +316,7 @@ function towerTab(s, a) {
   const floors = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("tower", 24)} SUBIDA DE HOJE</span><small>poções não valem lá dentro · 1 ficha a cada 10 andares</small></div>
   <div class="aq-hunt-stats"><span>${gi("tower", 20)} hoje <b>${done ? "andar " + tw.floor : "livre"}</b></span><span>${gi("trophy", 20)} recorde <b>${tw.best}</b></span><span>${gi("medal", 20)} semana <b>${tw.weekBest}</b></span><span>${gi("ticket", 20)} fichas <b>${a.items.ficha}</b></span></div>
-  <div class="tw-stack">${floors.map((f) => { const can = !done && a.items.ficha >= f / 10, beat = tw.best >= f; return `<div class="tw-floor ${beat ? "beat" : ""} ${done && tw.floor >= f ? "today" : ""}"><span class="tw-n">${f}</span><span class="tw-info">${gi("crown", 22)} chefe nv <b>${A.towerLevel(f)}</b></span><span class="tw-rw">${gi("pearl", 18)} ${Math.ceil(f / 20)} ${gi("coin", 18)} ${(5000 * (f / 10) ** 2).toLocaleString("pt-BR")}</span><button class="${can ? "primary" : ""}" data-action="aq-tower:${f}" ${can ? "" : "disabled"}>${gi("ticket", 16)} ×${f / 10}</button></div>`; }).join("")}</div></section>`;
+  <div class="tw-stack">${floors.map((f) => { const can = !done && a.items.ficha >= f / 10, beat = tw.best >= f; return `<div class="tw-floor ${beat ? "beat" : ""} ${done && tw.floor >= f ? "today" : ""}"><span class="tw-n">${f}</span><span class="tw-info">${gi("crown", 22)} chefe nv <b>${A.towerLevel(f)}</b></span><span class="tw-rw">${gi("pearl", 18)} ${Math.ceil(f / 20)} ${gi("coin", 18)} ${(5000 * (f / 10) ** 2).toLocaleString("pt-BR")}</span><button class="${can ? "primary" : ""}" data-action="aq-tower:${f}" ${can ? `title="Subir até o andar ${f} (gasta ${f / 10} ficha${f > 10 ? "s" : ""})"` : `disabled title="${done ? "Você já subiu hoje — volte amanhã" : `Precisa de ${f / 10} ficha${f > 10 ? "s" : ""} de chefe (você tem ${a.items.ficha || 0})`}"`}>${gi("ticket", 16)} ×${f / 10}</button></div>`; }).join("")}</div></section>`;
 }
 function trainTab(s, a) {
   const tr = aqUi.train;
@@ -353,7 +353,7 @@ function calcTab(s) {
   }
   const genes = C.STATS.map((n, i) => `<label><small>${n.toUpperCase()}</small><input class="pc-in calc-gene" type="number" min="1" max="31" value="${k.genes[i]}"><i style="--w:${(k.genes[i] / 31) * 100}%"></i></label>`).join("");
   const pur = C.PURITY.map((p, i) => `<button class="${k.purity === i ? "on" : ""}" title="${p.name}" data-action="aq-calcp:${i}">${ROMAN[i]}</button>`).join("");
-  const phs = C.PHASES.map((p, i) => `<button class="${i === ph ? "on" : ""}" data-action="aq-calcph:${i}">${p.name}</button>`).join("");
+  const phs = C.PHASES.map((p, i) => `<button class="${i === ph ? "on" : ""}" data-action="aq-calcph:${i}" aria-pressed="${i === ph}">${p.name}</button>`).join("");
   const partBars = parts.map(([n, v]) => `<div class="pc-bar"><span>${n}<small>${Math.round((v / tot) * 100)}%</small></span><i><em style="width:${(v / tot) * 100}%"></em></i><b>${Math.round((v / tot) * 100)}%</b></div>`).join("");
   const statBars = order.map((i) => `<div class="pc-bar"><span>${C.STATS[i].toUpperCase()}<small>${Math.round((base[i] / bsum) * 100)}%</small></span><i><em class="${i === order[0] ? "top" : ""}" style="width:${(base[i] / bmax) * 100}%"></em></i><b>${base[i]}</b></div>`).join("");
   return `<div class="pc-overlay"><section class="pc-modal" role="dialog" aria-label="Calculadora">${head}
@@ -364,7 +364,7 @@ function calcTab(s) {
       <label class="pc-species"><span class="pc-mini">${fishArt(fakeC(0), { special: k.special }, 34)}</span><select id="calc-id" class="pc-in">${fish.map((x) => `<option value="${x.id}" ${x.id === k.id ? "selected" : ""}>#${x.id + 1} ${esc(x.name)}</option>`).join("")}</select></label>
       <small class="pc-lab">GENE POR ATRIBUTO <em>soma ${gsum}</em></small>
       <div class="pc-genes">${genes}</div>
-      <div class="pc-row2"><div><small class="pc-lab">QUALIDADE <em>0–100%</em></small><div class="pc-q"><input id="calc-q" class="pc-in" type="number" min="0" max="100" value="${Math.round(k.q * 100)}"><input id="calc-qr" class="pc-in" type="range" min="0" max="100" value="${Math.round(k.q * 100)}"></div></div>
+      <div class="pc-row2"><div><small class="pc-lab">QUALIDADE <em>0–100%</em></small><div class="pc-q"><input id="calc-q" aria-label="Qualidade em %" class="pc-in" type="number" min="0" max="100" value="${Math.round(k.q * 100)}"><input id="calc-qr" aria-label="Qualidade (barra)" class="pc-in" type="range" min="0" max="100" value="${Math.round(k.q * 100)}"></div></div>
         <div><small class="pc-lab">PUREZA <em>I–V</em></small><div class="pc-pur">${pur}</div></div></div>
       <small class="pc-lab">BRILHANTE <em>nota ×1,5 · atributos ×4</em></small>
       <button class="pc-shiny ${k.special ? "on" : ""}" data-action="aq-calcs">✨ Brilhante</button>
