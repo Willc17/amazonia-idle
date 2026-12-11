@@ -300,9 +300,9 @@ function tags(u) {
 }
 
 // Gaveta do jogador
-const GIFTS = { diamonds: ["💎", "Diamantes", "quantidade"], vip: ["👑", "VIP", "horas"], xp: ["⭐", "Boost de XP", "horas"], gold: ["🪙", "Boost de ouro", "horas"], quality: ["✨", "Boost de qualidade", "horas"], coins: ["🪙", "Ouro", "quantidade"], item: ["🎒", "Item", "quantidade"], essence: ["🔮", "Essência", "quantidade"] };
+const GIFTS = { diamonds: ["💎", "Diamantes", "quantidade"], rmt: ["💠", "RMT (mercado)", "quantidade"], vip: ["👑", "VIP", "horas"], xp: ["⭐", "Boost de XP", "horas"], gold: ["🪙", "Boost de ouro", "horas"], quality: ["✨", "Boost de qualidade", "horas"], coins: ["🪙", "Ouro", "quantidade"], item: ["🎒", "Item", "quantidade"], essence: ["🔮", "Essência", "quantidade"] };
 const ITEMS = { ficha: "🎟️ Ficha", perola: "🫧 Pérola", fragmento: "🧩 Fragmento", ovo: "🥚 Ovo", fragaq: "🔷 Fragmento de aquário", pocao: "🧪 Poção", megacristal: "💠 Cristal Mega" };
-const QUICK = [["diamonds", 100, "+100", "diamantes"], ["diamonds", 1000, "+1.000", "diamantes"], ["vip", 24 * 7, "VIP 7 dias", ""], ["vip", 24 * 30, "VIP 30 dias", ""], ["xp", 24, "XP 24h", "boost"], ["gold", 24, "Ouro 24h", "boost"], ["quality", 24, "Qualidade 24h", "boost"], ["coins", 100000, "+100 mil", "ouro"]];
+const QUICK = [["rmt", 5000, "+5.000", "RMT"], ["diamonds", 100, "+100", "diamantes"], ["diamonds", 1000, "+1.000", "diamantes"], ["vip", 24 * 7, "VIP 7 dias", ""], ["vip", 24 * 30, "VIP 30 dias", ""], ["xp", 24, "XP 24h", "boost"], ["gold", 24, "Ouro 24h", "boost"], ["quality", 24, "Qualidade 24h", "boost"], ["coins", 100000, "+100 mil", "ouro"]];
 let current = null;
 async function openPlayer(name) {
   current = name;
@@ -341,7 +341,7 @@ async function drawPlayer() {
   $("drawer").replaceChildren(
     el("div", { className: "dhead" }, avatar(u.username), el("div", {}, el("h3", { textContent: u.username }), el("div", { className: "muted", textContent: `${u.email} · criada ${when(u.created)} · visto ${ago(u.seen)}` })), el("button", { className: "ghost x", textContent: "✕", onclick: closeDrawer })),
     tags(u),
-    el("div", { className: "grid kpis mini", style: "margin-top:14px" }, ...[["💎", "Diamantes", u.diamonds], ["🪙", "Ouro", u.coins], ["⭐", "XP", u.xp], ["🌐", "IPs", u.ips]].map(([ic, l, v]) => el("div", { className: "kpi" }, el("span", { className: "ic", textContent: ic }), el("span", { className: "lbl", textContent: l }), el("b", { textContent: fmt(v) })))),
+    el("div", { className: "grid kpis mini", style: "margin-top:14px" }, ...[["💎", "Diamantes", u.diamonds], ["💠", "RMT", u.rmt || 0], ["🪙", "Ouro", u.coins], ["⭐", "XP", u.xp], ["🌐", "IPs", u.ips]].map(([ic, l, v]) => el("div", { className: "kpi" }, el("span", { className: "ic", textContent: ic }), el("span", { className: "lbl", textContent: l }), el("b", { textContent: fmt(v) })))),
     el("div", { className: "panel" }, el("h3", { textContent: "⚡ Presentes rápidos" }), quick),
     el("div", { className: "panel" }, el("h3", { textContent: "🎁 Presente personalizado" }), form),
     el("div", { className: "panel" }, el("h3", { textContent: "🛡️ Moderação" }), mod, u.locked ? el("p", { className: "bad", textContent: "Bloqueada: " + u.locked.reason }) : null),
