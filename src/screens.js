@@ -130,7 +130,7 @@ export function screenContent(ctx) {
           .join("")}</div>${gearTable(state)}</section>` + workshopExtras(state)
       );
     case "rmt":
-      return rmtView(state, ctx.online) + withdrawView(ctx.online);
+      return rmtView(state, ctx.online);
     case "market":
       return (
         sellCounter(state) +

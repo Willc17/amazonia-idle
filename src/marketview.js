@@ -1,3 +1,5 @@
+import * as C from "./companions.js";
+import { areas } from "./data.js";
 import { bagNota, MARKET_NOTA } from "./aquarium.js";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
 import { fish } from "./data.js";
@@ -39,7 +41,7 @@ export function playerMarketView(state, online) {
 <p class="muted" title="O anúncio fica guardado pelo servidor até vender ou cancelar (7 dias). Diamantes não são sacáveis."><span class="chip">♦ ${fmt(trade.diamonds)}</span> <span class="chip">${Math.round(trade.fee * 100)}%</span> <span class="chip">⏳ 7d</span></p>
 <h3>À venda</h3>${sale.length ? `<div class="market-sell">${sale.map((l) => `<div class="cap ${l.fish === fid ? "mk-hl" : ""}">${l.kind === "tank" ? tankTile(l) : fishThumb(l.fish, "small")}<span>${l.kind === "tank" ? tankName(l) : nm(l.fish)}<small>${l.kind === "tank" ? `${Math.round(l.tank.share * 100)}% do XP · ${l.tank.slots} posto(s)` : `${l.weight} kg · nota ${l.grade}`} · por ${l.seller}</small></span><button data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>♦ ${fmt(l.price)}</button></div>`).join("")}</div>` : '<p class="muted">Nenhum anúncio de outros jogadores agora.</p>'}
 <h3>Seus anúncios</h3>${trade.mine.length ? `<div class="market-sell">${trade.mine.map((l) => `<div class="cap">${l.kind === "tank" ? tankTile(l) : fishThumb(l.fish, "small")}<span>${l.kind === "tank" ? tankName(l) : nm(l.fish)}<small>♦ ${fmt(l.price)}${l.expired ? " · expirado" : ""}</small></span><button data-action="trade-cancel:${l.id}">Cancelar</button></div>`).join("")}</div>` : '<p class="muted">Você não tem anúncios.</p>'}
-<h3>Anunciar</h3>${free.length ? `<div class="market-sell">${free.map((c) => `<div class="cap ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span>${fish[c.id].name}<small>${c.weight} kg</small></span>${gradeBadge(c.id, c.weight)}<input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("")}</div>` : '<p class="muted">Nenhum peixe livre na mochila (protegidos não podem ser anunciados).</p>'}</section>`;
+<h3>Anunciar</h3>${free.length ? `<div class="market-sell">${free.map((c) => `<div class="cap ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span>${fish[c.id].name}<small>${c.weight} kg</small></span>${gradeBadge(c.id, c.weight)}<input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="💠"><button data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("")}</div>` : '<p class="muted">Nenhum peixe livre na mochila (protegidos não podem ser anunciados).</p>'}</section>`;
 }
 
 // Saque: só diamantes ganhos vendendo no mercado; revisão manual; desligado até o dono abrir.
@@ -69,15 +71,50 @@ export function withdrawView(online) {
 }
 
 // Aba RMT: vitrine própria do mercado de jogadores (diamantes), com filtros à esquerda e cards.
-export const rmtUi = { view: "sale", kind: "all", sort: "price", q: "", shiny: false, mega: false, nota3: false, pick: false };
+export const rmtUi = { card: "", soon: "", view: "sale", kind: "all", sort: "price", q: "", shiny: false, mega: false, nota3: false, pick: false };
 export function rmtSet(k, v) {
   if (k === "view" || k === "kind" || k === "sort") rmtUi[k] = v;
   else if (k === "flag") rmtUi[v] = !rmtUi[v];
   else if (k === "pick") rmtUi.pick = v === "1";
+  else if (k === "card") rmtUi.card = v || "";
+  else if (k === "soon") rmtUi.soon = v || "";
   else if (k === "reset") Object.assign(rmtUi, { kind: "all", sort: "price", q: "", shiny: false, mega: false, nota3: false });
   if (k !== "pick") rmtUi.pick = false;
+  if (k !== "card") rmtUi.card = "";
+  if (k !== "soon") rmtUi.soon = "";
+}
+const elChip = (id) => { const e = C.ELEMENTS[C.fishElement(id)]; return e ? `<span class="rmt-el" style="--elc:${e.color}">${e.name}</span>` : ""; };
+const RAR = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária", "Mítica"];
+let curState = null;
+function cardModal() {
+  if (!rmtUi.card || !trade) return "";
+  const l = [...trade.listings, ...trade.mine].find((x) => x.id === rmtUi.card);
+  if (!l || l.kind === "tank") return "";
+  const f = fish[l.fish], c = l.companion, known = curState?.records?.[l.fish];
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+  const ph = c ? ["Alevino", "Juvenil", "Adulto", "Ancestral", "Mega"].indexOf(c.phase) : 0;
+  const tier = c ? C.notaTier(c.nota) : null;
+  const ST = ["Vida", "Mordida", "Escama", "Instinto", "Fôlego", "Nado"];
+  const stats = c?.stats ? (Array.isArray(c.stats) ? c.stats : Object.values(c.stats)) : [];
+  const desc = `${known ? "<i>" + f.scientific + "</i> · " : ""}${RAR[f.rarity] || ""} · nativo de ${areas[f.area]?.[0] || "?"} · até ${f.max} kg.`;
+  return `<div class="rmt-modal" role="dialog"><div class="rmt-mbox rmt-ficha ${c?.special ? "sh" : ""}"><div class="rmt-mh"><b>📄 ${known ? f.name : "Espécie " + "◆".repeat(f.rarity)}</b><button data-action="rmt-card:" aria-label="Fechar">✕</button></div>
+<div class="rf-top"><div class="rf-art">${fishThumb(l.fish, "evo evo-" + Math.max(0, ph) + (c?.special ? " shiny" : ""))}${c?.special ? '<span class="rmt-shy">✦</span>' : ""}</div>
+<div class="rf-info">${elChip(l.fish)}<p class="rf-desc">${desc}</p>${c ? `<div class="rf-nota" style="color:${tier.color}">N <b>${c.nota.toFixed(2)}</b> <small>${tier.name}</small></div>` : ""}
+<div class="rmt-ch">${c ? `<i>🌱 ${c.phase}</i><i>⭐ Nv ${c.lv}</i><i>💎 ${C.PURITY[c.purity]?.name || "P" + c.purity}</i><i>⚔ ${fmt(c.power)}</i>${c.special ? "<i>✦ Brilhante</i>" : ""}` : `<i>⚖ ${l.weight} kg</i>${l.grade ? `<i>${l.grade}</i>` : ""}<i>🎒 da mochila</i>`}</div></div></div>
+${stats.length ? `<div class="rf-stats">${stats.slice(0, 6).map((v, i) => `<div><small>${ST[i]}</small><span><i style="width:${Math.min(100, (v / Math.max(...stats)) * 100)}%"></i></span><b>${fmt(v)}</b></div>`).join("")}</div>` : ""}
+<div class="rf-foot"><span>💠 <b>${fmt(l.price)}</b> <small>${l.seller ? "de " + l.seller : ""}</small></span>${l.mine ? `<button class="rmt-del" data-action="trade-cancel:${l.id}">✕ Remover</button>` : `<button class="rmt-buy" data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>Comprar</button>`}</div></div></div>`;
+}
+function soonModal() {
+  if (!rmtUi.soon) return "";
+  const dep = rmtUi.soon === "dep";
+  return `<div class="rmt-modal" role="dialog"><div class="rmt-mbox rmt-soon"><div class="rmt-mh"><b>${dep ? "⬇ Depósito" : "⬆ Saque"} <span class="rmt-badge">EM BREVE</span></b><button data-action="rmt-soon:" aria-label="Fechar">✕</button></div>
+<div class="rs-flow">${dep ? '<span>🪙 USDT<small>rede Solana</small></span><b>→</b><span>💠 RMT<small>saldo do mercado</small></span>' : '<span>💠 RMT<small>ganho vendendo</small></span><b>→</b><span>🪙 USDT<small>rede Solana</small></span>'}</div>
+<ul class="rs-list">${dep ? "<li>💠 RMT só entra por depósito em USDT.</li><li>🛒 Pix/cartão compram só os diamantes da loja (VIP, boosts, visuais). Esses não valem no RMT.</li>" : "<li>✔ Saque só de RMT ganho vendendo no mercado.</li><li>🪪 Identidade verificada · 18+.</li><li>⏳ Análise manual.</li>"}</ul>
+<input disabled placeholder="${dep ? "Valor em USDT" : "Valor em RMT"}"><input disabled placeholder="Endereço da carteira Solana"><button class="rmt-buy" disabled>🔒 Em breve</button>
+<p class="muted">Desativado na versão beta.</p></div></div>`;
 }
 export function rmtView(state, online) {
+  curState = state;
   const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
   if (!online) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">🔌 Entre na sua conta para usar o mercado.</p></section>`;
   if (!trade) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">⏳</p></section>`;
@@ -101,20 +138,20 @@ export function rmtView(state, online) {
     const chips = isT ? `<i>⚡ ${Math.round(l.tank.share * 100)}%</i><i>👥 ${l.tank.slots}</i>` : c ? `<i class="n">N ${c.nota.toFixed(2)}</i><i>P${c.purity}</i><i>Nv ${c.lv}</i><i>⚔ ${fmt(c.power)}</i>` : `<i>⚖ ${l.weight} kg</i>${l.grade ? `<i class="n">${l.grade}</i>` : ""}`;
     const act = l.mine ? `<button class="rmt-del" data-action="trade-cancel:${l.id}">✕ Remover</button>` : `<button class="rmt-buy" data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>Comprar</button>`;
     return `<div class="rmt-card ${l.fish === fid ? "mk-hl" : ""} ${c?.special ? "sh" : ""}"><div class="rmt-art">${art}<span class="rmt-age">⏳ ${days}d${l.expired ? " ✕" : ""}</span>${c?.special ? '<span class="rmt-shy">✦</span>' : ""}</div>
-<b class="rmt-nm">${isT ? tankName(l) : nm(l.fish)}</b>${c ? `<small class="rmt-ph">${c.phase}</small>` : ""}<div class="rmt-ch">${chips}</div>
-<div class="rmt-pr">♦ <b>${fmt(l.price)}</b><small>${l.seller ? "de " + l.seller : ""}</small></div>${act}</div>`;
+<b class="rmt-nm">${isT ? tankName(l) : nm(l.fish)}</b>${isT ? "" : elChip(l.fish)}${c ? `<small class="rmt-ph">${c.phase} · Nv ${c.lv}</small>` : ""}<div class="rmt-ch">${chips}</div>
+${isT ? "" : `<button class="rmt-see" data-action="rmt-card:${l.id}">📄 Ver ficha</button>`}<div class="rmt-pr">💠 <b>${fmt(l.price)}</b><small>${l.seller ? "de " + l.seller : ""}</small></div>${act}</div>`;
   };
   const free = state.bag.filter((c) => !c.protected).map((c) => ({ c, n: bagNota(c) })).filter((x) => x.n >= MARKET_NOTA).sort((x, y) => (y.c.uid === mf?.uid) - (x.c.uid === mf?.uid) || y.n - x.n).slice(0, 40);
   const pick = U.pick || mf?.uid ? `<div class="rmt-modal" role="dialog"><div class="rmt-mbox"><div class="rmt-mh"><b>＋ Novo anúncio</b><button data-action="rmt-pick:0" aria-label="Fechar">✕</button></div>
-<p class="muted">📈 só nota ${MARKET_NOTA}+ · 🐟 Mochila → preço em ♦ → Anunciar · taxa ${Math.round(trade.fee * 100)}% · ⏳ 7d</p>
+<p class="muted">📈 só nota ${MARKET_NOTA}+ · 🐟 Mochila → preço em 💠 → Anunciar · taxa ${Math.round(trade.fee * 100)}% · ⏳ 7d</p>
 <div class="rmt-sel">${free.length ? free.map(({ c, n }) => `<div class="rmt-row ${c.uid === mf?.uid ? "mk-hl" : ""}">${fishThumb(c.id, "small")}<span><b>${fish[c.id].name}</b><small>⚖ ${c.weight} kg</small></span><i class="rmt-n">N ${n.toFixed(2)}</i><input type="number" min="1" max="100000" step="1" id="tp-${encodeURIComponent(c.uid)}" aria-label="Preço em diamantes" placeholder="♦"><button class="rmt-buy" data-action="trade-list:${encodeURIComponent(c.uid)}">Anunciar</button></div>`).join("") : `<p class="muted">🎒 Nenhum peixe com nota ${MARKET_NOTA}+ na mochila.</p>`}</div>
 <p class="muted">🐠 Peixes da Equipe: abra a ficha na Equipe → ♦ Anunciar.</p></div></div>` : "";
   return `<section class="panel rmt">
-<div class="rmt-top"><h2>♦ Mercado RMT</h2><input id="rmt-q" data-rmt="q" value="${U.q.replace(/"/g, "&quot;")}" placeholder="🔍 buscar peixe…" aria-label="Buscar"><button class="rmt-new" data-action="rmt-pick:1">＋ Anunciar</button><button class="rmt-tab ${U.view === "sale" ? "on" : ""}" data-action="rmt-view:sale">🛒 À venda <i>${others.length}</i></button><button class="rmt-tab ${U.view === "mine" ? "on" : ""}" data-action="rmt-view:mine">📋 Meus <i>${trade.mine.length}</i></button><span class="rmt-bal" title="Diamantes">♦ <b>${fmt(trade.diamonds)}</b></span><button class="rmt-tab" data-action="trade-refresh" title="Atualizar">⟳</button></div>
+<div class="rmt-top"><h2>♦ Mercado RMT</h2><input id="rmt-q" data-rmt="q" value="${U.q.replace(/"/g, "&quot;")}" placeholder="🔍 buscar peixe…" aria-label="Buscar"><button class="rmt-new" data-action="rmt-pick:1">＋ Anunciar</button><button class="rmt-tab ${U.view === "sale" ? "on" : ""}" data-action="rmt-view:sale">🛒 À venda <i>${others.length}</i></button><button class="rmt-tab ${U.view === "mine" ? "on" : ""}" data-action="rmt-view:mine">📋 Meus <i>${trade.mine.length}</i></button><span class="rmt-bal" title="Saldo RMT (separado dos diamantes da loja)">💠 <b>${fmt(trade.diamonds)}</b> <small>RMT</small></span><button class="rmt-tab rmt-dep" data-action="rmt-soon:dep">⬇ Depósito</button><button class="rmt-tab rmt-wd" data-action="rmt-soon:wd">⬆ Saque</button><button class="rmt-tab" data-action="trade-refresh" title="Atualizar">⟳</button></div>
 <div class="rmt-body"><aside class="rmt-side">
 <small>TIPO</small>${side("kind", "all", "🌐", "Todos")}${side("kind", "fish", "🐟", "Peixes")}${side("kind", "companion", "⭐", "Equipe")}${side("kind", "tank", "🏺", "Aquários")}
 <small>RARIDADE</small>${flag("shiny", "✦", "Só brilhante")}${flag("mega", "👑", "Só Mega")}${flag("nota3", "📈", "Nota 3+")}
 <small>ORDEM</small>${side("sort", "price", "⬆", "Menor preço")}${side("sort", "price-d", "⬇", "Maior preço")}${side("sort", "nota", "★", "Maior nota")}${side("sort", "new", "🆕", "Mais novos")}
 <button class="rmt-f" data-action="rmt-reset:1">⟲ Limpar</button></aside>
-<div class="rmt-grid">${list.length ? list.map(card).join("") : `<p class="muted rmt-empty">${U.view === "mine" ? "📋 Nenhum anúncio seu." : "🛒 Nada à venda com esses filtros."}</p>`}</div></div>${pick}</section>`;
+${cardModal()}${soonModal()}<div class="rmt-grid">${list.length ? list.map(card).join("") : `<p class="muted rmt-empty">${U.view === "mine" ? "📋 Nenhum anúncio seu." : "🛒 Nada à venda com esses filtros."}</p>`}</div></div>${pick}</section>`;
 }
