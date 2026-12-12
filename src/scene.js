@@ -1,5 +1,5 @@
 import { environmentAt } from "./environment.js";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook } from "./art.js";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js";
 import { lineColor } from "./cosmetics.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
@@ -799,9 +799,9 @@ export function startScene(
     }
   }
   function canoe(x, y, progress, anchored = false) {
-    if (anchored && art.images["boats-atlas"]) {
+    if (anchored && wantArt("boats-atlas")) {
       const tier = Math.max(1, getState().state.boat);
-      if (tier > 3 && art.images["boats-atlas2"]) {
+      if (tier > 3 && wantArt("boats-atlas2")) {
         const w = 190, h = 89;
         sprite(c, "boats-atlas2", tier - 4, x - w / 2, y - h + 22, w, h);
         return;
@@ -1330,6 +1330,11 @@ export function startScene(
     }
     const s = view.state,
       town = view.town;
+    if (art.ready && groundPending(town, s.area)) {
+      rect(0, 0, 960, 560, "#102d33");
+      text("Chegando ao ponto de pesca…", 480, 285, 22, "#d9c48e");
+      return;
+    }
     c.save();
     // Small, bounded impulse only during the hook; disabled by reduced motion.
     if (!town && s.auto && prefs.effects && !prefs.reduced && view.phase === 2)

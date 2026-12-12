@@ -251,7 +251,7 @@ export function boatView(s, boats) {
       const [atlas, k] = BOAT_ART[i],
         own = s.boat >= b.level,
         isNext = next?.level === b.level;
-      const style = atlas === "boats-atlas2" ? `background-image:url('assets/art/boats-atlas2.png');background-size:300% 100%;background-position:${k * 50}% 0` : `background-image:url('assets/art/boats-atlas.png');background-size:${(2172 / [627, 645, 665][k]) * 100}% auto;background-position:${(([39, 754, 1470][k]) / (2172 - [627, 645, 665][k])) * 100}% ${(([308, 280, 154][k]) / (724 - [180, 214, 344][k])) * 100}%`;
+      const style = atlas === "boats-atlas2" ? `background-image:url('assets/art/boats-atlas2.webp');background-size:300% 100%;background-position:${k * 50}% 0` : `background-image:url('assets/art/boats-atlas.webp');background-size:${(2172 / [627, 645, 665][k]) * 100}% auto;background-position:${(([39, 754, 1470][k]) / (2172 - [627, 645, 665][k])) * 100}% ${(([308, 280, 154][k]) / (724 - [180, 214, 344][k])) * 100}%`;
       return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-img" style="${style}"></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓ construído") : "Nível " + b.minLevel}</span>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
     })
     .join("")}</div>${!s.boat ? "<p>Construa primeiro a canoa acima.</p>" : ""}</section>`;

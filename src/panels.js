@@ -92,12 +92,12 @@ export function fieldPanel(s, an) {
 <small class="muted">Vara: ${rod ? rod.name : "sem vara lendária"} · <button class="link" data-action="map">Trocar de mapa</button></small></section>`;
 }
 
-// Mapa-múndi 1.0: globo com 10 regiões (assets/art/world-globe.png) e 5 pontos por região.
+// Mapa-múndi 1.0: globo com 10 regiões (assets/art/world-globe.webp) e 5 pontos por região.
 export const regionPins = [
   [29, 53], [24, 58], [28, 67], [17, 28], [13, 41], [48, 27], [53, 56], [71, 44], [83, 33], [85, 69],
 ];
 const plateFor = (i) =>
-  i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.png`;
+  i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`;
 export function worldMapView(s, selected, lv, an) {
   const sel = selected ?? s.area,
     reg = regionOf(sel),

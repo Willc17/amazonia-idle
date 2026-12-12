@@ -1213,6 +1213,12 @@ addEventListener("pageshow", e => {
   // A bfcache page has released its lease; reload through validated persistence.
   if (e.persisted && typeof location !== "undefined") location.reload();
 });
+function hadAccount() {
+  try {
+    if (cloudToken()) localStorage.setItem("pf-had-account", "1");
+    return localStorage.getItem("pf-had-account") === "1";
+  } catch { return false; }
+}
 function accountForms() {
   return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
 }
@@ -1462,12 +1468,24 @@ $("visual-settings").onclick = () => {
     toast("Ambiente atualizado");
   };
 };
+const inviteBtn = $("invite");
+if (inviteBtn) inviteBtn.onclick = async () => {
+  const url = "https://planetfishio.com.br/", text = "Vem pescar comigo no PlanetFish IO! Grátis, direto no navegador:";
+  try {
+    if (navigator.share) return await navigator.share({ title: "PlanetFish IO", text, url });
+    await navigator.clipboard.writeText(text + " " + url);
+    toast("🎣 Convite copiado! Cole no WhatsApp ou Discord.");
+  } catch (e) {
+    if (e?.name !== "AbortError") toast("Copie o link: planetfishio.com.br");
+  }
+};
 $("cinema").onclick = () => {
   let active = document.body.classList.toggle("immersive");
   $("cinema").textContent = active ? "Mostrar painéis" : "Ampliar mundo";
   $("cinema").setAttribute("aria-pressed", String(active));
 };
 shownLevel = level(state);
+hadAccount();
 render();
 let pollCount = 0;
 setInterval(() => {
@@ -1584,10 +1602,19 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   location.reload();
 } else if (cloudReady() && !QA_PAGE && !cloudToken()) {
   loginGate = true;
+  // Visitante novo vê primeiro o que é o jogo e o cadastro; quem já entrou neste aparelho vê o login.
+  const isNew = !hadAccount();
   modal(
-    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Entre para jogar</h2><p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p><div id="google-btn" class="google-btn"></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
+    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>${isNew ? "Pesque no mundo todo, de graça" : "Entre para jogar"}</h2>${isNew ? `<div class="gate-fish" aria-hidden="true">${[0, 7, 12, 15, 21].map((i) => fishThumb(i)).join("")}</div><p>Seu pescador trabalha sozinho, até com o jogo fechado. Colecione 1000 espécies reais, monte sua equipe e enfrente chefes.</p>` : "<p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p>"}<div id="google-btn" class="google-btn"></div><div class="gate-tabs" role="group" aria-label="Conta"><button type="button" data-gate="new">Criar conta</button><button type="button" data-gate="login">Já tenho conta</button></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
   );
   $("modal").classList?.add("gate");
+  const gateTabs = [...($("modal").querySelectorAll?.("[data-gate]") || [])];
+  const showGate = (id) => {
+    $("modal").dataset.gate = id;
+    gateTabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gate === id)));
+  };
+  gateTabs.forEach((b) => (b.onclick = () => showGate(b.dataset.gate)));
+  if (gateTabs.length) showGate(isNew ? "new" : "login");
   bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
   mountGoogle();
 } else if (!state.tutorial && !(cloudReady() && cloudToken()))

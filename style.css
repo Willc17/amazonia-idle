@@ -811,7 +811,7 @@ h2 {
   display: inline-block;
   width: 96px;
   height: 72px;
-  background-image: url("assets/art/fish-atlas.png");
+  background-image: url("assets/art/fish-atlas.webp");
   background-repeat: no-repeat;
   background-size: 300% 200%;
   vertical-align: middle;
@@ -1395,13 +1395,13 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8
 .tiny { font-size: 10.5px; margin: 8px 0 0; }
 @media (min-width: 1201px) { main { grid-template-columns: 236px minmax(0, 1fr) 268px; } }
 @media (min-width: 1550px) { main { grid-template-columns: 250px minmax(0, 1fr) 290px; } }
-.fish-thumb.species { background-image: url("assets/art/species-atlas.png"); background-size: 1000% 500%; height: 48px; }
+.fish-thumb.species { background-image: url("assets/art/species-atlas.webp"); background-size: 1000% 500%; height: 48px; }
 .fish-thumb.species.small { height: 24px; }
-.fisher-avatar { display: block; width: 96px; height: 112px; margin: auto; background: url("assets/art/fisher-poses.png") no-repeat; background-size: 600% auto; background-position: 6px -40px; height: 122px; filter: drop-shadow(0 4px 4px #02191c88); }
+.fisher-avatar { display: block; width: 96px; height: 112px; margin: auto; background: url("assets/art/fisher-poses.webp") no-repeat; background-size: 600% auto; background-position: 6px -40px; height: 122px; filter: drop-shadow(0 4px 4px #02191c88); }
 
 /* 0.9 — mapa-múndi */
 .world-map-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
-.world-map { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid #6b5a3a; background: url("assets/art/world-map.png") center/cover; box-shadow: inset 0 0 40px #0008; }
+.world-map { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid #6b5a3a; background: url("assets/art/world-map.webp") center/cover; box-shadow: inset 0 0 40px #0008; }
 .world-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .world-map polyline { fill: none; stroke: #f5d98f; stroke-width: .5; stroke-dasharray: 1.4 1; opacity: .85; }
 .map-village { position: absolute; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #1b1206d9; color: #f5d98f; border: 1px solid #e8c57f; white-space: nowrap; pointer-events: none; }
@@ -1468,7 +1468,7 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8
 #levelup.show { animation: lvl 2.6s ease-out forwards; }
 @keyframes lvl { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 20% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { #levelup.show { animation-duration: 2.6s; animation-timing-function: steps(1); } }
-.world-map.globe { aspect-ratio: 1; background-image: url("assets/art/world-globe.png"); }
+.world-map.globe { aspect-ratio: 1; background-image: url("assets/art/world-globe.webp"); }
 .region-title { margin: 12px 0 6px; font: 18px Georgia, serif; color: #f2e7bf; }
 .spot-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .spot-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 96px; padding: 6px; border-radius: 8px; border: 2px solid #2c5552; background-size: cover; background-position: center 30%; color: #fff; text-align: left; overflow: hidden; }
@@ -1514,7 +1514,7 @@ button.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #6b4a1f;
 .cat-cell b { font-size: 12px; color: #f2e7bf; }
 .cat-cell small { font-size: 10px; color: #8fb0a4; }
 .cat-cell.unknown .fish-thumb { filter: brightness(0) opacity(.5); }
-.icon.pi { display: inline-block; width: 22px; height: 22px; flex: none; vertical-align: middle; background: url("assets/art/icons.png") no-repeat; background-size: 600% 600%; filter: drop-shadow(0 1px 1px #0008); }
+.icon.pi { display: inline-block; width: 22px; height: 22px; flex: none; vertical-align: middle; background: url("assets/art/icons.webp") no-repeat; background-size: 600% 600%; filter: drop-shadow(0 1px 1px #0008); }
 .icon.pi.big { width: 44px; height: 44px; }
 .icon.pi.huge { width: 56px; height: 56px; }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
@@ -1569,8 +1569,8 @@ footer #feedback { margin-right: 8px; }
 /* 1.1 — interior da casa */
 .house-panel { padding: 8px; }
 .house-room { position: relative; aspect-ratio: 1344 / 768; border-radius: 10px; overflow: hidden; background: url("assets/art/house-room.jpg") center/cover; border: 3px solid #4a3220; box-shadow: inset 0 0 40px #0007; }
-.furn { position: absolute; aspect-ratio: 1; transform: translate(0, -100%); background: url("assets/art/furniture.png") no-repeat; background-size: 500% 200%; filter: drop-shadow(0 6px 6px #0007); pointer-events: none; }
-.furn-icon { width: 64px; height: 64px; background: url("assets/art/furniture.png") no-repeat; background-size: 500% 200%; }
+.furn { position: absolute; aspect-ratio: 1; transform: translate(0, -100%); background: url("assets/art/furniture.webp") no-repeat; background-size: 500% 200%; filter: drop-shadow(0 6px 6px #0007); pointer-events: none; }
+.furn-icon { width: 64px; height: 64px; background: url("assets/art/furniture.webp") no-repeat; background-size: 500% 200%; }
 .plaque-wall { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 8.6%; aspect-ratio: 1.5; min-height: 0; padding: 0; border-radius: 8px; background: linear-gradient(#7a5534, #4a3220); border: 3px solid #a07443; box-shadow: inset 0 2px 0 #b98a55, 0 5px 6px #0008; cursor: pointer; }
 .plaque-wall:hover { border-color: #e8c57f; }
 .plaque-wall .fish-thumb { width: 92%; height: 70%; }
@@ -1582,7 +1582,7 @@ footer #feedback { margin-right: 8px; }
 
 /* 1.2 — interiores dos prédios */
 .interior { position: relative; aspect-ratio: 1344 / 768; margin-bottom: 12px; border-radius: 10px; overflow: hidden; background-size: cover; background-position: center; border: 3px solid #4a3220; box-shadow: inset 0 0 40px #0007; }
-.npc-in { position: absolute; bottom: 4%; width: 13%; aspect-ratio: 360 / 520; transform: translateX(-50%); background: url("assets/art/npcs.png") no-repeat; background-size: 600% 100%; filter: drop-shadow(0 8px 8px #0009); animation: npc-bob 3s ease-in-out infinite; }
+.npc-in { position: absolute; bottom: 4%; width: 13%; aspect-ratio: 360 / 520; transform: translateX(-50%); background: url("assets/art/npcs.webp") no-repeat; background-size: 600% 100%; filter: drop-shadow(0 8px 8px #0009); animation: npc-bob 3s ease-in-out infinite; }
 @keyframes npc-bob { 50% { transform: translateX(-50%) translateY(-3px); } }
 .say { position: absolute; bottom: 40%; transform: translateX(-30%); max-width: 34%; padding: 7px 11px; border-radius: 12px; background: #fff8e6f2; color: #3b2a1a; font-size: 12.5px; font-weight: 600; box-shadow: 0 4px 10px #0007; }
 .say::after { content: ""; position: absolute; left: 24%; bottom: -8px; border: 8px solid transparent; border-top-color: #fff8e6f2; border-bottom: 0; }
@@ -1657,7 +1657,7 @@ footer #feedback { margin-right: 8px; }
 .hotspot:hover .icon.pi { outline-color: #fff3c4; background-color: #3b2a1a; }
 .hotspot:hover .spot-label { background: #e8c57f; color: #1b1206; }
 .hotspot .spot-label { transform: none; }
-.pet-img { display: block; width: 80px; height: 80px; background: url("assets/art/pets.png") no-repeat; background-size: 300% 100%; filter: drop-shadow(0 4px 4px #0008); }
+.pet-img { display: block; width: 80px; height: 80px; background: url("assets/art/pets.webp") no-repeat; background-size: 300% 100%; filter: drop-shadow(0 4px 4px #0008); }
 .pet-img.big { width: 120px; height: 120px; flex: none; }
 .pet-img.in-room { position: absolute; left: 44%; bottom: 6%; width: 12%; height: auto; aspect-ratio: 1; }
 .pet-row { display: flex; gap: 14px; align-items: center; }
@@ -3102,3 +3102,13 @@ h4 .bonus{font-size:11px!important}
 .world-map .map-node small{font-size:10px!important}.aq-card .aq-tag{font-size:10px!important;letter-spacing:.02em}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5d26b!important;outline-offset:2px!important}
 .wk-side button{font-size:11.5px!important;min-height:30px}
+
+/* entrada: cadastro primeiro para visitante novo */
+.gate-fish{display:flex;gap:4px;justify-content:center;margin:6px 0}.gate-fish .fish-thumb{flex:1 1 0;min-width:0;max-width:110px;height:auto!important;aspect-ratio:2}
+.gate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.gate-tabs button{min-height:44px}
+.gate-tabs button[aria-pressed=true]{background:#e9b949!important;color:#241a05!important;font-weight:700}
+#modal.gate[data-gate=new] .acct:first-child,#modal.gate[data-gate=login] .acct:last-child{display:none}
+#modal.gate .acct{max-width:460px;width:100%;margin:auto;box-sizing:border-box}
+/* chat fechado acima do botão de pausar/retomar a pesca; selo do mapa cresce com "15/15" */
+@media (max-width:760px){.chat-dock:not(.open){bottom:calc(140px + env(safe-area-inset-bottom))!important;right:22px!important}}
+.map-node>b{width:auto!important;min-width:24px;padding:0 5px;border-radius:999px!important;flex:none}

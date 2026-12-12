@@ -24,6 +24,8 @@ export const areaArt = [
   "expedition-ground",
 ];
 export const artFiles = [...files, ...new Set(areaArt.slice(1)), "boats-atlas", "lake-bank", "fisher-poses", "fisher-hatless", "species-atlas", "npcs", "boats-atlas2"];
+// Só isto é baixado na abertura; o restante vem quando a cena precisa (wantArt).
+const startFiles = [...files, "fisher-poses", "species-atlas", "npcs"];
 let makeSurface = null;
 const cache = new Map();
 export function installArt(images, surfaceFactory) {
@@ -39,7 +41,7 @@ export async function preloadArt() {
   art.loading = true;
   const images = {};
   await Promise.all(
-    artFiles.map(
+    startFiles.map(
       (name) =>
         new Promise((resolve) => {
           const image = new Image();
@@ -49,7 +51,7 @@ export async function preloadArt() {
           };
           image.onerror = resolve;
           image.src = new URL(
-            "../assets/art/" + name + ".png",
+            "../assets/art/" + name + ".webp",
             import.meta.url,
           ).href;
         }),
@@ -100,21 +102,41 @@ export function sprite(ctx, name, index, x, y, width, height, flip = false) {
   ctx.restore();
   return true;
 }
-// 1.0: cenários exclusivos dos pontos 10–49 (JPEG), carregados sob demanda.
-const spotLoading = new Set();
-export function requestSpot(area) {
-  const key = "spot-" + area;
-  if (area < 10 || art.images[key] || spotLoading.has(key) || typeof globalThis.Image !== "function") return;
-  spotLoading.add(key);
+// Imagens sob demanda: devolve a imagem pronta ou dispara o download (nova tentativa após 30 s se falhar).
+const requested = new Map();
+const artUrl = (name) =>
+  name.startsWith("spot-") ? "spots/" + name + ".jpg"
+    : name.startsWith("fish-sheet-") ? "fish/" + name.slice(5) + ".webp"
+      : name + ".webp";
+export function wantArt(name) {
+  if (art.images[name]) return art.images[name];
+  if (typeof globalThis.Image !== "function") return undefined;
+  const asked = requested.get(name);
+  if (asked && (!asked.failed || Date.now() - asked.failed < 30000)) return undefined;
+  const entry = { failed: 0, tried: !!asked };
+  requested.set(name, entry);
   const image = new Image();
   image.onload = () => {
-    art.images[key] = image;
-    for (const k of [...cache.keys()]) if (k.includes(":terrain:" + area)) cache.delete(k);
+    art.images[name] = image;
+    requested.delete(name);
+    // A margem do lago entra na mesma rasterização do terreno.
+    if (name === "lake-bank") for (const k of [...cache.keys()]) if (k.includes(":terrain:")) cache.delete(k);
   };
-  image.src = new URL("../assets/art/spots/" + key + ".jpg", import.meta.url).href;
+  image.onerror = () => { entry.failed = Date.now(); };
+  image.src = new URL("../assets/art/" + artUrl(name), import.meta.url).href;
+  return undefined;
+}
+const groundOf = (area) => (area >= 10 ? "spot-" + area : areaArt[area]);
+// true enquanto o cenário do ponto está baixando pela primeira vez; se falhar, a cena usa o fundo reserva.
+export function groundPending(town, area = 0) {
+  if (town) return false;
+  const name = groundOf(area);
+  if (!name || wantArt(name)) return false;
+  const asked = requested.get(name);
+  return !!asked && !asked.failed && !asked.tried;
 }
 export function terrain(ctx, town, area = 0) {
-  if (!town && area >= 10) requestSpot(area);
+  if (!town) wantArt(groundOf(area) || "fishing-ground");
   const fallback = area >= 10 ? worldRegions[regionOf(area)]?.base : areaArt[area];
   const name = town
       ? "village-ground"
@@ -136,7 +158,7 @@ export function terrain(ctx, town, area = 0) {
       // Lago: a placa original tem céu/horizonte em vista lateral. Cobre a faixa superior
       // com a margem de mata vista de cima (mesma linguagem dos outros ambientes), com
       // transição em degradê para a água. PNG original preservado.
-      const lakeBank = art.images["lake-bank"] || art.images["fishing-ground"];
+      const lakeBank = (!town && area === 1 && wantArt("lake-bank")) || art.images["fishing-ground"];
       if (!town && area === 1 && lakeBank) {
         const bank = lakeBank,
           band = surface(960, 230);
@@ -181,8 +203,7 @@ export function terrain(ctx, town, area = 0) {
         c.fillRect(0, 175, 960, 385);
         c.restore();
       }
-      if ((town || area !== 1 || art.images["lake-bank"]) && (area < 10 || art.images["spot-" + area]))
-        cache.set(key, cached);
+      cache.set(key, cached);
     }
   }
   ctx.drawImage(cached || image, 0, 0, 960, 560);
@@ -203,21 +224,13 @@ export function fishArtIndex(id) {
   return 0;
 }
 // 0.8: uma ilustração por espécie (species-atlas, grade 10×5 de 256×128).
-// 1.0: espécies 50–999 em folhas de 100 (10×10 células de 160×80) em assets/art/fish/sheet-K.png.
+// 1.0: espécies 50–999 em folhas de 100 (10×10 células de 160×80) em assets/art/fish/sheet-K.webp.
 const SHEET_CELL = [160, 80];
 const sheetOf = (id) => [Math.floor((id - 50) / 100), (id - 50) % 100];
-function requestSheet(k) {
-  const key = "fish-sheet-" + k;
-  if (art.images[key] || spotLoading.has(key) || typeof globalThis.Image !== "function") return;
-  spotLoading.add(key);
-  const image = new Image();
-  image.onload = () => (art.images[key] = image);
-  image.src = new URL("../assets/art/fish/sheet-" + k + ".png", import.meta.url).href;
-}
 export function fishThumb(id, extra = "") {
   if (id >= 50) {
     const [k, c] = sheetOf(id);
-    return `<span class="fish-thumb sheet ${extra}" style="background-image:url('assets/art/fish/sheet-${k}.png');background-position:${((c % 10) * 100) / 9}% ${(Math.floor(c / 10) * 100) / 9}%" aria-hidden="true"></span>`;
+    return `<span class="fish-thumb sheet ${extra}" style="background-image:url('assets/art/fish/sheet-${k}.webp');background-position:${((c % 10) * 100) / 9}% ${(Math.floor(c / 10) * 100) / 9}%" aria-hidden="true"></span>`;
   }
   return `<span class="fish-thumb species ${extra}" style="background-position:${((id % 10) * 100) / 9}% ${Math.floor(id / 10) * 25}%" aria-hidden="true"></span>`;
 }
@@ -226,7 +239,7 @@ export function drawSpecies(ctx, id, x, y, width) {
     const [k, cell] = sheetOf(id),
       image = art.images["fish-sheet-" + k];
     if (!image) {
-      requestSheet(k);
+      wantArt("fish-sheet-" + k);
       return false;
     }
     ctx.save();
@@ -277,7 +290,7 @@ export function setFisherLook(look) {
 export const currentLook = () => fisherLook;
 export function drawFisher(ctx, pose, x, y, height, flip = false, look = fisherLook) {
   // Com chapéu equipado, usa o pescador sem o chapéu de palha: o acessório substitui, não sobrepõe.
-  const image = (look?.hat && art.images["fisher-hatless"]) || art.images["fisher-poses"];
+  const image = (look?.hat && wantArt("fisher-hatless")) || art.images["fisher-poses"];
   if (!image) return null;
   const [W, H] = FISHER.cell,
     k = height / H,

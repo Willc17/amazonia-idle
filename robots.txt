@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://planetfishio.com.br/sitemap.xml

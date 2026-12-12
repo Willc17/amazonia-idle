@@ -76,7 +76,7 @@ export const regions = [
 export const continents = [
   { id: "sa", name: "América do Sul", pin: [27, 60] },
   { id: "na", name: "América do Norte", pin: [15, 22] },
-  { id: "ca", name: "América Central e Caribe", pin: [14, 36] },
+  { id: "ca", name: "América Central e Caribe", pin: [19, 36] },
   { id: "eu", name: "Europa", pin: [49, 26] },
   { id: "af", name: "África", pin: [53, 56] },
   { id: "as", name: "Ásia", pin: [76, 38] },
