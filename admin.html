@@ -313,13 +313,13 @@ async function openPlayer(name) {
 }
 function closeDrawer() { current = null; $("drawer").classList.remove("on"); $("shade").classList.remove("on"); }
 $("shade").onclick = closeDrawer; addEventListener("keydown", (e) => e.key === "Escape" && closeDrawer());
-const gift = (kind, amount, item) => call("/api/admin/grant", { username: current, kind, amount, item, reason: $("why")?.value || "teste beta" });
+const gift = (kind, amount, item) => call("/api/admin/grant", { username: current, kind, amount, item, reason: $("why")?.value || "presente do suporte" });
 
 async function drawPlayer() {
   if (!current) return;
   const d = await call("/api/admin/user?username=" + encodeURIComponent(current)), u = d.user;
   const quick = el("div", { className: "grid quick" }, ...QUICK.map(([k, n, l, s]) => { const b = el("button", {}, el("span", { className: "e", textContent: GIFTS[k][0] }), el("span", { textContent: l }), s ? el("small", { textContent: s }) : null); b.onclick = () => act(() => gift(k, n), `${l} → ${u.username} ✓`); return b; }));
-  const kind = el("select"), amt = el("input", { type: "number", value: 100 }), extra = el("select"), why = el("input", { id: "why", value: "teste beta", placeholder: "motivo" }), hint = el("div", { className: "muted full", style: "font-size:12px" });
+  const kind = el("select"), amt = el("input", { type: "number", value: 100 }), extra = el("select"), why = el("input", { id: "why", value: "presente do suporte", placeholder: "motivo" }), hint = el("div", { className: "muted full", style: "font-size:12px" });
   for (const [v, [ic, l]] of Object.entries(GIFTS)) kind.append(new Option(ic + " " + l, v));
   const sync = () => {
     extra.replaceChildren(); extra.hidden = !["item", "essence"].includes(kind.value);

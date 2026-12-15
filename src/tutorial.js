@@ -4,14 +4,14 @@ import { gi } from "./gameicons.js";
 
 const KEY = "planetfish-tour"; // progresso do tutorial (separado do save do jogo)
 export const TOUR = [
-  { icon: "fish", title: "Bem-vindo, pescador!", text: "Aqui você pesca pelo mundo, monta uma equipe com os peixes que pega e evolui sem pressa. Vamos dar os primeiros passos juntos.", next: "Começar" },
-  { icon: "hook", title: "Vá para a pesca", text: "Toque em <b>Pescar</b> no menu.", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
-  { icon: "wave", title: "Ligue a pesca automática", text: "Toque em <b>▶ Pescar automático</b>. Seu pescador trabalha sozinho, até com o jogo fechado.", target: '#right [data-action="toggle"], #fab-auto', done: (g) => g.state.auto },
-  { icon: "xp", title: "Paciência, é difícil!", text: "Peixes escapam muito. Quando um <b>fisgar</b>, aparece o botão <b>🎣 PUXAR!</b>: clique com o marcador na faixa verde para capturar (com VIP é automático). Toda briga dá XP e ouro.", done: (g) => g.state.caught >= 1 },
-  { icon: "pass", title: "Missões do dia", text: "No painel à direita ficam as missões diárias. Complete e toque para coletar o prêmio.", target: ".quest-board", next: "Entendi" },
-  { icon: "team", title: "Monte sua equipe", text: "Os peixes que você pesca podem entrar na sua <b>Equipe</b>: recrute, alimente com outros peixes, mande em missões e evolua. Abra <b>Equipe</b> no menu.", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
-  { icon: "arena", title: "Explore o mundo", text: "Ao subir de nível, novos pontos abrem no <b>Mapa</b> (do nível 1 ao 1500). Toque num <b>🎣 ponto da água</b> para escolher onde pescar; o ponto com <b>cardume</b> (bolhas) dá +0,01% de captura.", target: '[data-tab="map"]', next: "Legal" },
-  { icon: "chat", title: "Você não está sozinho", text: "Use o <b>chat global</b> (balão no canto) para conversar com o mundo e com sua guilda.", target: "#chat-dock", next: "Bora pescar!" },
+  { icon: "fish", title: "Bem-vindo, pescador!", text: "🌎 1000 peixes reais · 🎣 pesca sozinho · ⚔ equipe e chefes. Bora?", next: "▶ Começar" },
+  { icon: "hook", title: "Vá pescar", text: "Toque em <b>🎣 Pescar</b>.", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
+  { icon: "wave", title: "Ligue o automático", text: "Toque em <b>▶</b>. Seu pescador trabalha até com o jogo fechado.", target: '#fab-auto:not([hidden]), #right [data-action="toggle"]', done: (g) => g.state.auto },
+  { icon: "xp", title: "Fisgou? PUXE!", text: "Quando aparecer <b>🎣 PUXAR!</b>, toque com o marcador na faixa verde.", target: ".pull-btn", done: (g) => g.state.caught >= 1 },
+  { icon: "pass", title: "Missões = prêmios", text: "Complete e toque para coletar 🎁.", target: ".quest-board", next: "👍 Entendi" },
+  { icon: "team", title: "Monte sua equipe", text: "Abra <b>Equipe</b>: peixes viram aliados que evoluem.", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
+  { icon: "backpack", title: "Recrute um peixe", text: "Escolha um peixe da mochila e recrute ⭐.", target: ".aq-panel.recruit", done: (g) => (g.state.aqua?.list?.length || 0) >= 2, next: "Depois" },
+  { icon: "arena", title: "Explore o mundo", text: "Subindo de nível, abrem novos pontos no <b>🗺 Mapa</b>.", target: '[data-tab="map"]', next: "🚀 Bora pescar!" },
 ];
 
 // Progresso por conta (nome do pescador): conta nova no mesmo aparelho vê o tutorial de novo.
@@ -36,25 +36,43 @@ export function mountTutorial(get, { force = false } = {}) {
   box.setAttribute?.("aria-live", "polite");
   doc.body?.appendChild?.(box);
   let step = saved.step, hi = null, timer = 0;
-  const finish = () => { write({ step: TOUR.length, done: true }); hi?.classList?.remove("tour-hi"); clearInterval(timer); box.remove?.(); };
+  const arrow = doc.createElement("div");
+  arrow.id = "tour-arrow";
+  arrow.className = "tour-arrow";
+  arrow.setAttribute?.("aria-hidden", "true");
+  doc.body?.appendChild?.(arrow);
+  const finish = () => { write({ step: TOUR.length, done: true }); hi?.classList?.remove("tour-hi"); clearInterval(timer); box.remove?.(); arrow.remove?.(); };
+  // Seta animada apontando para o alvo (acima dele, ou abaixo se ele estiver no topo da tela).
+  function aim() {
+    const r = hi?.isConnected && hi.offsetParent !== null ? hi.getBoundingClientRect?.() : null;
+    if (!r || !r.width || box.hidden) { arrow.hidden = true; return; }
+    arrow.hidden = false;
+    const up = r.top < 90;
+    arrow.dataset.dir = up ? "up" : "down";
+    arrow.style.left = Math.round(r.left + r.width / 2 - 22) + "px";
+    arrow.style.top = Math.round(up ? r.bottom + 6 : r.top - 52) + "px";
+  }
   function draw() {
     const st = TOUR[step];
     if (!st) return finish();
     hi?.classList?.remove("tour-hi");
     hi = st.target ? doc.querySelector?.(st.target) : null;
     hi?.classList?.add("tour-hi");
+    hi?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     box.innerHTML = `<div class="tour-ic">${gi(st.icon, 44)}</div><div class="tour-body"><small>${step + 1}/${TOUR.length}</small><b>${st.title}</b><p>${st.text}</p>
       <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i < step ? "d" : i === step ? "n" : ""}"></i>`).join("")}</div>
-      <div class="tour-act">${st.next ? `<button class="primary" data-tour="next">${st.next}</button>` : `<span class="tour-wait">${gi("target", 16)} faça a ação indicada</span>`}<button class="linkish" data-tour="skip">Pular tutorial</button></div></div>`;
+      <div class="tour-act">${st.next && !st.done ? `<button class="primary" data-tour="next">${st.next}</button>` : st.next ? `<span class="tour-wait">👆 toque no destaque</span><button data-tour="next">${st.next}</button>` : `<span class="tour-wait">👆 toque no destaque</span>`}<button class="linkish" data-tour="skip">Pular</button></div></div>`;
   }
   // Fica sempre acima do menu inferior (nav e botões flutuantes), nunca por cima.
   function place() {
     const nav = doc.getElementById?.("nav"), h = globalThis.innerHeight || 0;
     const r = nav?.getBoundingClientRect?.();
     const gap = r && r.height && r.top > h / 2 ? Math.max(8, h - r.top + 8) : 8;
-    if (box.style) box.style.bottom = gap + "px";
+    box.style?.setProperty?.("bottom", gap + "px", "important");
   }
-  function advance() { step++; write({ step, done: false }); draw(); place(); }
+  function advance() { step++; write({ step, done: false }); draw(); place(); aim(); }
+  addEventListener?.("resize", aim);
+  addEventListener?.("scroll", aim, true);
   box.addEventListener?.("click", (e) => {
     const b = e.target.closest?.("[data-tour]");
     if (!b) return;
@@ -64,14 +82,16 @@ export function mountTutorial(get, { force = false } = {}) {
   // Não disputa a tela com login/onboarding: espera qualquer janela modal fechar.
   const blocked = () => [...(doc.querySelectorAll?.("dialog[open], #modal:not([hidden]), .onboarding") || [])].some((d) => d.offsetParent !== null || d.open);
   timer = setInterval(() => {
-    if (blocked()) { box.hidden = true; return; }
+    if (blocked()) { box.hidden = true; arrow.hidden = true; return; }
     box.hidden = false;
     const st = TOUR[step];
     if (!st) return finish();
-    try { if (st.done?.(get())) advance(); } catch { /* estado incompleto: tenta de novo */ }
+    try { if (st.done?.(get())) { advance(); return; } } catch { /* estado incompleto: tenta de novo */ }
     if (st.target && !hi?.isConnected) { hi = doc.querySelector?.(st.target); hi?.classList?.add("tour-hi"); }
+    if (!hi) arrow.hidden = true;
     place();
-  }, 700);
+    aim();
+  }, 400);
   draw();
   place();
   return { finish, get step() { return step; } };

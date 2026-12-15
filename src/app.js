@@ -76,7 +76,7 @@ import { gi } from "./gameicons.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, walletView, shopItems, vipPerks } from "./premium.js";
 import { setServerConfig } from "./premium.js";
-import { cloudConfig } from "./cloud.js";
+import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js";
 import { bagUi, filteredBag } from "./bagview.js";
 import { screenContent } from "./screens.js";
 import { eventAt, clock } from "./events.js";
@@ -328,7 +328,7 @@ function starterNudge() {
   starterNudged = true;
   setTimeout(() => {
     if ($("modal")?.open) return;
-    modal(`<span class="tag">NOVIDADE</span><h2>Escolha seu peixe inicial</h2><p>Três peixes esperam por você na aba <b>Equipe</b>. O escolhido começa no nível 15, evolui até a forma <b>Mega</b> e pode vir <b>brilhante</b> ✨.</p><button class="primary" data-tab="aqua" onclick="document.getElementById('modal').close()">Ver os peixes</button>`);
+    modal(`<span class="tag">🎁 PRESENTE</span><h2>Escolha seu primeiro parceiro</h2><ul class="gate-perks"><li>⭐<span>Nível 15</span></li><li>🌱<span>Evolui até Mega</span></li><li>✨<span>Pode ser brilhante</span></li></ul><button class="primary big" data-tab="aqua" onclick="document.getElementById('modal').close()">🐟 Escolher agora</button>`);
   }, 1200);
 }
 async function onlinePoll() {
@@ -1213,6 +1213,43 @@ addEventListener("pageshow", e => {
   // A bfcache page has released its lease; reload through validated persistence.
   if (e.persisted && typeof location !== "undefined") location.reload();
 });
+// Convidado: botão "Salvar progresso" e janela de criar conta (mantém tudo que já pescou).
+function claimForm() {
+  const f = accountForms().split('<form class="acct" onsubmit="return false"><h4>Criar conta</h4>')[1];
+  return '<form class="acct" onsubmit="return false">' + f.replace("</div>", "").replace(">Criar conta</button>", ">💾 Salvar meu progresso</button>");
+}
+function openClaim(why = "") {
+  modal(`<span class="tag">💾 SALVAR PROGRESSO</span><h2>Não perca seus peixes</h2><p>${why || "Crie sua conta em 30 segundos: tudo que você pescou continua com você, em qualquer aparelho."}</p><ul class="claim-perks"><li>☁ Jogue no celular e no PC</li><li>🛒 Mercado e trocas</li><li>⚔ Arena, guilda e chat</li></ul>${claimForm()}<p id="cloud-status" class="muted"></p>`);
+  bindAccountForms(() => {});
+}
+function mountGuestBar() {
+  if (!isGuest() || !document.getElementById || $("guest-save")) return;
+  const b = document.createElement("button");
+  b.id = "guest-save";
+  b.type = "button";
+  b.className = "guest-save";
+  b.innerHTML = "💾 <span>Salvar progresso</span>";
+  b.title = "Você está jogando como convidado";
+  b.onclick = () => openClaim();
+  document.body.appendChild(b);
+  // Lembra de salvar quando já há algo a perder (uma vez por marco).
+  let warned = Number(localStorage.getItem("pf-guest-warn") || 0);
+  setInterval(() => {
+    const c = state?.caught || 0, mark = c >= 100 ? 100 : c >= 25 ? 25 : 0;
+    if (mark > warned && !document.querySelector("dialog[open], #modal:not([hidden])")) {
+      warned = mark;
+      localStorage.setItem("pf-guest-warn", String(mark));
+      openClaim(`Você já pescou <b>${c}</b> peixes! Crie a conta para não perder nada.`);
+    }
+  }, 5000);
+}
+if (typeof document !== "undefined") {
+  setTimeout(mountGuestBar, 1500);
+  // Só abre quando o próprio jogador tocou em algo que precisa de conta (nunca por atualizações automáticas).
+  let lastTap = 0;
+  addEventListener?.("pointerdown", () => (lastTap = Date.now()), true);
+  addEventListener?.("pf-need-account", () => isGuest() && Date.now() - lastTap < 3000 && !document.querySelector("#modal:not([hidden])") && openClaim("Mercado, arena, guilda e chat são para quem tem conta. Crie a sua e leve tudo que já pescou."));
+}
 function hadAccount() {
   try {
     if (cloudToken()) localStorage.setItem("pf-had-account", "1");
@@ -1285,9 +1322,10 @@ function bindAccountForms(cs) {
           : ageFrom(v("reg-birth")) < MIN_AGE ? `Contas online são para maiores de ${MIN_AGE} anos. Você pode continuar jogando sem conta.`
           : !$("reg-terms").checked ? "Aceite os termos para criar a conta." : "";
       if (err) return cs(err);
-      const r = await cloudAuth("register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
+      const claim = isGuest();
+      const r = await cloudAuth(claim ? "claim" : "register", { email: v("reg-email").trim(), username: v("reg-user"), password: pw, birthDate: v("reg-birth"), acceptTerms: true });
       cs(r.status === 200 ? "Conta criada. Bem-vindo, " + r.json.profile.username + "!" : r.json.error || "Falha ao criar conta.");
-      if (r.status === 200) enter();
+      if (r.status === 200) { markGuest(false); if (claim) { toast("💾 Progresso salvo na sua conta!"); setTimeout(() => location.reload(), 900); } else enter(); }
     });
 }
 $("settings").onclick = () => {
@@ -1339,6 +1377,11 @@ $("settings").onclick = () => {
     cloudMe().then((r) => {
       if (r.status !== 200) return ($("cloud-profile").textContent = r.status === 401 ? "Sessão expirada: saia e entre de novo." : "Conta indisponível agora.");
       const p = r.json;
+      if (p.guest) {
+        $("cloud-profile").innerHTML = '🎣 Jogando como <b>convidado</b>. <button id="claim-open" class="primary">💾 Salvar progresso</button>';
+        $("claim-open").onclick = () => openClaim();
+        return;
+      }
       $("cloud-profile").textContent = `Conectado como ${p.username || "(sem usuário)"} · ${p.email}${p.age !== null ? " · " + p.age + " anos" : ""}${p.age !== null && !p.adult ? " · compras bloqueadas (menor de 18)" : ""}`;
       if (!p.complete && $("cloud-complete")) {
         $("cloud-complete").innerHTML = `<p class="notice">Complete seu perfil (uma vez só):</p><p><label>Nome de usuário <input id="fix-user" maxlength="20" autocomplete="username"></label> <label>Nascimento <input id="fix-birth" type="date"></label> <button id="fix-save">Salvar perfil</button></p>`;
@@ -1605,7 +1648,7 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   // Visitante novo vê primeiro o que é o jogo e o cadastro; quem já entrou neste aparelho vê o login.
   const isNew = !hadAccount();
   modal(
-    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>${isNew ? "Pesque no mundo todo, de graça" : "Entre para jogar"}</h2>${isNew ? `<div class="gate-fish" aria-hidden="true">${[0, 7, 12, 15, 21].map((i) => fishThumb(i)).join("")}</div><p>Seu pescador trabalha sozinho, até com o jogo fechado. Colecione 1000 espécies reais, monte sua equipe e enfrente chefes.</p>` : "<p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p>"}<div id="google-btn" class="google-btn"></div><div class="gate-tabs" role="group" aria-label="Conta"><button type="button" data-gate="new">Criar conta</button><button type="button" data-gate="login">Já tenho conta</button></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
+    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>${isNew ? "Pesque no mundo todo, de graça" : "Entre para jogar"}</h2>${isNew ? `<div class="gate-fish" aria-hidden="true">${[0, 7, 12, 15, 21].map((i) => fishThumb(i)).join("")}</div><ul class="gate-perks"><li>🎣<span>Pesca sozinho</span></li><li>🐟<span>1000 espécies</span></li><li>⚔<span>Equipe e chefes</span></li></ul>` : "<p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p>"}${isNew ? '<button id="guest-play" type="button" class="primary guest-play">▶ JOGAR AGORA<small>sem cadastro · salve depois</small></button><p id="guest-msg" class="acct-msg" role="alert"></p><p class="gate-or">ou</p>' : ""}<div id="google-btn" class="google-btn"></div><div class="gate-tabs" role="group" aria-label="Conta"><button type="button" data-gate="new">Criar conta</button><button type="button" data-gate="login">Já tenho conta</button></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
   );
   $("modal").classList?.add("gate");
   const gateTabs = [...($("modal").querySelectorAll?.("[data-gate]") || [])];
@@ -1614,8 +1657,16 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
     gateTabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gate === id)));
   };
   gateTabs.forEach((b) => (b.onclick = () => showGate(b.dataset.gate)));
-  if (gateTabs.length) showGate(isNew ? "new" : "login");
+  if (gateTabs.length) showGate(isNew ? "none" : "login");
   bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
+  if ($("guest-play"))
+    $("guest-play").onclick = withBusy($("guest-play"), "guest-msg", async (say) => {
+      const r = await cloudAuth("guest", {});
+      if (r.status !== 200) return say(r.json.error || "Sem conexão. Tente de novo.", "err");
+      markGuest(true);
+      setOnlineMode(true);
+      location.reload();
+    });
   mountGoogle();
 } else if (!state.tutorial && !(cloudReady() && cloudToken()))
   modal(
@@ -1668,6 +1719,20 @@ async function premiumAction(a, id, el) {
       const r = await cloudCryptoCheckout(id);
       if (r.status === 200 && /^https:\/\/(www\.)?nowpayments\.io\//.test(r.json.url)) location.assign(r.json.url);
       else toast(r.json.error || "Pagamento em USDT indisponível agora.");
+      return;
+    }
+    if (a === "dia-rmtdep") {
+      const v = Number($("dep-usdt")?.value);
+      if (!confirm(`Depositar ${v} USDT (rede Solana)? Você será levado à página de pagamento.`)) return;
+      const r = await cloudRmtDeposit(v);
+      if (r.status === 200 && /^https:\/\/(www\.)?nowpayments\.io\//.test(r.json.url)) location.assign(r.json.url);
+      else toast(r.json.error || "Depósito indisponível agora.");
+      return;
+    }
+    if (a === "dia-kyc") {
+      const r = await cloudKyc(String($("kyc-name")?.value || ""));
+      toast(r.status === 200 ? "🪪 Pedido enviado. O suporte confere e libera." : r.json.error || "Não enviado.");
+      if (r.status === 200) refreshMarket();
       return;
     }
     if (a === "dia-withdraw") {

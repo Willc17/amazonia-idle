@@ -55,7 +55,7 @@ export function withdrawView(online) {
   const steps = [
     [wd.adult !== false, "Ter 18 anos ou mais (data de nascimento no perfil)"],
     [inv >= minInv, `Ter investido ${brl(minInv)} na loja (você: ${brl(inv)})`],
-    [wd.kyc === "verificado", "Identidade verificada pelo suporte"],
+    [wd.kyc === "verificado", wd.kyc === "verificado" ? "Identidade verificada" : wd.kyc === "em análise" ? "Identidade em análise pelo suporte ⏳" : 'Identidade verificada <span class="kyc-ask"><input id="kyc-name" maxlength="80" placeholder="Nome completo" aria-label="Nome completo"><button data-action="dia-kyc">🪪 Pedir verificação</button></span>'],
     [wd.earned >= wd.min, `Ter ${fmt(wd.min)} ♦ ganhos vendendo a outros jogadores (você: ${fmt(wd.earned)} ♦)`],
     [!wd.locked, "Conta sem bloqueio"],
   ];
@@ -106,12 +106,21 @@ ${stats.length ? `<div class="rf-stats">${stats.slice(0, 6).map((v, i) => `<div>
 }
 function soonModal() {
   if (!rmtUi.soon) return "";
-  const dep = rmtUi.soon === "dep";
-  return `<div class="rmt-modal" role="dialog"><div class="rmt-mbox rmt-soon"><div class="rmt-mh"><b>${dep ? "⬇ Depósito" : "⬆ Saque"} <span class="rmt-badge">EM BREVE</span></b><button data-action="rmt-soon:" aria-label="Fechar">✕</button></div>
-<div class="rs-flow">${dep ? '<span>🪙 USDT<small>rede Solana</small></span><b>→</b><span>💠 RMT<small>saldo do mercado</small></span>' : '<span>💠 RMT<small>ganho vendendo</small></span><b>→</b><span>🪙 USDT<small>rede Solana</small></span>'}</div>
-<ul class="rs-list">${dep ? "<li>💠 RMT só entra por depósito em USDT.</li><li>🛒 Pix/cartão compram só os diamantes da loja (VIP, boosts, visuais). Esses não valem no RMT.</li>" : "<li>✔ Saque só de RMT ganho vendendo no mercado.</li><li>🪪 Identidade verificada · 18+.</li><li>⏳ Análise manual.</li>"}</ul>
-<input disabled placeholder="${dep ? "Valor em USDT" : "Valor em RMT"}"><input disabled placeholder="Endereço da carteira Solana"><button class="rmt-buy" disabled>🔒 Em breve</button>
-<p class="muted">Desativado na versão beta.</p></div></div>`;
+  const dep = rmtUi.soon === "dep", open = dep ? !!wd?.deposit : !!wd?.enabled;
+  const flow = `<div class="rs-flow">${dep ? '<span>🪙 USDT<small>rede Solana</small></span><b>→</b><span>💠 RMT<small>saldo do mercado</small></span>' : '<span>💠 RMT<small>ganho vendendo</small></span><b>→</b><span>🪙 USDT<small>rede Solana</small></span>'}</div>`;
+  const head = `<div class="rmt-mh"><b>${dep ? "⬇ Depósito" : "⬆ Saque"}${open ? "" : ' <span class="rmt-badge">EM BREVE</span>'}</b><button data-action="rmt-soon:" aria-label="Fechar">✕</button></div>`;
+  let body;
+  if (dep && open) {
+    const rate = wd.rate || 1, min = wd.depositMin || 5;
+    body = `<ul class="rs-list"><li>💠 1 USDT = <b>${Math.floor(1 / rate).toLocaleString("pt-BR")}</b> RMT</li><li>🔞 Só maiores de 18</li><li>⚡ Entra sozinho quando a rede confirmar</li></ul>
+<label class="rs-in">🪙 <input id="dep-usdt" type="number" min="${min}" max="${wd.depositMax || 500}" step="1" value="${min}" inputmode="numeric" aria-label="Valor em USDT"> USDT</label>
+<button class="rmt-buy primary" data-action="dia-rmtdep">⬇ Depositar</button><p class="muted">Pix/cartão compram só diamantes da loja, que não valem no RMT.</p>`;
+  } else if (!dep && open) {
+    body = withdrawView(true).replace('<section class="panel withdraw">', '<div class="withdraw in-modal">').replace(/<\/section>$/, "</div>");
+  } else {
+    body = `<ul class="rs-list">${dep ? "<li>💠 RMT só entra por depósito em USDT.</li><li>🛒 Pix/cartão compram só os diamantes da loja.</li>" : "<li>✔ Saque só de RMT ganho vendendo.</li><li>🪪 Identidade verificada · 18+.</li><li>⏳ Análise manual.</li>"}</ul><button class="rmt-buy" disabled>🔒 Em breve</button>`;
+  }
+  return `<div class="rmt-modal" role="dialog"><div class="rmt-mbox rmt-soon">${head}${flow}${body}</div></div>`;
 }
 export function rmtView(state, online) {
   curState = state;

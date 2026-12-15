@@ -33,10 +33,11 @@ async function call(path, method = "GET", body) {
   }
   const json = await r.json().catch(() => ({}));
   clearTimeout(timer);
+  if (r.status === 403 && /complete o perfil/.test(json.error || "") && ls()?.getItem("pf-guest") === "1") globalThis.dispatchEvent?.(new Event("pf-need-account"));
   return { status: r.status, json };
 }
 export async function cloudAuth(kind, data) {
-  const r = await call("/api/" + ({ register: "register", reset: "reset", google: "google" }[kind] || "login"), "POST", data);
+  const r = await call("/api/" + ({ register: "register", reset: "reset", google: "google", guest: "guest", claim: "claim" }[kind] || "login"), "POST", data);
   if (r.status === 200) {
     ls()?.setItem(TK, r.json.token);
     ls()?.setItem(RV, String(r.json.revision || 0));
@@ -55,7 +56,10 @@ export async function cloudPull() {
   if (r.status === 200) ls()?.setItem(RV, String(r.json.revision));
   return r;
 }
+export const isGuest = () => !!cloudToken() && ls()?.getItem("pf-guest") === "1";
+export const markGuest = (on) => (on ? ls()?.setItem("pf-guest", "1") : ls()?.removeItem("pf-guest"));
 export function cloudLogout() {
+  ls()?.removeItem("pf-guest");
   ls()?.removeItem(MODE);
   ls()?.removeItem(TK);
   ls()?.removeItem(RV);
@@ -63,6 +67,8 @@ export function cloudLogout() {
 // Loja premium: o servidor decide saldo e direitos. O cliente só pede.
 export const cloudCryptoCheckout = (pack) => call("/api/crypto/checkout", "POST", { pack });
 export const cloudConfig = () => call("/api/config");
+export const cloudRmtDeposit = (usdt) => call("/api/rmt/deposit", "POST", { usdt });
+export const cloudKyc = (name) => call("/api/kyc", "POST", { name });
 export const cloudWithdrawInfo = () => call("/api/withdraw");
 export const cloudWithdraw = (diamonds, address) => call("/api/withdraw", "POST", { diamonds, address });
 export const cloudTrade = (fishId) => call("/api/trade" + (Number.isInteger(fishId) ? "?fish=" + fishId : ""));
