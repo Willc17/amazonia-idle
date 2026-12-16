@@ -1804,3 +1804,9 @@ document.addEventListener("input", (e) => {
   wikiUi.q = e.target.value; contentDirty = true; render();
   const q = document.getElementById("wiki-q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 });
+// Botão do rodapé "Votar no IdleHub": leva só o nick da conta (nunca e-mail ou token) para o prêmio chegar.
+if (typeof document !== "undefined" && $("vote-idlehub") && cloudReady() && cloudToken() && !isGuest())
+  cloudMe().then((r) => {
+    const nick = r.status === 200 ? r.json.username : "";
+    if (nick) $("vote-idlehub").href = "https://idlehub.io/votar/planetfish-io?jogador=" + encodeURIComponent(nick);
+  });
