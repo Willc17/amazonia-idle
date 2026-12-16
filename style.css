@@ -3153,3 +3153,25 @@ body:has(#tour:not([hidden])) .panel.guidance{display:none}
 body:has(.rmt-modal) #pull-box{display:none!important}
 .vote-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,#ffd76a,#e5a51f);color:#3a2600!important;font-weight:800;text-decoration:none;border:1px solid #f5c542}
 .vote-btn:hover{filter:brightness(1.08)}
+/* Uma barra de rolagem só: o body não rola por conta própria (overflow-x:hidden criava uma 2ª barra) */
+body{overflow-x:clip!important;overflow-y:visible!important}
+/* ===== Destaque de botões que ajudam o jogo (votar, convidar, VIP, loja, salvar conta):
+   faixa de luz que atravessa o botão + contorno dourado pulsando ===== */
+:is(.vote-btn,#invite,.vip-badge.off,[data-action="dia-pack"],[data-action="dia-usdt"],[data-action="dia-rmtdep"],.guest-save,.guest-play,#soc-vote a.btn,a.btn.big[href*="idlehub"]){position:relative;overflow:hidden;isolation:isolate;animation:ctaGlow 1.8s ease-in-out infinite}
+:is(.vote-btn,#invite,.vip-badge.off,[data-action="dia-pack"],[data-action="dia-usdt"],[data-action="dia-rmtdep"],.guest-save,.guest-play,a.btn.big[href*="idlehub"])::after{content:"";position:absolute;inset:-2px;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#fff9 48%,#fffde8 50%,#fff9 52%,transparent 65%);transform:translateX(-120%);animation:ctaShine 2.6s ease-in-out infinite}
+#invite{background:linear-gradient(180deg,#5fd3a0,#2a9a6b)!important;color:#05291a!important;font-weight:800;border:1px solid #8ff0c4!important;border-radius:999px}
+a.btn.big[href*="idlehub"]{background:linear-gradient(180deg,#ffd76a,#e5a51f)!important;color:#3a2600!important;font-weight:900}
+@keyframes ctaShine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes ctaGlow{0%,100%{box-shadow:0 0 0 0 #ffd76a00,0 0 6px #ffd76a55}50%{box-shadow:0 0 0 3px #ffd76a55,0 0 18px #ffd76acc}}
+@media (prefers-reduced-motion:reduce){:is(.vote-btn,#invite,.vip-badge.off,[data-action="dia-pack"],[data-action="dia-usdt"],[data-action="dia-rmtdep"],.guest-save,.guest-play,a.btn.big[href*="idlehub"]){animation:none}:is(.vote-btn,#invite,.vip-badge.off,[data-action="dia-pack"],[data-action="dia-usdt"],[data-action="dia-rmtdep"],.guest-save,.guest-play,a.btn.big[href*="idlehub"])::after{display:none}}
+.vote-badge{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:8px;padding:9px 12px;border-radius:12px;text-decoration:none;background:linear-gradient(180deg,#ffd76a,#e5a51f);border:1px solid #fff0b0;color:#3a2600!important;position:relative;overflow:hidden;isolation:isolate;animation:ctaGlow 1.8s ease-in-out infinite}
+.vote-badge b{font-size:15px}.vote-badge small{font-size:12px;font-weight:600;color:#5a3d00}
+.vote-badge::after{content:"";position:absolute;inset:-2px;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#fff9 48%,#fffde8 50%,#fff9 52%,transparent 65%);transform:translateX(-120%);animation:ctaShine 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.vote-badge{animation:none}.vote-badge::after{display:none}}
+/* VIP e Votar lado a lado, mesmo tamanho */
+.cta-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+.cta-row>.vip-badge,.cta-row>.vote-badge{margin:0;min-width:0;height:100%;box-sizing:border-box}
+.cta-row .vote-badge{padding:8px 10px}.cta-row .vote-badge b{font-size:14px;line-height:1.15}.cta-row .vote-badge small{font-size:11px}
+.cta-row .vip-badge.off small{display:none}
+.cta-row .vip-badge.off::before{content:"+20% XP/ouro";order:3;font-size:11px;font-weight:600;opacity:.9}
+.cta-row>*{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
