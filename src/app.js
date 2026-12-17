@@ -5,7 +5,7 @@ import { applyCommand, COMMANDS } from "./commands.js";
 import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js";
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
-import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, restActive } from "./week1.js";
+import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, restActive, weatherAt, VARIANTS, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js";
 import { environmentAt } from "./environment.js";
 import { createSound, hookBeep, unlockHookSound } from "./audio.js";
 for (const ev of ["pointerdown", "keydown", "touchstart"]) globalThis.addEventListener?.(ev, unlockHookSound, { passive: true });
@@ -235,7 +235,8 @@ function handleResults(results, attempts, active, now) {
       const kind = c.escaped ? "escape" : c.golden || rar >= 5 ? "legendary" : rar >= 4 ? "epic" : c.newSpecies ? "discover" : c.gems || c.fragment ? "drop" : rar >= 3 ? "rare" : "capture";
       const special = !["capture", "escape"].includes(kind);
       if (special ? pf.sndSpecial !== false : pf.sndCatch !== false) sound.play(kind);
-      if (special && !c.escaped && (rar >= 4 || c.golden)) celebrate(rar >= 5 || c.golden ? "legendary" : "epic", fish[c.id]?.name || "");
+      if (special && !c.escaped && c.variant) celebrate("legendary", `${VARIANTS[c.variant].icon} ${VARIANTS[c.variant].name.toUpperCase()} · ${fish[c.id]?.name || ""}`);
+      else if (special && !c.escaped && (rar >= 4 || c.golden)) celebrate(rar >= 5 || c.golden ? "legendary" : "epic", fish[c.id]?.name || "");
     }
     lastResult = { ...c, seq: ++resultSeq };
     if (c.boss?.defeated) {
@@ -938,16 +939,18 @@ function updateBossBar() {
 function updateLuck() {
   const el = $("luck-strip");
   if (!el) return;
-  const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, rest = restActive(state, now);
-  el.innerHTML = `<span title="Fase da lua">${m.icon}</span><span>🍀 <span class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i></span> ${luck}/${LUCK_MAX}</span>${rest ? `<span class="rest">😴 XP×2 ${clock(state.restUntil - now)}</span>` : ""}`;
-  el.setAttribute("aria-label", `${m.name}. Sorte ${luck} de ${LUCK_MAX}.${rest ? " Bônus de descanso ativo." : ""} Ver detalhes`);
+  const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, rest = restActive(state, now), wx = weatherAt(now);
+  el.innerHTML = `<span title="${wx.name}: ${wx.text}">${wx.icon}</span><span title="Fase da lua">${m.icon}</span><span>🍀 <span class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i></span> ${luck}/${LUCK_MAX}</span>${rest ? `<span class="rest">😴 XP×2 ${clock(state.restUntil - now)}</span>` : ""}`;
+  el.setAttribute("aria-label", `${wx.name}. ${m.name}. Sorte ${luck} de ${LUCK_MAX}.${rest ? " Bônus de descanso ativo." : ""} Ver detalhes`);
   el.onclick = () => {
     const fav = fish.filter((f) => moonFavored(f.id, now) && state.records?.[f.id]).slice(0, 12);
-    modal(`<span class="tag">${m.icon} LUA E SORTE</span><h2>${escape(m.name)}</h2>
+    modal(`<span class="tag">${wx.icon} CLIMA, LUA E SORTE</span><h2>${escape(wx.name)} · ${escape(m.name)}</h2>
+      <p>${wx.icon} <b>Clima agora:</b> ${escape(wx.text)} Igual para todos; muda em ${clock(wx.ends - now)}.</p>
       <p>🌙 Hoje 1 em cada 8 espécies sobe com a lua e vale <b>+${Math.round((MOON_BONUS - 1) * 100)}%</b>. Muda à meia-noite (UTC).</p>
       ${fav.length ? `<p class="muted">Das que você já conhece: ${fav.map((f) => escape(f.name)).join(", ")}.</p>` : ""}
       <p>🍀 <b>Sorte do pescador:</b> ${luck} de ${LUCK_MAX}. Cada captura sem dourado enche a barra; cheia, o próximo peixe sai <b>dourado</b>.</p>
-      <p>😴 <b>Descanso:</b> ficou fora 12 h ou mais? Ganha XP em dobro por 30 min na volta.${rest ? ` Ativo: ${clock(state.restUntil - now)}.` : ""}</p>`);
+      <p>😴 <b>Descanso:</b> ficou fora 12 h ou mais? Ganha XP em dobro por 30 min na volta.</p>
+      <p>✨ <b>Acima do dourado:</b> 🤍 Albino (1 em ${fmt(Math.round(1 / ALBINO_CHANCE))}, vale ${VARIANTS.albino.mult}×) e 🔮 Encantado (1 em ${fmt(Math.round(1 / ENCANTADO_CHANCE))}, só à noite, vale ${VARIANTS.encantado.mult}×). Você tem ${state.variants?.albino?.length || 0} albinos e ${state.variants?.encantado?.length || 0} encantados.${rest ? ` Ativo: ${clock(state.restUntil - now)}.` : ""}</p>`);
   };
 }
 function showDiary() {

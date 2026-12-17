@@ -47,5 +47,20 @@ export const extraTranslations = {
   "Hoje 1 em cada 8 espécies sobe com a lua e vale":"Today 1 in every 8 species rises with the moon and is worth",
   "ficou fora 12 h ou mais?":"away for 12 h or more?",
   "dourado":"golden",
-  "Das que você já conhece:":"Among the ones you know:"
+  "Das que você já conhece:":"Among the ones you know:",
+  "CLIMA, LUA E SORTE":"WEATHER, MOON AND LUCK",
+  "Céu limpo":"Clear sky",
+  "Chuva":"Rain",
+  "Rio cheio":"High river",
+  "Vazante":"Low water",
+  "Friagem":"Cold snap",
+  "Sem efeito.":"No effect.",
+  "+15% XP.":"+15% XP.",
+  "Peixes 10% maiores.":"Fish 10% bigger.",
+  "+15% ouro.":"+15% gold.",
+  "Dourados 50% mais frequentes.":"Golden fish 50% more frequent.",
+  "Clima agora:":"Weather now:",
+  "Acima do dourado:":"Above golden:",
+  "albinos":"albinos",
+  "encantados":"enchanted"
 };

@@ -16,3 +16,21 @@ export function moonPhase(now = Date.now()) {
 export const moonDay = (now = Date.now()) => Math.floor(now / 864e5);
 export const moonFavored = (id, now = Date.now()) => (id + moonDay(now)) % 8 === 0;
 export const restActive = (s, now = Date.now()) => (s.restUntil || 0) > now;
+// Raridades acima do dourado (sorteio por hash da captura, sem gastar o RNG).
+export const ALBINO_CHANCE = 1 / 20000, ENCANTADO_CHANCE = 1 / 100000;
+export const VARIANTS = { albino: { name: "Albino", icon: "🤍", mult: 6 }, encantado: { name: "Encantado", icon: "🔮", mult: 12 } };
+export const amazonHour = (now) => new Date(now - 4 * 3600000).getUTCHours(); // horário de Manaus
+export const isNight = (now) => { const h = amazonHour(now); return h >= 18 || h < 6; };
+// Clima igual para todos: muda a cada hora, sorteio fixo pela hora (o mesmo em todo aparelho e no servidor).
+export const WEATHERS = [
+  { id: "limpo", name: "Céu limpo", icon: "☀️", text: "Sem efeito.", xp: 1, size: 1, gold: 1, golden: 1 },
+  { id: "chuva", name: "Chuva", icon: "🌧️", text: "+15% XP.", xp: 1.15, size: 1, gold: 1, golden: 1 },
+  { id: "cheia", name: "Rio cheio", icon: "🌊", text: "Peixes 10% maiores.", xp: 1, size: 1.1, gold: 1, golden: 1 },
+  { id: "seca", name: "Vazante", icon: "🏜️", text: "+15% ouro.", xp: 1, size: 1, gold: 1.15, golden: 1 },
+  { id: "friagem", name: "Friagem", icon: "🌬️", text: "Dourados 50% mais frequentes.", xp: 1, size: 1, gold: 1, golden: 1.5 },
+];
+export function weatherAt(now = Date.now()) {
+  const h = Math.floor(now / 3600000), x = Math.abs(Math.sin(h * 12.9898 + 78.233) * 43758.5453) % 1;
+  const w = x < 0.3 ? 0 : x < 0.55 ? 1 : x < 0.72 ? 2 : x < 0.88 ? 3 : 4;
+  return { ...WEATHERS[w], ends: (h + 1) * 3600000 };
+}

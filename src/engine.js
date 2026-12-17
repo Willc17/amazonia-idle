@@ -2,7 +2,7 @@ import { validateAqua } from "./aquarium.js";
 import { validateFeatures } from "./features.js";
 import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
 import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
-import { LUCK_MAX, REST_AWAY_MS, REST_MS, DIARY_MIN_MS, MOON_BONUS, moonFavored, restActive } from "./week1.js";
+import { LUCK_MAX, REST_AWAY_MS, REST_MS, DIARY_MIN_MS, MOON_BONUS, moonFavored, restActive, weatherAt, isNight, ALBINO_CHANCE, ENCANTADO_CHANCE, VARIANTS } from "./week1.js";
 import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
 import { syncQuests, claimQuest } from "./progress.js";
@@ -194,7 +194,8 @@ export function catchFish(s, rng = Math.random, options = {}) {
   const setup = profile(s),
     world = eventAt(now),
     season = seasonAt(now),
-    pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 };
+    pet = s.activities ? petBonus(s) : { xp: 1, chance: 0, gold: 1 },
+    wx = weatherAt(now);
   // Mais difícil (1.9): base menor, raridade pesa mais, teto 92% e piso 15% (nunca impossível).
   // Primeiro peixe da conta (tutorial): captura garantida e sem precisar puxar.
   const firstFish = !options.forced && (s.caught | 0) === 0;
@@ -213,6 +214,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     pet.xp *
     prem.xp *
     (restActive(s, now) ? 2 : 1) *
+    wx.xp *
     (1 + (s.improvements?.lab || 0) * 0.08 + (s.research.ranks?.[s.area] || 0) * 0.02);
   const hookWeight = () => +(
     f.max *
@@ -225,6 +227,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
         (sanctuary ? 1.25 : 1) *
         world.size *
         prem.size *
+        wx.size *
         (season?.size || 1),
     )
   ).toFixed(2);
@@ -264,7 +267,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     id: f.id,
     weight,
     length,
-    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult * (season?.gold || 1) * pet.gold * prem.gold),
+    value: Math.ceil((weight * 6 + f.rarity * 4) * gradeOf(f.id, weight).mult * (season?.gold || 1) * pet.gold * prem.gold * wx.gold),
     grade: gradeOf(f.id, weight).id,
     uid: now + "-" + rng(),
     area: s.area,
@@ -286,12 +289,21 @@ export function catchFish(s, rng = Math.random, options = {}) {
   if (moonFavored(f.id, now)) { c.value = Math.ceil(c.value * MOON_BONUS); c.moon = true; }
   // Medidor de sorte: depois de LUCK_MAX capturas sem dourado, o próximo sai dourado.
   const lucky = s.activities && (s.luck | 0) + 1 >= LUCK_MAX;
-  if (s.activities && (lucky || goldRoll < GOLDEN_CHANCE * (season?.golden || 1))) {
+  if (s.activities && (lucky || goldRoll < GOLDEN_CHANCE * (season?.golden || 1) * wx.golden)) {
     c.golden = true;
     s.luck = 0;
     c.value *= 3;
     if (!s.activities.golden.includes(f.id)) s.activities.golden.push(f.id);
   } else if (s.activities) s.luck = (s.luck | 0) + 1;
+  // Albino (1/20.000) e Encantado (1/100.000, só à noite): acima do dourado.
+  const varRoll = (Math.abs(Math.sin(weight * 3571.7 + f.id * 917.31 + (now % 1e7) * 0.0013)) * 1e6) % 1;
+  const variant = s.activities ? (isNight(now) && varRoll < ENCANTADO_CHANCE ? "encantado" : varRoll < ALBINO_CHANCE ? "albino" : null) : null;
+  if (variant) {
+    c.variant = variant;
+    c.value *= VARIANTS[variant].mult;
+    s.variants ||= { albino: [], encantado: [] };
+    if (!s.variants[variant].includes(f.id)) s.variants[variant].push(f.id);
+  }
   if (s.stats) {
     if (c.grade === "S") s.stats.sGrade++;
     else if (c.grade === "A") s.stats.aGrade++;
@@ -308,7 +320,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
   } else if (options.store !== false) {
-    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, golden: _golden, moon: _moon, ...stored } = c;
+    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, golden: _golden, moon: _moon, variant: _variant, ...stored } = c;
     s.bag.push(stored);
     if (s.bag.length > capacity(s)) {
       s.bag.shift();
@@ -585,7 +597,7 @@ export function advanceSimulation(
       }
       attempts++;
       credited += step;
-      if (c.golden) goldens.push(c.id);
+      if (c.variant) goldens.push({ id: c.id, kind: c.variant }); else if (c.golden) goldens.push({ id: c.id, kind: "dourado" });
       if (!c.escaped && c.id !== undefined) {
         diary.n++; if (c.golden) diary.golden++; if (c.moon) diary.moon++;
         const r = fish[c.id]?.rarity || 0;
@@ -845,6 +857,11 @@ export function validate(o) {
     for (const [k, v] of Object.entries(o.essences)) { const i = +k; if (!Number.isInteger(i) || i < 0 || i >= areas.length || !integer(v, 1e6)) fail("essências"); if (v) s.essences[i] = v; }
   }
   if (Number.isInteger(o.spot) && o.spot >= 0 && o.spot < SPOTS) s.spot = o.spot;
+  if (o.variants !== undefined) {
+    if (!object(o.variants)) fail("variantes");
+    s.variants = { albino: [], encantado: [] };
+    for (const k of ["albino", "encantado"]) { const v = o.variants[k] ?? []; if (!Array.isArray(v) || v.length > fish.length || v.some((id) => !Number.isInteger(id) || !fish[id]) || new Set(v).size !== v.length) fail("variantes"); s.variants[k] = [...v]; }
+  }
   if (o.luck !== undefined) { if (!integer(o.luck, LUCK_MAX)) fail("sorte"); s.luck = o.luck; }
   if (o.restUntil !== undefined) { if (!integer(o.restUntil, 4102444800000)) fail("descanso"); s.restUntil = o.restUntil; }
   const dy = o.diary;
