@@ -2,7 +2,7 @@ import { gi } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
-import { fish } from "./data.js";
+import { fish, areas } from "./data.js";
 import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
@@ -85,13 +85,17 @@ function guildTab(d) {
   if (!d) return "<p>Carregando guildas…</p>";
   const g = d.mine;
   const war = d.wars?.[0];
+  const tr = d.territory || { owners: {}, live: {} }, own = Object.entries(tr.owners || {}), live = Object.entries(tr.live || {});
+  const terrHtml = `<h4>🗺️ Guerra de território</h4><p class="muted">${tr.warDay ? "<b>É sábado: guerra aberta!</b> Cada peixe que os membros pegam conta 1 ponto para a guilda no mapa onde pescam." : "Todo sábado (horário de Manaus) cada peixe pescado conta 1 ponto para a guilda no mapa. No domingo, quem fez mais pontos domina o mapa por uma semana e os membros ganham 10% a mais de ouro pescando ali."}</p>
+    ${live.length ? `<table class="aq-stats">${live.slice(0, 12).map(([ar, rows]) => `<tr><td>${esc(areas[ar]?.[0] || "Mapa")}</td><td>${rows.map((r) => `${r.mine ? "<b>" : ""}[${esc(r.tag)}] ${fmt(r.pts)}${r.mine ? "</b>" : ""}`).join(" · ")}</td></tr>`).join("")}</table>` : ""}
+    ${own.length ? `<p><b>Donos desta semana:</b></p><table class="aq-stats">${own.map(([ar, o]) => `<tr${o.mine ? ' class="terr-mine"' : ""}><td>🚩 ${esc(areas[ar]?.[0] || "Mapa")}</td><td>[${esc(o.tag)}] ${esc(o.name)}</td><td>${fmt(o.pts)} pts</td></tr>`).join("")}</table>` : '<p class="muted">Nenhum mapa tem dono ainda. O primeiro sábado decide.</p>'}`;
   const warHtml = war ? `<h4>Última guerra (${esc(war.day)})</h4><table class="aq-stats">${war.rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}º</td><td>[${esc(r.tag)}] ${esc(r.name)}</td><td>${fmt(r.score)} pts</td><td>+${r.gp} GP</td></tr>`).join("")}</table>` : "<p class='muted'>A guerra de guildas é diária (virada do dia UTC): conta o poder das 15 melhores defesas de arena de cada guilda inscrita.</p>";
   if (!g)
     return `<section><h3>Guildas</h3><p>Crie (100.000 de ouro) ou entre numa guilda aberta.</p><p><input id="soc-g-name" placeholder="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" maxlength="4" size="5"> <button data-action="soc-guild:create">Criar</button></p>
-      <table class="aq-stats">${d.list.map((x) => `<tr><td>[${esc(x.tag)}] ${esc(x.name)}</td><td>${x.members}/50</td><td>${x.gp} GP</td><td>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : "fechada"}</td></tr>`).join("") || "<tr><td>Nenhuma guilda ainda.</td></tr>"}</table>${warHtml}</section>`;
+      <table class="aq-stats">${d.list.map((x) => `<tr><td>[${esc(x.tag)}] ${esc(x.name)}</td><td>${x.members}/50</td><td>${x.gp} GP</td><td>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : "fechada"}</td></tr>`).join("") || "<tr><td>Nenhuma guilda ainda.</td></tr>"}</table>${warHtml}${terrHtml}</section>`;
   return `<section><div class="guild-head"><h3>[${esc(g.tag)}] ${esc(g.name)}</h3><p>${g.gp || 0} GP · ${g.members.length}/50 membros · líder ${esc(g.owner)} · banco ${fmt(g.bank)} ouro${g.boost ? " · <b>boost +10% XP dos companheiros até " + new Date(g.boost).toLocaleDateString("pt-BR") + "</b>" : ""}</p></div>
     <p><input id="soc-g-amount" type="number" min="1000" value="10000"> <button data-action="soc-guild:donate">Doar ao banco</button> <button data-action="soc-guild:boost">Ligar boost (2.000.000 do banco, 7 dias)</button> <button data-action="soc-guild:leave">Sair</button></p>
-    <table class="aq-stats">${g.members.sort((a, b) => b.online - a.online || b.power - a.power).map((m) => `<tr><td><span class="${m.online ? "dot-on" : "dot-off"}">●</span> <a href="#" data-action="soc-profile:${esc(m.username)}">${esc(m.username)}</a></td><td>${esc(m.role)}</td><td>Nv ${m.level}</td><td>poder ${fmt(m.power)}</td><td><button class="mini" data-action="soc-guild-kick:${esc(m.username)}">remover</button></td></tr>`).join("")}</table>${warHtml}</section>`;
+    <table class="aq-stats">${g.members.sort((a, b) => b.online - a.online || b.power - a.power).map((m) => `<tr><td><span class="${m.online ? "dot-on" : "dot-off"}">●</span> <a href="#" data-action="soc-profile:${esc(m.username)}">${esc(m.username)}</a></td><td>${esc(m.role)}</td><td>Nv ${m.level}</td><td>poder ${fmt(m.power)}</td><td><button class="mini" data-action="soc-guild-kick:${esc(m.username)}">remover</button></td></tr>`).join("")}</table>${warHtml}${terrHtml}</section>`;
 }
 function tourneyTab(d) {
   if (!d) return "<p>Carregando torneios…</p>";
