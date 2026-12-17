@@ -2,6 +2,7 @@ import { validateAqua } from "./aquarium.js";
 import { validateFeatures } from "./features.js";
 import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
 import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
+import { LUCK_MAX, REST_AWAY_MS, REST_MS, DIARY_MIN_MS, MOON_BONUS, moonFavored, restActive } from "./week1.js";
 import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
 import { syncQuests, claimQuest } from "./progress.js";
@@ -211,6 +212,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     (season?.xp || 1) *
     pet.xp *
     prem.xp *
+    (restActive(s, now) ? 2 : 1) *
     (1 + (s.improvements?.lab || 0) * 0.08 + (s.research.ranks?.[s.area] || 0) * 0.02);
   const hookWeight = () => +(
     f.max *
@@ -281,11 +283,15 @@ export function catchFish(s, rng = Math.random, options = {}) {
   // Peixe dourado: variante colecionável rara (mais comum em evento sazonal), vale 3× mais.
   // Sem consumir o RNG (não altera a sequência das demais capturas): hash estável da própria captura.
   const goldRoll = (Math.abs(Math.sin(weight * 7919.13 + f.id * 104.729 + (now % 1e7) * 0.001)) * 1e6) % 1;
-  if (s.activities && goldRoll < GOLDEN_CHANCE * (season?.golden || 1)) {
+  if (moonFavored(f.id, now)) { c.value = Math.ceil(c.value * MOON_BONUS); c.moon = true; }
+  // Medidor de sorte: depois de LUCK_MAX capturas sem dourado, o próximo sai dourado.
+  const lucky = s.activities && (s.luck | 0) + 1 >= LUCK_MAX;
+  if (s.activities && (lucky || goldRoll < GOLDEN_CHANCE * (season?.golden || 1))) {
     c.golden = true;
+    s.luck = 0;
     c.value *= 3;
     if (!s.activities.golden.includes(f.id)) s.activities.golden.push(f.id);
-  }
+  } else if (s.activities) s.luck = (s.luck | 0) + 1;
   if (s.stats) {
     if (c.grade === "S") s.stats.sGrade++;
     else if (c.grade === "A") s.stats.aGrade++;
@@ -302,7 +308,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
     if (s.stats) s.stats.goldEarned += c.value;
     s.sold++;
   } else if (options.store !== false) {
-    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, golden: _golden, ...stored } = c;
+    const { grade: _grade, fragment: _fragment, xpGain: _xp, gems: _gems, golden: _golden, moon: _moon, ...stored } = c;
     s.bag.push(stored);
     if (s.bag.length > capacity(s)) {
       s.bag.shift();
@@ -563,6 +569,7 @@ export function advanceSimulation(
     results = [];
   let attempts = 0,
     credited = 0;
+  const goldens = [], diary = { n: 0, best: null, golden: 0, moon: 0 };
   if (s.auto) {
     const startingCarry = s.run.carryMs;
     let remaining = startingCarry + elapsed,
@@ -578,6 +585,12 @@ export function advanceSimulation(
       }
       attempts++;
       credited += step;
+      if (c.golden) goldens.push(c.id);
+      if (!c.escaped && c.id !== undefined) {
+        diary.n++; if (c.golden) diary.golden++; if (c.moon) diary.moon++;
+        const r = fish[c.id]?.rarity || 0;
+        if (!diary.best || r > diary.best.r || (r === diary.best.r && c.weight > diary.best.weight)) diary.best = { id: c.id, weight: c.weight, r, at: cursor };
+      }
       results.push(c);
       if (results.length > 8) results.shift();
     }
@@ -592,7 +605,10 @@ export function advanceSimulation(
     }
   }
   syncDaily(s, end);
+  if (away && raw >= REST_AWAY_MS) s.restUntil = end + REST_MS;
+  if (away && elapsed >= DIARY_MIN_MS && diary.n) s.diary = { at: end, from: end - raw, n: diary.n, golden: diary.golden, moon: diary.moon, best: diary.best ? { id: diary.best.id, weight: diary.best.weight, at: diary.best.at } : null };
   return {
+    goldens,
     attempts,
     coins: s.coins - before.coins,
     xp: s.xp - before.xp,
@@ -829,6 +845,13 @@ export function validate(o) {
     for (const [k, v] of Object.entries(o.essences)) { const i = +k; if (!Number.isInteger(i) || i < 0 || i >= areas.length || !integer(v, 1e6)) fail("essências"); if (v) s.essences[i] = v; }
   }
   if (Number.isInteger(o.spot) && o.spot >= 0 && o.spot < SPOTS) s.spot = o.spot;
+  if (o.luck !== undefined) { if (!integer(o.luck, LUCK_MAX)) fail("sorte"); s.luck = o.luck; }
+  if (o.restUntil !== undefined) { if (!integer(o.restUntil, 4102444800000)) fail("descanso"); s.restUntil = o.restUntil; }
+  const dy = o.diary;
+  if (dy && object(dy) && integer(dy.at, 4102444800000) && integer(dy.from, 4102444800000) && integer(dy.n, 1e7) && integer(dy.golden | 0, 1e7) && integer(dy.moon | 0, 1e7)) {
+    const b = dy.best && object(dy.best) && Number.isInteger(dy.best.id) && fish[dy.best.id] && number(dy.best.weight, fish[dy.best.id].max) && integer(dy.best.at, 4102444800000) ? { id: dy.best.id, weight: dy.best.weight, at: dy.best.at } : null;
+    s.diary = { at: dy.at, from: dy.from, n: dy.n, golden: dy.golden | 0, moon: dy.moon | 0, best: b };
+  }
   validateFeatures(o, s);
   if (s.bag.length > capacity(s)) fail("capacidade");
   return s;

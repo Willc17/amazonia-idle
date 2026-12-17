@@ -5,6 +5,7 @@ import { applyCommand, COMMANDS } from "./commands.js";
 import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js";
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
+import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, restActive } from "./week1.js";
 import { environmentAt } from "./environment.js";
 import { createSound, hookBeep, unlockHookSound } from "./audio.js";
 for (const ev of ["pointerdown", "keydown", "touchstart"]) globalThis.addEventListener?.(ev, unlockHookSound, { passive: true });
@@ -203,6 +204,7 @@ function settle(now = Date.now()) {
   tick = state.run.carryMs / 1000;
   phase = Math.min(4, Math.floor(tick / (cycleSeconds(state) / 5)));
   handleResults(delta.results, delta.attempts, active, now);
+  if (delta.seconds >= 1800) diarySoon();
   return delta;
 }
 // Brilho rápido na tela para épicos/lendários (some sozinho; respeita "reduzir movimento" via CSS).
@@ -320,6 +322,11 @@ function applyServer(view) {
   runtimeLast = online.syncAt;
   handleResults(view.results || [], view.attempts || 0, wasAuto, online.syncAt);
   starterNudge();
+  diarySoon();
+}
+function diarySoon() {
+  if (loginGate || !state.diary) return;
+  setTimeout(() => { if (!$("modal")?.open && !loginGate) showDiary(); }, 1800);
 }
 // Uma vez por sessão: quem ainda não escolheu o peixe inicial recebe o convite.
 let starterNudged = false;
@@ -928,8 +935,38 @@ function updateBossBar() {
   el.innerHTML = html;
   el.hidden = !html;
 }
+function updateLuck() {
+  const el = $("luck-strip");
+  if (!el) return;
+  const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, rest = restActive(state, now);
+  el.innerHTML = `<span title="Fase da lua">${m.icon}</span><span>🍀 <span class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i></span> ${luck}/${LUCK_MAX}</span>${rest ? `<span class="rest">😴 XP×2 ${clock(state.restUntil - now)}</span>` : ""}`;
+  el.setAttribute("aria-label", `${m.name}. Sorte ${luck} de ${LUCK_MAX}.${rest ? " Bônus de descanso ativo." : ""} Ver detalhes`);
+  el.onclick = () => {
+    const fav = fish.filter((f) => moonFavored(f.id, now) && state.records?.[f.id]).slice(0, 12);
+    modal(`<span class="tag">${m.icon} LUA E SORTE</span><h2>${escape(m.name)}</h2>
+      <p>🌙 Hoje 1 em cada 8 espécies sobe com a lua e vale <b>+${Math.round((MOON_BONUS - 1) * 100)}%</b>. Muda à meia-noite (UTC).</p>
+      ${fav.length ? `<p class="muted">Das que você já conhece: ${fav.map((f) => escape(f.name)).join(", ")}.</p>` : ""}
+      <p>🍀 <b>Sorte do pescador:</b> ${luck} de ${LUCK_MAX}. Cada captura sem dourado enche a barra; cheia, o próximo peixe sai <b>dourado</b>.</p>
+      <p>😴 <b>Descanso:</b> ficou fora 12 h ou mais? Ganha XP em dobro por 30 min na volta.${rest ? ` Ativo: ${clock(state.restUntil - now)}.` : ""}</p>`);
+  };
+}
+function showDiary() {
+  const d = state.diary;
+  if (!d || typeof localStorage === "undefined") return;
+  if (Number(localStorage.getItem("pf-diary")) >= d.at) return;
+  localStorage.setItem("pf-diary", String(d.at));
+  const hrs = Math.max(1, Math.round((d.at - d.from) / 3600000)), b = d.best && fish[d.best.id];
+  const hour = (x) => new Date(x).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  modal(`<span class="tag">📔 DIÁRIO DO PESCADOR</span><h2>Enquanto você estava fora</h2><div class="diary-page">
+    <p>Fiquei ${hrs} h na água e trouxe <b>${fmt(d.n)}</b> peixes.</p>
+    ${b ? `<p>Às ${hour(d.best.at)} a linha esticou: um <b>${escape(b.name)}</b> de ${d.best.weight} kg. Foi o melhor da noite.</p>` : ""}
+    ${d.golden ? `<p>✨ ${d.golden === 1 ? "Um peixe saiu dourado" : d.golden + " peixes saíram dourados"}!</p>` : ""}
+    ${d.moon ? `<p>🌙 A lua ajudou em ${fmt(d.moon)} capturas.</p>` : ""}
+    ${restActive(state) ? "<p>😴 Descansei bem: XP em dobro pelos próximos 30 minutos.</p>" : ""}</div>`);
+}
 function updateEvent() {
   updateBossBar();
+  updateLuck();
   const el = $("event-banner");
   if (!el) return;
   const info = eventPresentation(Math.max(Date.now(), state.last), t);
@@ -1196,7 +1233,7 @@ async function mountGoogle() {
   box.insertAdjacentHTML("afterend", '<p class="muted or-line">ou use e-mail e senha</p><p class="muted small">Ao entrar com Google você aceita os <a href="termos.html" target="_blank">Termos</a> e a <a href="privacidade.html" target="_blank">Privacidade</a>.</p>');
 }
 // Login obrigatório: a janela de entrar não fecha (Esc, clique fora ou botão) até o jogador entrar.
-let loginGate = false;
+var loginGate = false;
 const QA_PAGE = /[?&]qa=/.test(globalThis.location?.search || "");
 $("modal").addEventListener?.("cancel", (e) => { if (loginGate) e.preventDefault(); });
 $("modal").onclose = () => {

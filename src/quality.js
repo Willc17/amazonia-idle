@@ -14,5 +14,6 @@ export const gradeOf = (id, weight) =>
   grades.find((g) => qualityRatio(id, weight) >= g.min);
 export const gradeBadge = (id, weight) => {
   const g = gradeOf(id, weight);
-  return `<span class="grade grade-${g.id}" title="${g.label} · ${Math.round(qualityRatio(id, weight) * 100)}% do porte máximo">${g.id}</span>`;
+  const n = Math.round(qualityRatio(id, weight) * 100);
+  return `<span class="grade grade-${g.id}" title="${g.label} · nota ${n} de 100" aria-label="Nota ${g.id}, ${n} de 100">${g.id}<i class="gscore">${n}</i></span>`;
 };

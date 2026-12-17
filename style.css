@@ -1339,6 +1339,18 @@ label:has(select:focus-visible) {
   padding: 5px 14px; border-radius: 999px; font-size: 12px; letter-spacing: .04em;
   background: #0b2226d9; color: #a9c3b8; border: 1px solid #2c5552; white-space: nowrap; pointer-events: none;
 }
+#luck-strip {
+  position: absolute; top: 10px; right: 10px; display: flex; gap: 10px; align-items: center;
+  padding: 4px 12px; border-radius: 999px; font-size: 12px; background: #0b2226d9; color: #d9e8df; border: 1px solid #2c5552; white-space: nowrap; cursor: pointer;
+}
+#luck-strip .luck-bar { width: 70px; height: 7px; border-radius: 9px; background: #12363a; overflow: hidden; display: inline-block; vertical-align: middle; }
+#luck-strip .luck-bar i { display: block; height: 100%; background: linear-gradient(90deg, #e8c57f, #fff3c4); }
+#luck-strip .rest { color: #9fe0a8; font-weight: 700; }
+.grade .gscore { font: 600 11px/1 system-ui, sans-serif; font-style: normal; margin-left: 3px; opacity: .85; }
+.grade { grid-auto-flow: column; }
+.diary-page { background: #f3e9d2; color: #2b2116; border-radius: 10px; padding: 14px 16px; font-family: Georgia, serif; line-height: 1.5; }
+.diary-page b { color: #6b3d12; }
+@media (max-width: 760px) { #luck-strip { top: 6px; right: 6px; font-size: 11px; gap: 6px; padding: 3px 8px; } #luck-strip .luck-bar { width: 44px; } }
 #event-banner.active { color: #1b1206; background: linear-gradient(90deg, #e8c57f, #f5d98f); border-color: #fff3c4; font-weight: 700; box-shadow: 0 0 14px #f5c45166; }
 @media (max-width: 760px) { #event-banner { font-size: 10px; top: 6px; max-width: 94%; overflow: hidden; text-overflow: ellipsis; } }
 .drop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
@@ -3175,3 +3187,6 @@ a.btn.big[href*="idlehub"]{background:linear-gradient(180deg,#ffd76a,#e5a51f)!im
 .cta-row .vip-badge.off small{display:none}
 .cta-row .vip-badge.off::before{content:"+20% XP/ouro";order:3;font-size:11px;font-weight:600;opacity:.9}
 .cta-row>*{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
+
+.cd-msg.sys { background: linear-gradient(90deg, #4a3512, #2b220f); border: 1px solid #f5c451; border-radius: 8px; }
+.cd-msg.sys p { color: #fff3c4; font-weight: 700; }
