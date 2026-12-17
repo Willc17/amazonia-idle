@@ -34,3 +34,10 @@ export function weatherAt(now = Date.now()) {
   const w = x < 0.3 ? 0 : x < 0.55 ? 1 : x < 0.72 ? 2 : x < 0.88 ? 3 : 4;
   return { ...WEATHERS[w], ends: (h + 1) * 3600000 };
 }
+// Lendário da semana: um peixe de raridade máxima vale o dobro por 7 dias (troca na segunda, UTC).
+import { fish as FISH_ALL } from "./data.js";
+const LEGENDS = FISH_ALL.filter((f) => f.rarity >= 5);
+export const LEGEND_MULT = 2;
+export const legendWeek = (now = Date.now()) => Math.floor((Math.floor(now / 864e5) + 3) / 7);
+export const legendOfWeek = (now = Date.now()) => LEGENDS.length ? LEGENDS[(legendWeek(now) * 7919) % LEGENDS.length] : null;
+export const legendEnds = (now = Date.now()) => (legendWeek(now) + 1) * 7 * 864e5 - 3 * 864e5;
