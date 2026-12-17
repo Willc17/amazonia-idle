@@ -7,6 +7,8 @@ import { speciesRoute } from "./journey.js";
 import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js";
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge } from "./quality.js";
+import { scoreOf } from "./week1.js";
+const medalOf = (id, r) => { if (!r) return null; const n = scoreOf(id, r.weight); return n >= 90 ? { id: "ouro", icon: "🥇" } : n >= 60 ? { id: "prata", icon: "🥈" } : { id: "bronze", icon: "🥉" }; };
 import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js";
 import { furniture, plaqueSlots } from "./decor.js";
 import { trophySlots, isRecordTrophy } from "./trophies.js";
@@ -109,10 +111,10 @@ export function screenContent(ctx) {
             n = all.filter((f) => state.records[f.id]).length;
           return `<button data-action="catalog-region:${ri}" class="${ri === reg ? "on" : ""}">${r.name}<small>${n}/${all.length}</small></button>`;
         })
-        .join("")}</div></div><h3 class="region-title">${regions[reg].name} · ${got}/${list.length}</h3><div class="catalog-grid">${list
+        .join("")}</div></div><h3 class="region-title">${regions[reg].name} · ${got}/${list.length} ${(() => { const m = list.reduce((a, f) => { const k = medalOf(f.id, state.records[f.id]); if (k) a[k.id]++; return a; }, { bronze: 0, prata: 0, ouro: 0 }); return `<span class="medals" title="Selos do álbum: bronze = registrada, prata = nota 60+, ouro = nota 90+">🥉 ${m.bronze} · 🥈 ${m.prata} · 🥇 ${m.ouro}</span>`; })()}</h3><div class="catalog-grid">${list
         .map((f) => {
-          const r = state.records[f.id];
-          return `<div class="cat-cell ${r ? "" : "unknown"}" title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}${(() => { const rt = speciesRoute(state, f.id); return rt.ok ? `<button class="link prep" data-action="prep-species:${f.id}" aria-label="Preparar plano para ${r ? f.name : "espécie desconhecida de " + areas[f.area][0]}">Preparar →</button>` : `<small class="lock-hint" title="${rt.reasons.join(" · ")}">${rt.reasons[0].startsWith("Pause") ? "⏸" : "🔒 " + rt.reasons[0]}</small>`; })()}</div>`;
+          const r = state.records[f.id], md = medalOf(f.id, r);
+          return `<div class="cat-cell ${r ? "" : "unknown"} ${md ? "medal-" + md.id : ""}"${md ? ` data-medal="${md.icon}"` : ""} title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}${(() => { const rt = speciesRoute(state, f.id); return rt.ok ? `<button class="link prep" data-action="prep-species:${f.id}" aria-label="Preparar plano para ${r ? f.name : "espécie desconhecida de " + areas[f.area][0]}">Preparar →</button>` : `<small class="lock-hint" title="${rt.reasons.join(" · ")}">${rt.reasons[0].startsWith("Pause") ? "⏸" : "🔒 " + rt.reasons[0]}</small>`; })()}</div>`;
         })
         .join("")}</div>`;
     }
