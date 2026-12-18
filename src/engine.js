@@ -855,6 +855,7 @@ export function validate(o) {
     s.variants = { albino: [], encantado: [] };
     for (const k of ["albino", "encantado"]) { const v = o.variants[k] ?? []; if (!Array.isArray(v) || v.length > fish.length || v.some((id) => !Number.isInteger(id) || !fish[id]) || new Set(v).size !== v.length) fail("variantes"); s.variants[k] = [...v]; }
   }
+  if (o.campaign !== undefined) { if (!integer(o.campaign, 8)) fail("campanha"); s.campaign = o.campaign; }
   if (o.luck !== undefined) { if (!integer(o.luck, LUCK_MAX)) fail("sorte"); s.luck = o.luck; }
   // restUntil e diary (removidos em 17/12/2026) são ignorados em saves antigos.
   validateFeatures(o, s);

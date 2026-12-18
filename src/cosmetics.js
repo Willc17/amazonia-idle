@@ -8,6 +8,7 @@ export const SLOTS = [
   ["aura", "Aura"],
   ["pet", "Mascote"],
   ["line", "Linha"],
+  ["frame", "Moldura"],
 ];
 // price em diamantes. tier só para destaque visual.
 export const COSMETICS = [
@@ -42,6 +43,11 @@ export const COSMETICS = [
   // Linhas
   { id: "linha-neon", slot: "line", name: "Linha Neon", text: "Linha que brilha verde-limão.", price: 20, tier: 1, c: ["#7dff6a"] },
   { id: "linha-arcoiris", slot: "line", name: "Linha Arco-íris", text: "Cada metro uma cor.", price: 45, tier: 3, c: ["rainbow"] },
+  // Molduras do retrato (perfil, chat e painel)
+  { id: "moldura-cipo", slot: "frame", name: "Moldura de Cipó", text: "Cipós verdes em volta do retrato.", price: 25, tier: 1, c: ["#3f9a4a", "#1f5a26"] },
+  { id: "moldura-vitoria-regia", slot: "frame", name: "Moldura Vitória-régia", text: "Folhas redondas e uma flor rosa.", price: 45, tier: 2, c: ["#5cc46a", "#ff9ec4"] },
+  { id: "moldura-escamas", slot: "frame", name: "Moldura de Escamas", text: "Escamas de pirarucu em vermelho e prata.", price: 70, tier: 3, c: ["#d8432f", "#c9d3dc"] },
+  { id: "moldura-dourada", slot: "frame", name: "Moldura Dourada", text: "Ouro com brilho: para quem quer ser visto.", price: 120, tier: 4, c: ["#ffd24a", "#c08a12"] },
   { id: "linha-ouro", slot: "line", name: "Linha de Ouro", text: "Fio dourado para troféus.", price: 60, tier: 4, c: ["#ffd24a"] },
 ];
 export const cosmetic = (id) => COSMETICS.find((c) => c.id === id) || null;

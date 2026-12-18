@@ -20,6 +20,7 @@ import { areas, regionOf } from "./data.js";
 import { marketSell, marketBuy } from "./servermarket.js";
 import * as A from "./aquarium.js";
 import { claimPass, setShowcase } from "./features.js";
+import { claimAct } from "./campaign.js";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked, setSpot,
 } from "./engine.js";
@@ -159,6 +160,7 @@ const handlers = {
   "market-sell": (s, id, a, now, rng, ctx) => (ctx?.market ? marketSell(s, decodeURIComponent(id), ctx.market) : r(false, "Mercado disponível só no modo online.")),
   "market-buy": (s, id, a, now, rng, ctx) => (ctx?.market ? marketBuy(s, id, ctx.market) : r(false, "Mercado disponível só no modo online.")),
   pass: (s, id, a, now, rng, ctx) => claimPass(s, now, !!ctx?.vip),
+  "rio-act": (s) => claimAct(s),
   showcase(s, id, a) {
     const e = setShowcase(s, a?.uids, a?.bio);
     return e ? r(false, e) : r(true, "Vitrine salva.");

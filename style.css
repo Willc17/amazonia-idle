@@ -3198,3 +3198,14 @@ a.btn.big[href*="idlehub"]{background:linear-gradient(180deg,#ffd76a,#e5a51f)!im
 .cat-cell.medal-prata { box-shadow: inset 0 0 0 1px #c9d3dc; }
 
 .terr-mine td { color: #f5c451; font-weight: 700; }
+canvas[data-frame="moldura-cipo"] { border: 4px solid #3f9a4a; border-radius: 14px; box-shadow: inset 0 0 0 2px #1f5a26; }
+canvas[data-frame="moldura-vitoria-regia"] { border: 4px solid #5cc46a; border-radius: 50% 50% 14px 14px; box-shadow: 0 0 0 2px #ff9ec4; }
+canvas[data-frame="moldura-escamas"] { border: 4px dashed #d8432f; border-radius: 14px; box-shadow: 0 0 0 2px #c9d3dc; }
+canvas[data-frame="moldura-dourada"] { border: 4px solid #ffd24a; border-radius: 14px; box-shadow: 0 0 12px #ffd24a99, inset 0 0 0 2px #c08a12; animation: ctaGlow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { canvas[data-frame="moldura-dourada"] { animation: none; } }
+.rio-steps { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.rio-step { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #12363a; border: 1px solid #2c5552; font-weight: 700; font-size: 12px; }
+.rio-step.done { background: #2f7a4a; border-color: #9fe0a8; }
+.rio-step.cur { background: #e8c57f; color: #1b1206; border-color: #fff3c4; box-shadow: 0 0 10px #f5c45166; }
+.rio-story { background: #f3e9d2; color: #2b2116; border-radius: 10px; padding: 10px 14px; font-family: Georgia, serif; }
+.rio-story b { color: #6b3d12; }

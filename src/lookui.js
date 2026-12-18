@@ -43,5 +43,6 @@ export function paintLooks(root = document) {
       look = c ? { [c.slot]: c.id } : {};
     }
     drawFisher(ctx, 0, cv.width * 0.42, cv.height * 0.95, cv.height * 1.55, false, look);
+    cv.dataset.frame = look.frame || "";
   }
 }
