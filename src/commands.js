@@ -21,6 +21,9 @@ import { marketSell, marketBuy } from "./servermarket.js";
 import * as A from "./aquarium.js";
 import { claimPass, setShowcase } from "./features.js";
 import { claimAct } from "./campaign.js";
+import { setStyle } from "./style.js";
+import { runDefense } from "./defense.js";
+import { setJob } from "./jobs.js";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked, setSpot,
 } from "./engine.js";
@@ -161,6 +164,9 @@ const handlers = {
   "market-buy": (s, id, a, now, rng, ctx) => (ctx?.market ? marketBuy(s, id, ctx.market) : r(false, "Mercado disponível só no modo online.")),
   pass: (s, id, a, now, rng, ctx) => claimPass(s, now, !!ctx?.vip),
   "rio-act": (s) => claimAct(s),
+  style: (s, id) => setStyle(s, id),
+  defense: (s, id, a, now, rng) => runDefense(s, now, rng),
+  job: (s, id) => setJob(s, id),
   showcase(s, id, a) {
     const e = setShowcase(s, a?.uids, a?.bio);
     return e ? r(false, e) : r(true, "Vitrine salva.");

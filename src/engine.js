@@ -2,6 +2,9 @@ import { validateAqua } from "./aquarium.js";
 import { validateFeatures } from "./features.js";
 import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
 import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
+import { validateStyle } from "./style.js";
+import { validateDefense } from "./defense.js";
+import { validateJobs, workJob, valueBonus } from "./jobs.js";
 import { LUCK_MAX, MOON_BONUS, moonFavored, legendOfWeek, LEGEND_MULT, weatherAt, isNight, ALBINO_CHANCE, ENCANTADO_CHANCE, VARIANTS } from "./week1.js";
 import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
@@ -285,6 +288,7 @@ export function catchFish(s, rng = Math.random, options = {}) {
   // Peixe dourado: variante colecionável rara (mais comum em evento sazonal), vale 3× mais.
   // Sem consumir o RNG (não altera a sequência das demais capturas): hash estável da própria captura.
   const goldRoll = (Math.abs(Math.sin(weight * 7919.13 + f.id * 104.729 + (now % 1e7) * 0.001)) * 1e6) % 1;
+  if (!options.away) c.value = Math.ceil(c.value * valueBonus(s));
   if (legendOfWeek(now)?.id === f.id) { c.value *= LEGEND_MULT; c.legend = true; }
   if (moonFavored(f.id, now)) { c.value = Math.ceil(c.value * MOON_BONUS); c.moon = true; }
   // Medidor de sorte: depois de LUCK_MAX capturas sem dourado, o próximo sai dourado.
@@ -494,7 +498,7 @@ export function performAttempt(
   const beforeXP = s.xp,
     beforeResearch = s.research.points,
     beforeCoins = s.coins,
-    c = catchFish(s, rng, { now, store: false });
+    c = catchFish(s, rng, { now, store: false, away });
   const report = s.run.report;
   if (!report.startedAt) report.startedAt = now;
   report.attempts++;
@@ -504,6 +508,7 @@ export function performAttempt(
   if (c.escaped) report.escaped++;
   else {
     route = routeCapture(s, c, { capacity: capacity(s), offline: away });
+    if (!away) workJob(s);
     report.captures++;
     report.weight += c.weight;
     report[
@@ -855,6 +860,9 @@ export function validate(o) {
     s.variants = { albino: [], encantado: [] };
     for (const k of ["albino", "encantado"]) { const v = o.variants[k] ?? []; if (!Array.isArray(v) || v.length > fish.length || v.some((id) => !Number.isInteger(id) || !fish[id]) || new Set(v).size !== v.length) fail("variantes"); s.variants[k] = [...v]; }
   }
+  validateJobs(o, s);
+  if (o.defense !== undefined) s.defense = validateDefense(o.defense);
+  if (o.style !== undefined) s.style = validateStyle(o.style);
   if (o.campaign !== undefined) { if (!integer(o.campaign, 8)) fail("campanha"); s.campaign = o.campaign; }
   if (o.luck !== undefined) { if (!integer(o.luck, LUCK_MAX)) fail("sorte"); s.luck = o.luck; }
   // restUntil e diary (removidos em 17/12/2026) são ignorados em saves antigos.

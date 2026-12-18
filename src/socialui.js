@@ -42,7 +42,7 @@ function voteTab(d, me) {
     ${IDLEHUB_URL ? `<p><a class="btn big" href="${esc(IDLEHUB_URL + (me ? "?jogador=" + encodeURIComponent(me) : ""))}" target="_blank" rel="noopener noreferrer">VOTAR NO IDLEHUB.IO</a></p>` : `<p><button class="big" disabled>Votação abre em breve</button></p>`}
     <ol class="muted"><li>O botão abre o IdleHub numa nova aba.</li><li>Seu nick já vai preenchido. Confirme o voto por lá.</li><li>O diamante cai aqui em segundos. Diamantes de voto não podem ser sacados.</li></ol></section>`;
 }
-const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["coins", "Ouro", "ouro"]];
+const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["defense", "Defesa do rio", "ondas"], ["coins", "Ouro", "ouro"]];
 function rankTab(d) {
   if (!d) return "<p>Carregando ranking…</p>";
   const unit = RANKS.find((r) => r[0] === d.kind)?.[2] || "";
@@ -59,7 +59,7 @@ function rankTab(d) {
 function profileTab(s, d, me) {
   const mine = !soc.profile || soc.profile === me;
   const list = s.aqua?.list || [], show = s.profile?.show || [];
-  const head = d ? `<div class="prof-head"><canvas class="avatar-canvas" ${mine ? "data-look-avatar" : ""} width="110" height="130"></canvas><div><h3>${esc(d.username)} ${d.online ? "<span class='dot-on'>●</span>" : ""}</h3><p>Pescador nível <b>${d.level}</b>${d.guild ? " · guilda " + esc(d.guild) : ""}</p><p class="bio">${esc(d.bio || "Sem descrição.")}</p>${d.titles?.length ? `<p><small>Títulos: ${d.titles.map(esc).join(" · ")}</small></p>` : ""}</div></div>
+  const head = d ? `<div class="prof-head"><canvas class="avatar-canvas" ${mine ? "data-look-avatar" : ""} data-frame="${esc(d.look?.frame || "")}" width="110" height="130"></canvas><div><h3>${esc(d.username)} ${d.online ? "<span class='dot-on'>●</span>" : ""}</h3><p>Pescador nível <b>${d.level}</b>${d.guild ? " · guilda " + esc(d.guild) : ""}</p><p class="bio">${esc(d.bio || "Sem descrição.")}</p>${d.titles?.length ? `<p><small>Títulos: ${d.titles.map(esc).join(" · ")}</small></p>` : ""}</div></div>
     <div class="aq-grid">${d.show.map((c) => `<div class="aq-card${c.special ? " special" : ""}"><b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>Nv ${c.lv} · ${esc(c.phase)} · ${C.ELEMENTS[c.element].icon}</small><small>${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}</small></div>`).join("") || "<small>Vitrine vazia.</small>"}</div>
     ${d.wall?.length ? `<h4>🏆 Parede de troféus</h4><div class="aq-grid">${d.wall.map((w) => `<div class="aq-card"><b>${esc(fish[w.id]?.name || "Peixe")}</b><small>${esc(w.weight)} kg</small></div>`).join("")}</div>` : ""}
     <div class="stat-row">${[["Espécies", d.species], ["Capturas", d.caught], ["Abates", d.kills], ["Poder do time", d.power], ["Arena (Elo)", d.elo ?? "—"]].map(([n, v]) => `<div class="stat-box"><b>${typeof v === "number" ? fmt(v) : esc(v)}</b><small>${n}</small></div>`).join("")}</div>` : "<p>Carregando ficha…</p>";

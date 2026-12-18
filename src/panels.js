@@ -181,17 +181,26 @@ export function questBoard(s, now = Date.now()) {
     .join("")}</section>`;
 }
 import { campaignView, ACTS } from "./campaign.js";
+import { defenseView, THREATS, DEF_TRIES } from "./defense.js";
+import { JOBS, jobLevel, jobXpFor, JOB_MAX } from "./jobs.js";
+export function jobsPanel(s) {
+  return `<section class="panel rio"><span class="tag">🧰 PROFISSÕES</span><h2>Trabalho da vila</h2><p class="muted">Escolha uma profissão. Ela sobe de nível a cada peixe pego com o jogo aberto.</p><div class="job-grid">${JOBS.map((j) => { const xp = s.jobs?.[j.id] || 0, lv = jobLevel(xp), on = s.job === j.id, nx = lv < JOB_MAX ? jobXpFor(lv + 1) : xp; return `<div class="job ${on ? "on" : ""}"><b>${j.icon} ${j.name}</b><small>${j.text}</small><small>Nível ${lv}/${JOB_MAX} · ${xp}/${nx}</small><div class="q-bar"><i style="width:${Math.min(100, (xp / Math.max(1, nx)) * 100)}%"></i></div><button data-action="job:${j.id}" ${on ? "disabled" : ""}>${on ? "✓ Ativa" : "Escolher"}</button></div>`; }).join("")}</div></section>`;
+}
+export function defensePanel(s) {
+  const v = defenseView(s);
+  return `<section class="panel rio"><span class="tag">🛡️ DEFESA DO RIO</span><h2>Segure as ondas</h2><p>${THREATS.map((t) => t[0] + " " + t[1]).join(" · ")} descem o rio, cada onda mais forte. Seu time de companheiros (poder ${v.power.toLocaleString("pt-BR")}) segura quantas conseguir.</p><p>🏆 Melhor marca: ${v.best} ondas · tentativas hoje: ${v.left}/${DEF_TRIES}</p><button class="primary" data-action="defense" ${v.left && v.power ? "" : "disabled"}>🛡️ Defender o rio</button></section>`;
+}
 export function campaignPanel(s) {
   const v = campaignView(s);
   const steps = ACTS.map((a, i) => `<span class="rio-step ${i < v.done ? "done" : i === v.done ? "cur" : ""}" title="Ato ${a.id}: ${a.title}">${i < v.done ? "✓" : a.id}</span>`).join("");
   if (!v.cur) return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO</span><h2>Campanha completa!</h2><div class="rio-steps">${steps}</div><p>Você levou a vila da nascente até a foz e limpou o rio. 🏆 Guardião do Rio Abaixo.</p></section>`;
-  return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO · ATO ${v.cur.id}/${v.total}</span><h2>${v.cur.title}</h2><div class="rio-steps">${steps}</div><p class="rio-story"><b>${v.cur.who}:</b> “${v.cur.story}”</p><p>🎯 ${v.cur.goal}: <b>${v.have}/${v.cur.need}</b></p><div class="q-bar wide"><i style="width:${(v.have / v.cur.need) * 100}%"></i></div><p class="muted">Prêmio: ${v.cur.reward.coins.toLocaleString("pt-BR")} ouro + ${v.cur.reward.gems} pérolas${v.cur.reward.title ? " + título" : ""}</p><button class="primary" data-action="rio-act" ${v.ready ? "" : "disabled"}>${v.ready ? "✅ Concluir ato" : "Em andamento"}</button></section>`;
+  return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO · ATO ${v.cur.id}/${v.total}</span><h2>${v.cur.title}</h2><div class="rio-steps">${steps}</div><p class="rio-story"><b>${v.cur.who}:</b> “${v.cur.story}”</p><p>🎯 ${v.cur.goal}: ${v.have}/${v.cur.need}</p><div class="q-bar wide"><i style="width:${(v.have / v.cur.need) * 100}%"></i></div><p class="muted">Prêmio: ${v.cur.reward.coins.toLocaleString("pt-BR")} ouro + ${v.cur.reward.gems} pérolas${v.cur.reward.title ? " + título" : ""}</p><button class="primary" data-action="rio-act" ${v.ready ? "" : "disabled"}>${v.ready ? "✅ Concluir ato" : "Em andamento"}</button></section>`;
 }
 export function achievementsView(s) {
   const got = s.activities.ach || {},
     total = achievements.length * 3,
     have = Object.values(got).reduce((n, v) => n + v, 0);
-  return campaignPanel(s) + `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
+  return campaignPanel(s) + defensePanel(s) + jobsPanel(s) + `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
     .map((a) => {
       const t = got[a.id] || 0,
         v = metrics[a.metric](s),

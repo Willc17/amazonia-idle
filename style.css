@@ -3209,3 +3209,12 @@ canvas[data-frame="moldura-dourada"] { border: 4px solid #ffd24a; border-radius:
 .rio-step.cur { background: #e8c57f; color: #1b1206; border-color: #fff3c4; box-shadow: 0 0 10px #f5c45166; }
 .rio-story { background: #f3e9d2; color: #2b2116; border-radius: 10px; padding: 10px 14px; font-family: Georgia, serif; }
 .rio-story b { color: #6b3d12; }
+.style-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+.style-pick .sw { width: 30px; height: 30px; min-height: 30px; border-radius: 50%; border: 2px solid #2c5552; padding: 0; font-size: 16px; background: #0b2226; }
+.style-pick .sw.on { border-color: #ffd24a; box-shadow: 0 0 8px #ffd24a88; }
+.house-room { border-top: 10px solid var(--roof, #b4552f); }
+.boat-panel .pix, .boat-panel img { filter: hue-rotate(var(--boat-hue, 0deg)); }
+.boat-tint .pix, .boat-tint img, .boat-style .pix { filter: hue-rotate(var(--boat-hue, 0deg)); }
+.job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.job { background: #0b2226; border: 1px solid #2c5552; border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; }
+.job.on { border-color: #ffd24a; box-shadow: 0 0 8px #ffd24a44; }

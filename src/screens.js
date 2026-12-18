@@ -8,6 +8,7 @@ import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./mar
 import { icon, pix, costChips } from "./icons.js";
 import { gradeBadge } from "./quality.js";
 import { scoreOf } from "./week1.js";
+import { ROOF, BOAT, FLAGS, styleOf, pickerHtml } from "./style.js";
 const medalOf = (id, r) => { if (!r) return null; const n = scoreOf(id, r.weight); return n >= 90 ? { id: "ouro", icon: "🥇" } : n >= 60 ? { id: "prata", icon: "🥈" } : { id: "bronze", icon: "🥉" }; };
 import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js";
 import { furniture, plaqueSlots } from "./decor.js";
@@ -160,7 +161,7 @@ export function screenContent(ctx) {
       const decor = state.activities.decor,
         shown = furniture.filter((f) => decor.owned.includes(f.id) && !decor.hidden.includes(f.id)),
         fidx = (id) => furniture.findIndex((f) => f.id === id);
-      return `<section class="panel house-panel"><div class="house-room">${shown
+      return `<section class="panel house-panel">${pickerHtml(state, "roof", ROOF, "Cor da casa")}<div class="house-room" style="--roof:${ROOF[styleOf(state).roof][1]}">${shown
         .filter((f) => f.floor)
         .map((f) => `<span class="furn floor" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%"></span>`)
         .join("")}${state.activities.trophies
@@ -193,9 +194,9 @@ export function screenContent(ctx) {
     case "shipyard":
       return (
         (state.boat
-          ? ""
+          ? `<section class="panel boat-style" style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg"><h2>${FLAGS[styleOf(state).flag]} Seu barco</h2>${pickerHtml(state, "boat", BOAT, "Cor do barco")}${pickerHtml(state, "flag", FLAGS, "Bandeira")}</section>`
           : `<section class="panel boat-panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
-        boatView(state, boats)
+        `<div style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg" class="boat-tint">${boatView(state, boats)}</div>`
       );
     default:
       return "";
