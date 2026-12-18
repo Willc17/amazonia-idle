@@ -14,13 +14,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
 const when = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const left = (ms) => (ms <= 0 ? "agora" : Math.floor(ms / 3600000) + "h " + Math.floor((ms % 3600000) / 60000) + "m");
-const SOC_IC = { passe: "pass", votar: "vote", ranking: "ranking", perfil: "profile", amigos: "friends", chat: "chat", guilda: "guild", torneios: "medal", itens: "box" };
+const SOC_IC = { passe: "pass", votar: "vote", chefe: "sword", ranking: "ranking", perfil: "profile", amigos: "friends", chat: "chat", guilda: "guild", torneios: "medal", itens: "box" };
 export const SUBS = [
-  ["passe", "Passe"], ["votar", "Vote & Ganhe"], ["ranking", "Ranking"], ["perfil", "Ficha"], ["amigos", "Amigos"],
+  ["passe", "Passe"], ["votar", "Vote & Ganhe"], ["ranking", "Ranking"], ["perfil", "Ficha"], ["chefe", "Chefe"], ["amigos", "Amigos"],
   ["chat", "Chat"], ["guilda", "Guilda"], ["torneios", "Torneios"], ["itens", "Mercado de itens"],
 ];
 // Quais dados cada sub-aba precisa buscar no servidor.
-export const NEEDS = { votar: ["vote"], ranking: ["ranking"], perfil: ["profile"], amigos: ["friends"], chat: ["chat"], guilda: ["guild"], torneios: ["tourney"], itens: ["items"] };
+export const NEEDS = { votar: ["vote"], chefe: ["wboss"], ranking: ["ranking"], perfil: ["profile"], amigos: ["friends"], chat: ["chat"], guilda: ["guild"], torneios: ["tourney"], itens: ["items"] };
 
 function passTab(s, vip) {
   const st = passStatus(s, Date.now());
@@ -121,12 +121,22 @@ function itemsTab(s, d) {
     ${d.mine.length && f !== "meus" ? "" : d.mine.length ? `<div class="im-mine">${d.mine.map((m) => `<span class="chip">${gi(IT_IC[m.item] || "box", 14)} ${fmt(m.qty)}× ${gi("coin", 12)}${fmt(m.price)} <button class="mini" data-action="soc-item-cancel:${m.id}">✕</button></span>`).join("")}</div>` : ""}</section>`;
 }
 
+function wbossTab(d) {
+  if (!d) return "<p>Carregando…</p>";
+  const when = (x) => new Date(x).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const last = d.last ? `<h4>Última aparição</h4><p class="muted">${d.last.killed ? "Derrotada! Baú para:" : "Escapou. Prêmio de participação para todos."}</p><table class="aq-stats">${d.last.top.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i]}</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : "";
+  return `<section class="rio"><span class="tag">🐉 CHEFE DO SERVIDOR</span><h3>Piraíba Ancestral</h3>
+    <p>Aparece às 12h, 18h e 21h (Manaus) por 30 minutos. Todo mundo ataca junto com o time de companheiros, 1 ataque por minuto. Se ela cair, os 3 maiores danos levam o baú (300 mil, 200 mil e 100 mil de ouro + pérolas); quem participou ganha 20 mil de ouro.</p>
+    ${d.live ? `<div class="q-bar wide"><i style="width:${(d.hp / d.max) * 100}%"></i></div><p>Vida: ${fmt(d.hp)} / ${fmt(d.max)} · some às ${when(d.end)} · seu dano: ${fmt(d.mine)}</p><button class="primary" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? "Recuperando…" : "⚔️ Atacar"}</button>` : `<p>🕒 Próxima aparição: <b>${when(d.start)}</b></p>`}
+    ${d.top.length ? `<h4>Dano agora</h4><table class="aq-stats">${d.top.map((r, i) => `<tr${r.me ? ' class="terr-mine"' : ""}><td>${i + 1}º</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : ""}${last}</section>`;
+}
 export function socialScreen(s, { online, vip, me }) {
   const d = soc.data;
   const needsOnline = soc.sub !== "passe";
   const body = needsOnline && !online
     ? "<p>Entre na sua conta para usar esta parte (ela vive no servidor).</p>"
     : soc.sub === "votar" ? voteTab(d.vote, me)
+    : soc.sub === "chefe" ? wbossTab(d.wboss)
     : soc.sub === "ranking" ? rankTab(d.ranking)
     : soc.sub === "perfil" ? profileTab(s, d.profile, me)
     : soc.sub === "amigos" ? friendsTab(d.friends)

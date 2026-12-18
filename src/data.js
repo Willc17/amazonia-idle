@@ -202,7 +202,7 @@ export const gearCatchPct = (n) => (gearEff(n) / 5) * 0.055 * 2.5 * 100;
 export const buildings = [
   ["market", "Mercado da Rosa", "Vender e trocar"],
   ["workshop", "Oficina do Bento", "Equipar e fabricar"],
-  ["guild", "Associação", "Missões e torneios"],
+  ["guild", "Guilda", "Missões e torneios"],
   ["research", "Casa da Ciência", "Catálogo de espécies"],
   ["shipyard", "Estaleiro", "Construir seu barco"],
   ["home", "Minha casa", "Melhorias e descanso"],

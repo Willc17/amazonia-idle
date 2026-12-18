@@ -9,7 +9,7 @@ export const places = [
     y: 157,
     color: "#526f73",
   },
-  { id: "guild", name: "Associação", x: 690, y: 197, color: "#a35c4a" },
+  { id: "guild", name: "Guilda", x: 690, y: 197, color: "#a35c4a" },
   { id: "research", name: "Casa da Ciência", x: 180, y: 392, color: "#527a69" },
   { id: "shipyard", name: "Estaleiro", x: 690, y: 402, color: "#7d654c" },
   { id: "home", name: "Minha casa", x: 430, y: 382, color: "#b48a53" },

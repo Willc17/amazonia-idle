@@ -183,6 +183,11 @@ export function questBoard(s, now = Date.now()) {
 import { campaignView, ACTS } from "./campaign.js";
 import { defenseView, THREATS, DEF_TRIES } from "./defense.js";
 import { JOBS, jobLevel, jobXpFor, JOB_MAX } from "./jobs.js";
+import { breedView, breedPairs, BREED_COST, BREED_DAY } from "./breed.js";
+export function breedPanel(s) {
+  const v = breedView(s), pairs = breedPairs(s);
+  return `<section class="panel rio"><span class="tag">🥚 CRUZAMENTO</span><h2>Viveiro de cruzamento</h2><p class="muted">Dois companheiros da mesma espécie geram um filhote com 3× mais chance de sair brilhante. Custa ${BREED_COST.toLocaleString("pt-BR")} de ouro · ${v.left}/${BREED_DAY} hoje · livro: ${v.book.length} espécies cruzadas.</p>${pairs.length ? `<div class="job-grid">${pairs.slice(0, 12).map((p) => `<div class="job"><b>${p.name}</b><button data-action="breed:${p.a}~${p.b}" ${v.left && s.coins >= BREED_COST ? "" : "disabled"}>🥚 Cruzar</button></div>`).join("")}</div>` : `<p class="muted">Você precisa de 2 companheiros da mesma espécie (aba Equipe).</p>`}</section>`;
+}
 export function jobsPanel(s) {
   return `<section class="panel rio"><span class="tag">🧰 PROFISSÕES</span><h2>Trabalho da vila</h2><p class="muted">Escolha uma profissão. Ela sobe de nível a cada peixe pego com o jogo aberto.</p><div class="job-grid">${JOBS.map((j) => { const xp = s.jobs?.[j.id] || 0, lv = jobLevel(xp), on = s.job === j.id, nx = lv < JOB_MAX ? jobXpFor(lv + 1) : xp; return `<div class="job ${on ? "on" : ""}"><b>${j.icon} ${j.name}</b><small>${j.text}</small><small>Nível ${lv}/${JOB_MAX} · ${xp}/${nx}</small><div class="q-bar"><i style="width:${Math.min(100, (xp / Math.max(1, nx)) * 100)}%"></i></div><button data-action="job:${j.id}" ${on ? "disabled" : ""}>${on ? "✓ Ativa" : "Escolher"}</button></div>`; }).join("")}</div></section>`;
 }
@@ -200,7 +205,7 @@ export function achievementsView(s) {
   const got = s.activities.ach || {},
     total = achievements.length * 3,
     have = Object.values(got).reduce((n, v) => n + v, 0);
-  return campaignPanel(s) + defensePanel(s) + jobsPanel(s) + `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
+  return campaignPanel(s) + defensePanel(s) + breedPanel(s) + jobsPanel(s) + `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
     .map((a) => {
       const t = got[a.id] || 0,
         v = metrics[a.metric](s),

@@ -721,7 +721,7 @@ export function validateAqua(o) {
     if (!ok(c) || typeof c.uid !== "string" || c.uid.length > 100 || seen.has(c.uid) || !int(c.id, fish.length - 1) || !num(c.w, 1000) || c.w > fish[c.id].max + 1e-9) fail("peixe");
     if (!int(c.lv, C.LEVEL_MAX) || c.lv < 1 || !int(c.xp) || !int(c.ph || 0, C.PHASES.length - 1) || !num(c.hp, 1)) fail("nível");
     if (!Array.isArray(c.rf) || c.rf.length !== 6 || c.rf.some((n) => !int(n, 10))) fail("refino");
-    if (!["", ...BAIT_IDS].includes(c.b || "") || !["pesca", "caca", "ovo", "mercado", "inicial"].includes(c.src)) fail("origem");
+    if (!["", ...BAIT_IDS].includes(c.b || "") || !["pesca", "caca", "ovo", "mercado", "inicial", "cruzamento"].includes(c.src)) fail("origem");
     seen.add(c.uid);
     const out = { uid: c.uid, id: c.id, w: c.w, b: c.b || "", lv: c.lv, xp: c.xp, ph: c.ph || 0, rf: [...c.rf], hp: c.hp, src: c.src, at: int(c.at, 4102444800000) ? c.at : 0 };
     if (int(c.area, areas.length - 1)) out.area = c.area;

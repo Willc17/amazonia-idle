@@ -5,6 +5,7 @@ import { applyCommand, COMMANDS } from "./commands.js";
 import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js";
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
+import { BOAT, FLAGS } from "./style.js";
 import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js";
 import { environmentAt } from "./environment.js";
 import { createSound, hookBeep, unlockHookSound } from "./audio.js";
@@ -333,7 +334,20 @@ function starterNudge() {
     modal(`<span class="tag">🎁 PRESENTE</span><h2>Escolha seu primeiro parceiro</h2><ul class="gate-perks"><li>⭐<span>Nível 15</span></li><li>🌱<span>Evolui até Mega</span></li><li>✨<span>Pode ser brilhante</span></li></ul><button class="primary big" data-tab="aqua" onclick="document.getElementById('modal').close()">🐟 Escolher agora</button>`);
   }, 1200);
 }
+let nearbyAt = 0;
+async function loadNearby() {
+  if (!online.on || Date.now() - nearbyAt < 30000) return;
+  nearbyAt = Date.now();
+  const el = $("nearby"); if (!el) return;
+  try {
+    const r = await cloudSocialGet("nearby");
+    const list = r.status === 200 ? r.json.list || [] : [];
+    el.hidden = !list.length;
+    el.innerHTML = list.length ? `<small>🛶 Pescando aqui:</small>${list.map((p) => `<span class="canoe" style="--boat-hue:${BOAT[p.boat]?.[1] || 0}deg" title="${escape(p.username)} · nível ${p.lv}">${FLAGS[p.flag] || "🚩"} ${escape(p.username)}</span>`).join("")}` : "";
+  } catch {}
+}
 async function onlinePoll() {
+  loadNearby();
   if (!online.on || online.busy) return;
   online.busy = true;
   const r = await cloudGame();
@@ -412,6 +426,7 @@ function socialAction(op, id) {
     case "dm": soc.dmWith = id; socLoad(["friends", "dm"]); return;
     case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
     case "chat": soc.chat = id; socLoad(["chat"]); return;
+    case "wboss": socPost("wboss", { op: "hit" }, ["wboss"], "⚔️ Ataque!"); return;
     case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
     case "report": if (confirm("Denunciar mensagem de " + id + " para a moderação?")) socPost("report", { username: id }, [], "Denúncia enviada."); return;
     case "guild": {
@@ -835,7 +850,7 @@ function render() {
     )
     .join("");
   $("profile").innerHTML =
-    `<div class="rail">${[["pockets", "Inventário", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"], ["guild", "Associação", "guild"], ["shipyard", "Estaleiro", "shipyard"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}" aria-label="${label}">${icon(ic)}<span class="sr">${label}</span></button>`).join("")}</div><section class="me-card"><div class="section-title sr">SEU DIÁRIO DE VIAGEM</div><div class="me-head"><button class="avatar-art face" data-action="look" title="Mudar visual" aria-label="Mudar visual"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas></button><div class="me-id"><div class="name">${escape((online.on && soc.me) || state.name)}</div><span class="lv-chip" title="Nível ${lv}">${gi("medal",16)}<b>${lv}</b><span class="sr">Pescador · nível ${lv}</span></span></div></div><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small class="xp-line" title="XP · próximo nível em ${fmt(35 * lv ** 2)}">${gi("xp",16)} ${fmt(state.xp)} / ${fmt(35 * lv ** 2)}<span class="sr"> XP · próximo ${35 * lv ** 2}</span></small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas: moeda grátis ganha jogando (decoração, melhorias)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span>${(() => { const w = walletView(); return `<span title="Diamantes azuis: comprados ou recebidos (loja, VIP, boosts)">${pix("fragment", "blue")}<b>${w.diamonds === null ? "—" : fmt(Math.max(0, w.diamonds - (w.earned || 0)))}</b></span><span title="Diamantes vermelhos: ganhos vendendo a outros jogadores">${pix("fragment", "pink")}<b>${w.diamonds === null ? "—" : fmt(w.earned || 0)}</b></span>`; })()}</div><div class="stat-icons"><span class="stat" title="Espécies">${gi("book",20)}<span class="sr">Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></span><span class="stat" title="Capturas">${gi("hook",20)}<span class="sr">Capturas</span><b>${state.caught}</b></span></div>${meStatus()}<div class="cta-row">${vipBadge()}${voteBadge()}</div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title" title="Equipamento ativo">${gi("hook",18)} <span class="sr">EQUIPAMENTO ATIVO</span></div>${recipes.map((r) => `<div class="gear-row" title="${r.name} · nível ${state.gear[r.id]} · ${r.mat}"><span>${icon(r.id)}</span><b class="gear-lv">${state.gear[r.id]}</b><div class="sr"><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat" title="Poder do conjunto">${gi("sword",18)}<small class="sr">Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div><button data-action="workshop" class="icon-btn" title="Abrir oficina" aria-label="Abrir oficina">${gi("calc",20)}<span class="sr">Abrir oficina</span></button></section>`;
+    `<div class="rail">${[["pockets", "Inventário", "bag"], ["market", "Vender", "coin"], ["map", "Mapa", "map"], ["achievements", "Conquistas", "trophy"], ["guild", "Guilda", "guild"], ["shipyard", "Estaleiro", "shipyard"]].map(([act, label, ic]) => `<button data-action="${act}" title="${label}" aria-label="${label}">${act === "guild" || act === "achievements" ? gi(ic, 26) : icon(ic)}<span class="sr">${label}</span></button>`).join("")}</div><section class="me-card"><div class="section-title sr">SEU DIÁRIO DE VIAGEM</div><div class="me-head"><button class="avatar-art face" data-action="look" title="Mudar visual" aria-label="Mudar visual"><canvas class="avatar-canvas" data-look-avatar width="110" height="130" role="img" aria-label="Seu pescador"></canvas></button><div class="me-id"><div class="name">${escape((online.on && soc.me) || state.name)}</div><span class="lv-chip" title="Nível ${lv}">${gi("medal",16)}<b>${lv}</b><span class="sr">Pescador · nível ${lv}</span></span></div></div><div class="bar"><i style="width:${((state.xp - 35 * (lv - 1) ** 2) / (35 * lv ** 2 - 35 * (lv - 1) ** 2)) * 100}%"></i></div><small class="xp-line" title="XP · próximo nível em ${fmt(35 * lv ** 2)}">${gi("xp",16)} ${fmt(state.xp)} / ${fmt(35 * lv ** 2)}<span class="sr"> XP · próximo ${35 * lv ** 2}</span></small><div class="wallet"><span title="Ouro">${pix("coin")}<b>${fmt(state.coins)}</b></span><span title="Pérolas: moeda grátis ganha jogando (decoração, melhorias)">${pix("fragment", "pearl")}<b>${fmt(state.wallet?.gems || 0)}</b></span>${(() => { const w = walletView(); return `<span title="Diamantes azuis: comprados ou recebidos (loja, VIP, boosts)">${pix("fragment", "blue")}<b>${w.diamonds === null ? "—" : fmt(Math.max(0, w.diamonds - (w.earned || 0)))}</b></span><span title="Diamantes vermelhos: ganhos vendendo a outros jogadores">${pix("fragment", "pink")}<b>${w.diamonds === null ? "—" : fmt(w.earned || 0)}</b></span>`; })()}</div><div class="stat-icons"><span class="stat" title="Espécies">${gi("book",20)}<span class="sr">Espécies</span><b>${Object.keys(state.records).length}/${fish.length}</b></span><span class="stat" title="Capturas">${gi("hook",20)}<span class="sr">Capturas</span><b>${state.caught}</b></span></div>${meStatus()}<div class="cta-row">${vipBadge()}${voteBadge()}</div></section>${fieldPanel(state, fieldAnalysis())}<section><div class="section-title" title="Equipamento ativo">${gi("hook",18)} <span class="sr">EQUIPAMENTO ATIVO</span></div>${recipes.map((r) => `<div class="gear-row" title="${r.name} · nível ${state.gear[r.id]} · ${r.mat}"><span>${icon(r.id)}</span><b class="gear-lv">${state.gear[r.id]}</b><div class="sr"><b>${r.name} de ${state.gear[r.id] > 3 ? "expedição" : "iniciação"}</b><small>Nível ${state.gear[r.id]} · ${r.mat}</small></div></div>`).join("")}<div class="stat" title="Poder do conjunto">${gi("sword",18)}<small class="sr">Conjunto equilibrado</small><b>${power(state).toFixed(1)}</b></div><button data-action="workshop" class="icon-btn" title="Abrir oficina" aria-label="Abrir oficina">${gi("calc",20)}<span class="sr">Abrir oficina</span></button></section>`;
   $("eyebrow").textContent =
     worldMode === "town" ? "VILA RIBEIRINHA" : `${countryCode(geo[state.area].flag)} · ${geo[state.area].country.toUpperCase()} · ${geo[state.area].biome.toUpperCase()}`;
   $("location").textContent =

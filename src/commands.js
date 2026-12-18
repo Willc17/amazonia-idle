@@ -24,6 +24,7 @@ import { claimAct } from "./campaign.js";
 import { setStyle } from "./style.js";
 import { runDefense } from "./defense.js";
 import { setJob } from "./jobs.js";
+import { breed } from "./breed.js";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked, setSpot,
 } from "./engine.js";
@@ -167,6 +168,7 @@ const handlers = {
   style: (s, id) => setStyle(s, id),
   defense: (s, id, a, now, rng) => runDefense(s, now, rng),
   job: (s, id) => setJob(s, id),
+  breed: (s, id, a, now, rng) => breed(s, id, now, rng),
   showcase(s, id, a) {
     const e = setShowcase(s, a?.uids, a?.bio);
     return e ? r(false, e) : r(true, "Vitrine salva.");

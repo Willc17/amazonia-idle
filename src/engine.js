@@ -5,6 +5,7 @@ import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
 import { validateStyle } from "./style.js";
 import { validateDefense } from "./defense.js";
 import { validateJobs, workJob, valueBonus } from "./jobs.js";
+import { validateBreed } from "./breed.js";
 import { LUCK_MAX, MOON_BONUS, moonFavored, legendOfWeek, LEGEND_MULT, weatherAt, isNight, ALBINO_CHANCE, ENCANTADO_CHANCE, VARIANTS } from "./week1.js";
 import { hitBoss } from "./bosses.js";
 import { eventAt } from "./events.js";
@@ -861,6 +862,7 @@ export function validate(o) {
     for (const k of ["albino", "encantado"]) { const v = o.variants[k] ?? []; if (!Array.isArray(v) || v.length > fish.length || v.some((id) => !Number.isInteger(id) || !fish[id]) || new Set(v).size !== v.length) fail("variantes"); s.variants[k] = [...v]; }
   }
   validateJobs(o, s);
+  if (o.breed !== undefined) s.breed = validateBreed(o.breed);
   if (o.defense !== undefined) s.defense = validateDefense(o.defense);
   if (o.style !== undefined) s.style = validateStyle(o.style);
   if (o.campaign !== undefined) { if (!integer(o.campaign, 8)) fail("campanha"); s.campaign = o.campaign; }
