@@ -63,5 +63,6 @@ export const extraTranslations = {
   "Acima do dourado:":"Above golden:",
   "albinos":"albinos",
   "encantados":"enchanted",
-  "Lendário da semana:":"Legend of the week:", "vale o dobro.":"is worth double.", "Troca em":"Changes in", "Parede de troféus":"Trophy wall", "Guerra de território":"Territory war", "Donos desta semana:":"This week's owners:", "Nenhum mapa tem dono ainda. O primeiro sábado decide.":"No map has an owner yet. The first Saturday decides."
+  "Lendário da semana:":"Legend of the week:", "vale o dobro.":"is worth double.", "Troca em":"Changes in", "Parede de troféus":"Trophy wall", "Guerra de território":"Territory war", "Donos desta semana:":"This week's owners:", "Nenhum mapa tem dono ainda. O primeiro sábado decide.":"No map has an owner yet. The first Saturday decides.",
+  "Previsão do pescador:":"Angler's forecast:", "hoje rendem mais":"today the best spots are"
 };
