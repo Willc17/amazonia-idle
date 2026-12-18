@@ -3228,3 +3228,21 @@ canvas[data-frame="moldura-dourada"] { border: 4px solid #ffd24a; border-radius:
 .top-links span { font-size: 11px; color: #c9d8cf; }
 .top-links > a:hover, .top-links > button:hover { border-color: #e8c57f; }
 @media (max-width: 760px) { .top-links { gap: 3px; } .top-links > a, .top-links > button { min-width: 40px; padding: 3px 4px; } .top-links span { display: none; } }
+/* Transições suaves */
+@keyframes pf-rise { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.panel.rio, .rio, .job, .im-grid > *, .grid > * { animation: pf-rise .35s ease-out both; }
+.job:nth-child(2) { animation-delay: .05s; } .job:nth-child(3) { animation-delay: .1s; } .job:nth-child(4) { animation-delay: .15s; }
+button, .job, .top-links > * { transition: transform .15s ease, border-color .2s, box-shadow .2s, background .2s; }
+button:not(:disabled):hover { transform: translateY(-1px); }
+button:not(:disabled):active { transform: scale(.96); }
+.q-bar i { transition: width .6s cubic-bezier(.2,.8,.2,1); }
+dialog[open] { animation: pf-rise .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Barra de atalhos no topo (desktop): sai do rodapé e entra no fluxo, acima do jogo */
+@media (min-width: 761px) {
+  body > header { position: relative !important; top: auto !important; bottom: auto !important; height: 52px !important; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: linear-gradient(90deg, #0d2a2d, #10292c 60%, #183a33); border-bottom: 1px solid #365653; }
+  body > header .brand { display: flex !important; }
+}
+.top-links > a.wiki-btn, .top-links > #tour-replay { font-size: 18px; }
+.top-links .vote-btn { background: linear-gradient(#ffe08a, #e8b23a); color: #2a1a05; border-color: #b98512; }
+.top-links .vote-btn span { color: #2a1a05; font-weight: 700; }

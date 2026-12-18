@@ -1823,16 +1823,17 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   // Tutorial só depois do estado do servidor chegar (o save local de um visitante não é o da conta).
   { let tries = 0; const t = setInterval(() => { if (online.ready || QA_PAGE || ++tries > 40) { clearInterval(t); mountTutorial(() => ({ state, tab })); } }, 1500); }
   const tb = document.createElement("button");
-  tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = gi("book", 18) + " Tutorial";
+  tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = "🧭<span>Tutorial</span>";
   tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
-  document.querySelector("footer")?.insertBefore(tb, $("feedback"));
+  const tl = document.querySelector(".top-links");
+  tl?.insertBefore(tb, $("feedback"));
   const wk = document.createElement("a");
-  wk.id = "wiki-btn"; wk.href = "#"; wk.onclick = (e) => { e.preventDefault(); navigate("wiki"); }; wk.className = "wiki-btn"; wk.innerHTML = gi("book", 18) + " Fishpedia";
-  document.querySelector("footer")?.insertBefore(wk, $("feedback"));
+  wk.id = "wiki-btn"; wk.href = "#"; wk.onclick = (e) => { e.preventDefault(); navigate("wiki"); }; wk.className = "wiki-btn"; wk.title = "Fishpedia: seu catálogo"; wk.innerHTML = "🐠<span>Fishpedia</span>";
+  tl?.insertBefore(wk, $("feedback"));
   // PC: idioma e "online" entram no rodapé, em linha, sem nada sobreposto.
   { const ft = document.querySelector("footer"), mid = document.createElement("span"); mid.className = "foot-mid";
     const oc = document.getElementById("online-count"), ls = document.querySelector("body > header .lang-switch");
-    if (ft && oc && ls && (globalThis.innerWidth || 0) > 760) { mid.append(oc, ls); ft.insertBefore(mid, tb); document.body.classList.add("foot-merged"); } }
+    if (false && ft && oc && ls) { mid.append(oc, ls); ft.insertBefore(mid, tb); document.body.classList.add("foot-merged"); } }
 }
 
 document.addEventListener("input", (e) => {
