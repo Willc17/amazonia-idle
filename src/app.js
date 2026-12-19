@@ -1826,6 +1826,10 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = "🧭<span>Tutorial</span>";
   tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
   const tl = document.querySelector(".top-links");
+  // Celular: os atalhos saem do cabeçalho fixo e viram uma fileira própria logo abaixo dele.
+  const mq = globalThis.matchMedia?.("(max-width: 760px)"), hd = document.querySelector("body > header");
+  const placeLinks = () => { if (!tl || !hd) return; if (mq?.matches) hd.after(tl); else hd.insertBefore(tl, hd.querySelector(".lang-switch")); };
+  placeLinks(); mq?.addEventListener?.("change", placeLinks);
   tl?.insertBefore(tb, $("feedback"));
   const wk = document.createElement("a");
   wk.id = "wiki-btn"; wk.href = "#"; wk.onclick = (e) => { e.preventDefault(); navigate("wiki"); }; wk.className = "wiki-btn"; wk.title = "Fishpedia: seu catálogo"; wk.innerHTML = "🐠<span>Fishpedia</span>";

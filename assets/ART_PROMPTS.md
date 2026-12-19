@@ -111,3 +111,11 @@ boats-atlas2.png: ComfyUI SDXL img2img (denoise 0.78, seeds 800–802) a partir 
 ## 1.4 — mascotes
 
 pets.png: ComfyUI SDXL texto→imagem (seeds 900–902), "single <boto-cor-de-rosa / ariranha com peixe / tucano>, chibi game pet sprite, cozy painterly pixel art, clean dark outline, full body, isolated centered on plain white background", recortados em grade 3×1 de 256px.
+
+## 2.0 — painéis ilustrados (18/12/2026)
+
+Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, reduzidas e salvas em WebP. Estilo comum: "Painterly pixel art game illustration ... warm upper-left light, rich greens and teals, cozy RPG style, no text, no watermark".
+- ui-wboss.webp: piraíba ancestral colossal saltando do rio ao entardecer, canoas pequenas ao redor.
+- ui-defense.webp: tucunaré, aruanã e pirarara contra óleo, redes fantasmas e balsa de garimpo.
+- ui-breed.webp: viveiro de madeira, dois tucunarés e ninho de ovas brilhantes.
+- ui-jobs.webp: grade 2×2 — tear de rede, canoa em construção, defumador, mesa de iscas.

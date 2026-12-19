@@ -3246,3 +3246,24 @@ dialog[open] { animation: pf-rise .25s ease-out; }
 .top-links > a.wiki-btn, .top-links > #tour-replay { font-size: 18px; }
 .top-links .vote-btn { background: linear-gradient(#ffe08a, #e8b23a); color: #2a1a05; border-color: #b98512; }
 .top-links .vote-btn span { color: #2a1a05; font-weight: 700; }
+/* Painéis ilustrados (arte do Flow) */
+.ui-banner { position: relative; overflow: hidden; width: 100%; max-width: 860px; aspect-ratio: 16 / 7; border-radius: 14px; border: 1px solid #e8c57f66; margin: 8px 0; box-shadow: 0 6px 18px #0007, inset 0 0 0 1px #0006; }
+.ui-banner::before { content: ""; position: absolute; inset: 0; background: center 40% / cover no-repeat; animation: ui-drift 14s ease-in-out infinite alternate; }
+.ui-banner.defense::before { background-image: url("assets/art/ui-defense.webp"); background-position: center 60%; }
+.ui-banner.breed::before { background-image: url("assets/art/ui-breed.webp"); background-position: center 75%; }
+.ui-banner.wboss::before { background-image: url("assets/art/ui-wboss.webp"); background-position: center 35%; }
+.ui-banner.wboss.live { border-color: #ff8a4a; animation: ui-pulse 2s ease-in-out infinite; }
+@keyframes ui-drift { from { transform: scale(1); } to { transform: scale(1.07) translateY(-1.5%); } }
+@keyframes ui-pulse { 50% { box-shadow: 0 0 22px #ff8a4a99; } }
+.job-art { width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; background: url("assets/art/ui-jobs.webp") 0 0 / 200% auto no-repeat; transition: filter .25s; }
+.job-art.j0 { background-position: 0 14%; } .job-art.j1 { background-position: 100% 14%; }
+.job-art.j2 { background-position: 0 92%; } .job-art.j3 { background-position: 100% 92%; }
+.job:not(.on) .job-art { filter: saturate(.75) brightness(.8); } .job:hover .job-art { filter: none; }
+p.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 999px; padding: 3px 10px; }
+.job-grid:has(.job-art) { grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) {
+  body > .top-links { display: flex; gap: 4px; margin: 0; padding: 6px 8px 0; }
+  body > .top-links > a, body > .top-links > button { flex: 1 1 0; min-width: 0; min-height: 44px; margin: 0; padding: 4px 2px; }
+  body > .top-links span { display: block; font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

@@ -125,8 +125,8 @@ function wbossTab(d) {
   if (!d) return "<p>Carregando…</p>";
   const when = (x) => new Date(x).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const last = d.last ? `<h4>Última aparição</h4><p class="muted">${d.last.killed ? "Derrotada! Baú para:" : "Escapou. Prêmio de participação para todos."}</p><table class="aq-stats">${d.last.top.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i]}</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : "";
-  return `<section class="rio"><span class="tag">🐉 CHEFE DO SERVIDOR</span><h3>Piraíba Ancestral</h3>
-    <p>Aparece às 12h, 18h e 21h (Manaus) por 30 minutos. Todo mundo ataca junto com o time de companheiros, 1 ataque por minuto. Se ela cair, os 3 maiores danos levam o baú (300 mil, 200 mil e 100 mil de ouro + pérolas); quem participou ganha 20 mil de ouro.</p>
+  return `<section class="rio"><span class="tag">🐉 CHEFE DO SERVIDOR</span><h3>Piraíba Ancestral</h3><div class="ui-banner wboss${d.live ? " live" : ""}" role="img" aria-label="Piraíba Ancestral saltando do rio"></div>
+    <p class="chips"><span title="Horários de Manaus, 30 minutos cada">🕒 12h · 18h · 21h</span><span title="1 ataque por minuto">⚔️ 1/min</span><span title="Ouro do 1º lugar, se ela cair">🥇 300 mil</span><span title="Ouro do 2º lugar, se ela cair">🥈 200 mil</span><span title="Ouro do 3º lugar, se ela cair">🥉 100 mil</span><span title="Ouro para quem participou">🎁 20 mil</span></p>
     ${d.live ? `<div class="q-bar wide"><i style="width:${(d.hp / d.max) * 100}%"></i></div><p>Vida: ${fmt(d.hp)} / ${fmt(d.max)} · some às ${when(d.end)} · seu dano: ${fmt(d.mine)}</p><button class="primary" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? "Recuperando…" : "⚔️ Atacar"}</button>` : `<p>🕒 Próxima aparição: <b>${when(d.start)}</b></p>`}
     ${d.top.length ? `<h4>Dano agora</h4><table class="aq-stats">${d.top.map((r, i) => `<tr${r.me ? ' class="terr-mine"' : ""}><td>${i + 1}º</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : ""}${last}</section>`;
 }

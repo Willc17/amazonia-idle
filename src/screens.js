@@ -6,6 +6,7 @@ import { featureView, workshopExtras, guidanceView, boatView } from "./views.js"
 import { speciesRoute } from "./journey.js";
 import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js";
 import { icon, pix, costChips } from "./icons.js";
+import { gi } from "./gameicons.js";
 import { gradeBadge } from "./quality.js";
 import { scoreOf } from "./week1.js";
 import { ROOF, BOAT, FLAGS, styleOf, pickerHtml } from "./style.js";
@@ -84,7 +85,7 @@ export function screenContent(ctx) {
     case "town":
       return (
         guidanceView(state) +
-        `<div class="services-strip">${buildings.map(([id, name, desc]) => `<button data-action="${id}" title="${desc}">${icon(id)}<span>${name}</span></button>`).join("")}</div>`
+        `<div class="services-strip">${buildings.map(([id, name, desc]) => `<button data-action="${id}" title="${desc}">${id === "guild" ? gi("guild", 26) : icon(id)}<span>${name}</span></button>`).join("")}</div>`
       );
     case "fish": {
       const odds = Object.fromEntries(areaOdds(state).map((o) => [o.id, o])), pc = (x) => (x >= 0.1 ? Math.round(x * 100) : x >= 0.01 ? (x * 100).toFixed(1) : (x * 100).toFixed(2)) + "%";
