@@ -4,14 +4,14 @@ import { gi } from "./gameicons.js";
 
 const KEY = "planetfish-tour"; // progresso do tutorial (separado do save do jogo)
 export const TOUR = [
-  { icon: "fish", title: "Bem-vindo, pescador!", text: "🌎 1000 peixes reais · 🎣 pesca sozinho · ⚔ equipe e chefes. Bora?", next: "▶ Começar" },
-  { icon: "hook", title: "Vá pescar", text: "Toque em <b>🎣 Pescar</b>.", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
-  { icon: "wave", title: "Ligue o automático", text: "Toque em <b>▶</b>. Seu pescador trabalha até com o jogo fechado.", target: '#fab-auto:not([hidden]), #right [data-action="toggle"]', done: (g) => g.state.auto },
-  { icon: "xp", title: "Fisgou? PUXE!", text: "Quando aparecer <b>🎣 PUXAR!</b>, toque com o marcador na faixa verde.", target: ".pull-btn", done: (g) => g.state.caught >= 1 },
-  { icon: "pass", title: "Missões = prêmios", text: "Complete e toque para coletar 🎁.", target: ".quest-board", next: "👍 Entendi" },
-  { icon: "team", title: "Monte sua equipe", text: "Abra <b>Equipe</b>: peixes viram aliados que evoluem.", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
-  { icon: "backpack", title: "Recrute um peixe", text: "Escolha um peixe da mochila e recrute ⭐.", target: ".aq-panel.recruit", done: (g) => (g.state.aqua?.list?.length || 0) >= 2, next: "Depois" },
-  { icon: "arena", title: "Explore o mundo", text: "Subindo de nível, abrem novos pontos no <b>🗺 Mapa</b>.", target: '[data-tab="map"]', next: "🚀 Bora pescar!" },
+  { icon: "fish", art: "cena/porto", who: "iracema", title: "Bem-vindo, pescador!", text: "🎣 → 🐟 → 🪙", next: "▶ Começar" },
+  { icon: "hook", art: "cena/pescar", who: "raimundo", title: "Vá pescar", text: "Toque em <b>🎣 Pescar</b>", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
+  { icon: "wave", art: "cena/pescar", who: "raimundo", title: "Ligue o automático", text: "Toque em <b>▶</b>", target: '#fab-auto:not([hidden]), #right [data-action="toggle"]', done: (g) => g.state.auto },
+  { icon: "xp", art: "cena/puxar", who: "raimundo", title: "Fisgou? PUXE!", text: "🎣 → 🟩", target: ".pull-btn", done: (g) => g.state.caught >= 1 },
+  { icon: "pass", art: "cena/premios", who: "socorro", title: "Missões = prêmios", text: "✅ → 🎁", target: ".quest-board", next: "👍 Entendi" },
+  { icon: "team", art: "cena/equipe", who: "tome", title: "Monte sua equipe", text: "Abra <b>Equipe</b>", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
+  { icon: "backpack", art: "cena/equipe", who: "tome", title: "Recrute um peixe", text: "🎒 → ⭐", target: ".aq-panel.recruit", done: (g) => (g.state.aqua?.list?.length || 0) >= 2, next: "Depois" },
+  { icon: "arena", art: "rio/ato-3", who: "iracema", title: "Explore o mundo", text: "⬆ nível = 🗺 novos rios", target: '[data-tab="map"]', next: "🚀 Bora pescar!" },
 ];
 
 // Progresso por conta (nome do pescador): conta nova no mesmo aparelho vê o tutorial de novo.
@@ -59,7 +59,7 @@ export function mountTutorial(get, { force = false } = {}) {
     hi = st.target ? doc.querySelector?.(st.target) : null;
     hi?.classList?.add("tour-hi");
     hi?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-    box.innerHTML = `<div class="tour-ic">${gi(st.icon, 44)}</div><div class="tour-body"><small>${step + 1}/${TOUR.length}</small><b>${st.title}</b><p>${st.text}</p>
+    box.innerHTML = `<div class="tour-art" style="background-image:url('assets/art/${st.art}.webp')"><img src="assets/art/rio/${st.who}.webp" width="64" height="64" alt=""><span class="tour-ic">${gi(st.icon, 30)}</span></div><div class="tour-body"><small>${step + 1}/${TOUR.length}</small><b>${st.title}</b><p>${st.text}</p>
       <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i < step ? "d" : i === step ? "n" : ""}"></i>`).join("")}</div>
       <div class="tour-act">${st.next && !st.done ? `<button class="primary" data-tour="next">${st.next}</button>` : st.next ? `<span class="tour-wait">👆 toque no destaque</span><button data-tour="next">${st.next}</button>` : `<span class="tour-wait">👆 toque no destaque</span>`}<button class="linkish" data-tour="skip">Pular</button></div></div>`;
   }
@@ -67,7 +67,13 @@ export function mountTutorial(get, { force = false } = {}) {
   function place() {
     const nav = doc.getElementById?.("nav"), h = globalThis.innerHeight || 0;
     const r = nav?.getBoundingClientRect?.();
-    const gap = r && r.height && r.top > h / 2 ? Math.max(8, h - r.top + 8) : 8;
+    let gap = r && r.height && r.top > h / 2 ? Math.max(8, h - r.top + 8) : 8;
+    // Se o cartão cobriria o botão que manda tocar, sobe para cima dele (com espaço para a seta).
+    const b = box.getBoundingClientRect?.(), g = hi?.isConnected && hi.offsetParent !== null ? hi.getBoundingClientRect?.() : null;
+    if (b?.height && g?.height && g.top < h - gap && g.bottom > h - gap - b.height && g.right > b.left && g.left < b.right) {
+      const up = h - g.top + 58;
+      if (up + b.height < h) gap = up;
+    }
     box.style?.setProperty?.("bottom", gap + "px", "important");
   }
   function advance() { step++; write({ step, done: false }); draw(); place(); aim(); }

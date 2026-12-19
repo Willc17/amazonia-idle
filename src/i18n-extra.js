@@ -138,5 +138,8 @@ export const extraTranslations = {
   "Opções":"Options",
   "Monte seu time na aba Equipe.":"Build your team in the Team tab.",
   "🥚 Nasceu um filhote!":"🥚 A baby fish hatched!",
-  "🏆 Piraíba derrotada!":"🏆 Piraíba defeated!"
+  "🏆 Piraíba derrotada!":"🏆 Piraíba defeated!",
+  "Toque em":"Tap", "Abra":"Open",
+  "★ LENDÁRIO ★":"★ LEGENDARY ★", "◆ ÉPICO ◆":"◆ EPIC ◆", "✦ DOURADO ✦":"✦ GOLDEN ✦", "🤍 ALBINO 🤍":"🤍 ALBINO 🤍", "🔮 ENCANTADO 🔮":"🔮 ENCHANTED 🔮",
+  "☁️ Progresso salvo":"☁️ Progress saved", "📱 Qualquer aparelho":"📱 Any device", "🤝 Mercado":"🤝 Market", "🎣 Pescar é grátis":"🎣 Fishing is free", "🐟 1000 espécies":"🐟 1000 species", "🏠 Melhore casa e barco":"🏠 Upgrade house and boat"
 };

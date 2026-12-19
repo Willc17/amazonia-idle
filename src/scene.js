@@ -1461,6 +1461,50 @@ export function startScene(
       c.fillRect(0, 0, 960, 560);
     }
   }
+  // Vila viva: fumaça nas chaminés, lanternas com reflexo na água e vaga-lumes ao escurecer.
+  function villageLife(phase) {
+    if (!prefs.effects) return;
+    const t = prefs.reduced ? 1.3 : time,
+      dark = phase === "night" || phase === "dusk";
+    for (const p of places) {
+      if (p.id === "home" || p.id === "market") {
+        for (let i = 0; i < 3; i++) {
+          const a = (t * 0.2 + i * 0.33 + p.x * 0.01) % 1;
+          ellipse(p.x + 30 + Math.sin(a * 5 + p.x) * 8, p.y - 128 - a * 40, 4 + a * 8, 3 + a * 5, `rgba(214,214,190,${(1 - a) * 0.22})`);
+        }
+      }
+      if (dark) {
+        const f = 0.8 + Math.sin(t * 7 + p.x) * 0.12 + Math.sin(t * 13 + p.y) * 0.08;
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        for (const dx of [-52, 52]) {
+          const x = p.x + dx, y = p.y - 74, g = c.createRadialGradient?.(x, y, 1, x, y, 46 * f);
+          if (g) {
+            g.addColorStop(0, "#ffcf7aee");
+            g.addColorStop(0.18, "#ffac4a77");
+            g.addColorStop(1, "#ff9a3000");
+            c.fillStyle = g;
+            c.fillRect(x - 50, y - 50, 100, 100);
+          }
+        }
+        c.restore();
+      }
+    }
+    if (!dark) return;
+    for (let i = 0; i < 6; i++) {
+      const x = 90 + i * 155, w = 16 + Math.sin(t * 1.7 + i) * 6;
+      ellipse(x, 486 + (i % 3) * 16, w, 2, "#ffca7a88");
+      ellipse(x, 493 + (i % 3) * 16, w * 0.6, 1.5, "#ffca7a5c");
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = 60 + ((i * 163) % 840) + Math.sin(t * 0.6 + i * 2.1) * 26,
+        y = 150 + ((i * 97) % 300) + Math.cos(t * 0.8 + i * 1.7) * 16,
+        on = Math.max(0, Math.sin(t * 1.9 + i * 1.3));
+      if (on < 0.15) continue;
+      ellipse(x, y, 8, 8, `rgba(214,255,130,${on * 0.28})`);
+      ellipse(x, y, 2.4, 2.4, `rgba(244,255,190,${on * 0.95})`);
+    }
+  }
   function atmosphere(view) {
     if (prefs.atmosphere === false) return;
     const env = environmentAt(view.clock ?? Date.now(), view.state.area);
@@ -1474,6 +1518,7 @@ export function startScene(
       }
     } else if (env.phase === "dusk") rect(0, 0, 960, 560, "#b66b5020");
     else if (env.phase === "dawn") rect(0, 0, 960, 560, "#aecc9f12");
+    if (view.town) villageLife(env.phase);
     if (prefs.effects && !prefs.reduced && env.weather === "rain") {
       for (let i = 0; i < 68; i++) {
         const x = (i * 137 - time * 76) % 1020,

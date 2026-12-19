@@ -122,3 +122,7 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - rio/ato-1..8.webp e rio/{iracema,raimundo,socorro,tome}.webp: folhas 2×2 do Flow (cenas dos atos e retratos), recortadas em Python.
 - wiki/regiao-0..9.webp, wiki/capa.webp, wiki/lendario.webp: três folhas 2×2 do Flow, recortadas.
 - ui-wboss.mp4: ui-wboss animada no Flow (Omni 1.2 Flash, 720p, 8 s, 24 créditos); 4 s em ida e volta, sem áudio, 854 px.
+- cena/porto.webp e cena/porto.mp4: vila ribeirinha ao anoitecer, imagem do Flow animada lá mesmo (Omni 1.2 Flash, 720p, 8 s, 24 créditos), câmera fixa.
+- cena/{dourado,albino,encantado,epico}.webp: folha 2×2 do Flow, fundos subaquáticos sem peixe (o peixe capturado entra por cima, no código).
+- cena/{pescar,puxar,premios,equipe}.webp: folha 2×2 do Flow para o tutorial.
+- wiki/lendario.webp: substituída por pirarucu dourado saltando (Flow).

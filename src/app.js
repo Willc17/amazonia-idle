@@ -211,15 +211,17 @@ function settle(now = Date.now()) {
   return delta;
 }
 // Brilho rápido na tela para épicos/lendários (some sozinho; respeita "reduzir movimento" via CSS).
-function celebrate(kind, name) {
-  if (typeof document === "undefined" || state.prefs?.lowFx) return;
+const CATCH_LOOK = { legendary: ["★ LENDÁRIO ★", "dourado"], dourado: ["✦ DOURADO ✦", "dourado"], albino: ["🤍 ALBINO 🤍", "albino"], encantado: ["🔮 ENCANTADO 🔮", "encantado"], epic: ["◆ ÉPICO ◆", "epico"] };
+function celebrate(kind, c) {
+  if (typeof document === "undefined" || state.prefs?.lowFx || !document.body?.appendChild) return;
+  const [title, stage] = CATCH_LOOK[kind] || CATCH_LOOK.epic;
+  document.querySelectorAll?.(".catch-show").forEach((x) => x.remove());
   const el = document.createElement("div");
-  el.className = "celebrate " + kind;
+  el.className = "catch-show k-" + kind;
   el.setAttribute?.("aria-hidden", "true");
-  el.innerHTML = `<b>${kind === "legendary" ? "★ LENDÁRIO ★" : "◆ ÉPICO ◆"}</b><span>${escape(name)}</span>`;
-  if (!document.body?.appendChild) return;
+  el.innerHTML = `<div class="cs-stage" style="background-image:url('assets/art/cena/${stage}.webp')"><i class="cs-rays"></i>${fishThumb(c.id, "cs-fish")}${[12, 28, 46, 64, 82].map((x, i) => `<i class="cs-bub" style="left:${x}%;animation-delay:${i * 0.22}s"></i>`).join("")}</div><b>${title}</b><span>${escape(fish[c.id]?.name || "")}${c.weight ? " · " + c.weight + " kg" : ""}</span>`;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 3000);
 }
 // Itens raros que chegaram da caça do aquário (servidor): sino de drop + aviso.
 function aquaDropSound(before, after) {
@@ -238,8 +240,8 @@ function handleResults(results, attempts, active, now) {
       const kind = c.escaped ? "escape" : c.golden || rar >= 5 ? "legendary" : rar >= 4 ? "epic" : c.newSpecies ? "discover" : c.gems || c.fragment ? "drop" : rar >= 3 ? "rare" : "capture";
       const special = !["capture", "escape"].includes(kind);
       if (special ? pf.sndSpecial !== false : pf.sndCatch !== false) sound.play(kind);
-      if (special && !c.escaped && c.variant) celebrate("legendary", `${VARIANTS[c.variant].icon} ${VARIANTS[c.variant].name.toUpperCase()} · ${fish[c.id]?.name || ""}`);
-      else if (special && !c.escaped && (rar >= 4 || c.golden)) celebrate(rar >= 5 || c.golden ? "legendary" : "epic", fish[c.id]?.name || "");
+      if (special && !c.escaped && c.variant) celebrate(c.variant, c);
+      else if (special && !c.escaped && (rar >= 4 || c.golden)) celebrate(c.golden ? "dourado" : rar >= 5 ? "legendary" : "epic", c);
     }
     lastResult = { ...c, seq: ++resultSeq };
     if (c.boss?.defeated) {
@@ -792,6 +794,15 @@ function navigate(to) {
   }
   render();
   revealContent();
+  slideIn();
+}
+// Troca de tela com entrada suave (o CSS desliga com "menos movimento").
+function slideIn() {
+  const el = $(tab === "town" || tab === "fish" ? "world" : "content") || $("content");
+  if (!el?.classList) return;
+  el.classList.remove("tab-in");
+  void el.offsetWidth;
+  el.classList.add("tab-in");
 }
 // Abas de gestão renderizam abaixo do mundo: leve o foco até elas para a ação ter resposta visível.
 function revealContent() {
@@ -1712,7 +1723,7 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   // Visitante novo vê primeiro o que é o jogo e o cadastro; quem já entrou neste aparelho vê o login.
   const isNew = !hadAccount();
   modal(
-    `<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>${isNew ? "Pesque no mundo todo, de graça" : "Entre para jogar"}</h2>${isNew ? `<div class="gate-fish" aria-hidden="true">${[0, 7, 12, 15, 21].map((i) => fishThumb(i)).join("")}</div><ul class="gate-perks"><li>🎣<span>Pesca sozinho</span></li><li>🐟<span>1000 espécies</span></li><li>⚔<span>Equipe e chefes</span></li></ul>` : "<p>Seu progresso fica guardado no servidor: jogue em qualquer aparelho, sem perder nada, use o mercado e negocie com outros pescadores.</p>"}${isNew ? '<button id="guest-play" type="button" class="primary guest-play">▶ JOGAR AGORA<small>sem cadastro · salve depois</small></button><p id="guest-msg" class="acct-msg" role="alert"></p><p class="gate-or">ou</p>' : ""}<div id="google-btn" class="google-btn"></div><div class="gate-tabs" role="group" aria-label="Conta"><button type="button" data-gate="new">Criar conta</button><button type="button" data-gate="login">Já tenho conta</button></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
+    `<div class="porto" role="img" aria-label="Porto das Águas ao anoitecer"><video src="assets/art/cena/porto.mp4" poster="assets/art/cena/porto.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video></div><span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>${isNew ? "Pesque no mundo todo, de graça" : "Entre para jogar"}</h2>${isNew ? `<div class="gate-fish" aria-hidden="true">${[0, 7, 12, 15, 21].map((i) => fishThumb(i)).join("")}</div><ul class="gate-perks"><li>🎣<span>Pesca sozinho</span></li><li>🐟<span>1000 espécies</span></li><li>⚔<span>Equipe e chefes</span></li></ul>` : '<p class="chips"><span>☁️ Progresso salvo</span><span>📱 Qualquer aparelho</span><span>🤝 Mercado</span></p>'}${isNew ? '<button id="guest-play" type="button" class="primary guest-play">▶ JOGAR AGORA<small>sem cadastro · salve depois</small></button><p id="guest-msg" class="acct-msg" role="alert"></p><p class="gate-or">ou</p>' : ""}<div id="google-btn" class="google-btn"></div><div class="gate-tabs" role="group" aria-label="Conta"><button type="button" data-gate="new">Criar conta</button><button type="button" data-gate="login">Já tenho conta</button></div>${accountForms()}<p id="cloud-status" class="muted"></p>`,
   );
   $("modal").classList?.add("gate");
   const gateTabs = [...($("modal").querySelectorAll?.("[data-gate]") || [])];
@@ -1734,7 +1745,7 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   mountGoogle();
 } else if (!state.tutorial && !(cloudReady() && cloudToken()))
   modal(
-    '<span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p>Inicie a pesca para conhecer sua primeira espécie. Depois abra Plano AFK para escolher técnica, iscas, destino das capturas, proteções e limites.</p><p>Você pode vender, estudar ou soltar peixes; cumprir encomendas, preparar expedições e melhorar casa/cais/barco. O guia da vila acompanha seus primeiros passos.</p><p>A pesca básica é gratuita e continua se as iscas acabarem. Exporte um save em Salvar e opções para guardar uma cópia.</p>',
+    '<div class="porto" role="img" aria-label="Porto das Águas ao anoitecer"><video src="assets/art/cena/porto.mp4" poster="assets/art/cena/porto.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video></div><span class="tag">BEM-VINDO A PORTO DAS ÁGUAS</span><h2>Seu tempo, no ritmo do rio.</h2><p class="chips"><span>🎣 Pescar é grátis</span><span>🐟 1000 espécies</span><span>🏠 Melhore casa e barco</span></p>',
   );
 
 // Quantos pescadores estão jogando agora (contador público do servidor).
