@@ -119,3 +119,6 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - ui-defense.webp: tucunaré, aruanã e pirarara contra óleo, redes fantasmas e balsa de garimpo.
 - ui-breed.webp: viveiro de madeira, dois tucunarés e ninho de ovas brilhantes.
 - ui-jobs.webp: grade 2×2 — tear de rede, canoa em construção, defumador, mesa de iscas.
+- rio/ato-1..8.webp e rio/{iracema,raimundo,socorro,tome}.webp: folhas 2×2 do Flow (cenas dos atos e retratos), recortadas em Python.
+- wiki/regiao-0..9.webp, wiki/capa.webp, wiki/lendario.webp: três folhas 2×2 do Flow, recortadas.
+- ui-wboss.mp4: ui-wboss animada no Flow (Omni 1.2 Flash, 720p, 8 s, 24 créditos); 4 s em ida e volta, sem áudio, 854 px.

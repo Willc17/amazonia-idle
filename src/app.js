@@ -6,6 +6,9 @@ import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet,
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
 import { BOAT, FLAGS } from "./style.js";
+import { celebrate as party } from "./celebrate.js";
+import { JOBS, jobLevel } from "./jobs.js";
+import { ACTS } from "./campaign.js";
 import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js";
 import { environmentAt } from "./environment.js";
 import { createSound, hookBeep, unlockHookSound } from "./audio.js";
@@ -370,6 +373,7 @@ async function onlineCommand(a, id, args) {
   applyServer(r.json);
   contentDirty = true;
   afterCommand(r.json.outcomes?.[0]);
+  cheer(a, r.json.outcomes?.[0]);
   render();
   if (a.startsWith("market-")) refreshMarket();
 }
@@ -390,6 +394,7 @@ async function socLoad(which = NEEDS[soc.sub] || []) {
     else if (k === "items") r = await cloudSocialGet("items", soc.itemSel ? "item=" + soc.itemSel : "");
     else r = await cloudSocialGet(k);
     if (r?.status === 200) soc.data[k] = r.json;
+    if (k === "wboss" && r?.status === 200) cheerBoss(r.json);
     else if (r) soc.data[k] = null;
   }
   if (soc.sub === "chat" && !soc.data.guild) {
@@ -631,7 +636,29 @@ function runCommand(a, id = "", args = null) {
   }
   const res = applyCommand(state, a, id, args, Date.now());
   afterCommand(res);
+  cheer(a, res);
   return res;
+}
+// Comemora o que o jogador acabou de conquistar.
+function cheer(a, res) {
+  if (!res?.ok) return;
+  if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
+  else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
+}
+let jobSeen = null;
+function cheerJob() {
+  const j = JOBS.findIndex((x) => x.id === state.job);
+  if (j < 0) return;
+  const lv = jobLevel(state.jobs?.[state.job]), key = state.job;
+  if (jobSeen?.key === key && lv > jobSeen.lv) party({ title: `${JOBS[j].icon} ${JOBS[j].name}`, sub: `Nível ${lv}`, bits: "⭐🔨✨" });
+  jobSeen = { key, lv };
+}
+function cheerBoss(d) {
+  const l = d?.last;
+  if (!l?.killed) return;
+  let seen = 0;
+  try { seen = Number(localStorage.getItem("pf-wboss-seen")) || 0; if (l.at > seen) localStorage.setItem("pf-wboss-seen", String(l.at)); } catch {}
+  if (l.at > seen && Date.now() - l.at < 864e5) party({ img: "assets/art/ui-wboss.webp", title: "🏆 Piraíba derrotada!", sub: l.top?.[0] ? `🥇 ${l.top[0].username}` : "", bits: "🪙🏆✨" });
 }
 function afterCommand(res) {
   if (!res) return;
@@ -946,6 +973,7 @@ function updateBossBar() {
   el.hidden = !html;
 }
 function updateLuck() {
+  cheerJob();
   const el = $("luck-strip");
   if (!el) return;
   const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, wx = weatherAt(now);

@@ -180,7 +180,7 @@ export function questBoard(s, now = Date.now()) {
     })
     .join("")}</section>`;
 }
-import { campaignView, ACTS } from "./campaign.js";
+import { faceOf, campaignView, ACTS } from "./campaign.js";
 import { defenseView, THREATS, DEF_TRIES } from "./defense.js";
 import { JOBS, jobLevel, jobXpFor, JOB_MAX } from "./jobs.js";
 import { breedView, breedPairs, BREED_COST, BREED_DAY } from "./breed.js";
@@ -196,10 +196,15 @@ export function defensePanel(s) {
   return `<section class="panel rio"><span class="tag">🛡️ DEFESA DO RIO</span><h2>Segure as ondas</h2><div class="ui-banner defense" role="img" aria-label="Peixes defendendo o rio"></div><p class="chips">${THREATS.map((t) => `<span title="${t[1]}">${t[0]}</span>`).join("")}<span title="Poder do seu time">💪 ${v.power.toLocaleString("pt-BR")}</span><span title="Melhor marca em ondas">🏆 ${v.best}</span><span title="Tentativas hoje">🔁 ${v.left}/${DEF_TRIES}</span></p>${v.power ? "" : `<p class="muted">🐟 Monte seu time na aba Equipe.</p>`}<button class="primary" data-action="defense" ${v.left && v.power ? "" : "disabled"}>🛡️ Defender o rio</button></section>`;
 }
 export function campaignPanel(s) {
-  const v = campaignView(s);
-  const steps = ACTS.map((a, i) => `<span class="rio-step ${i < v.done ? "done" : i === v.done ? "cur" : ""}" title="Ato ${a.id}: ${a.title}">${i < v.done ? "✓" : a.id}</span>`).join("");
-  if (!v.cur) return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO</span><h2>Campanha completa!</h2><div class="rio-steps">${steps}</div><p>Você levou a vila da nascente até a foz e limpou o rio. 🏆 Guardião do Rio Abaixo.</p></section>`;
-  return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO · ATO ${v.cur.id}/${v.total}</span><h2>${v.cur.title}</h2><div class="rio-steps">${steps}</div><p class="rio-story"><b>${v.cur.who}:</b> “${v.cur.story}”</p><p>🎯 ${v.cur.goal}: ${v.have}/${v.cur.need}</p><div class="q-bar wide"><i style="width:${(v.have / v.cur.need) * 100}%"></i></div><p class="muted">Prêmio: ${v.cur.reward.coins.toLocaleString("pt-BR")} ouro + ${v.cur.reward.gems} pérolas${v.cur.reward.title ? " + título" : ""}</p><button class="primary" data-action="rio-act" ${v.ready ? "" : "disabled"}>${v.ready ? "✅ Concluir ato" : "Em andamento"}</button></section>`;
+  const v = campaignView(s), nf = (n) => n.toLocaleString("pt-BR");
+  const steps = ACTS.map((a, i) => `<span class="rio-scene ${i < v.done ? "done" : i === v.done ? "cur" : "lock"}" title="Ato ${a.id}: ${a.title}" style="background-image:url('assets/art/rio/ato-${a.id}.webp')"><i>${i < v.done ? "✓" : i === v.done ? a.id : "🔒"}</i></span>`).join("");
+  if (!v.cur) return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO</span><h2>Campanha completa!</h2><div class="rio-hero" role="img" aria-label="A vila limpa a foz do rio" style="background-image:url('assets/art/rio/ato-8.webp')"></div><div class="rio-strip">${steps}</div><p>🏆 Guardião do Rio Abaixo</p></section>`;
+  const c = v.cur, face = faceOf(c.who), rw = c.reward;
+  return `<section class="panel rio"><span class="tag">📜 RIO ABAIXO · ATO ${c.id}/${v.total}</span><h2>${c.title}</h2>
+    <div class="rio-hero" role="img" aria-label="${c.title}" style="background-image:url('assets/art/rio/ato-${c.id}.webp')"><div class="rio-talk">${face ? `<img src="assets/art/rio/${face}.webp" width="72" height="72" alt="${c.who}" loading="lazy">` : ""}<div class="rio-say"><b>${c.who.split(",")[0]}</b><span>${c.story}</span></div></div></div>
+    <div class="rio-goal"><span>🎯 ${c.goal}</span><span>${nf(v.have)}/${nf(c.need)}</span></div><div class="q-bar wide"><i style="width:${(v.have / c.need) * 100}%"></i></div>
+    <p class="chips"><span title="Ouro">🪙 ${nf(rw.coins)}</span><span title="Pérolas">⚪ ${rw.gems}</span>${rw.title ? `<span title="Título">🏅 ${rw.title}</span>` : ""}</p>
+    <button class="primary" data-action="rio-act" ${v.ready ? "" : "disabled"}>${v.ready ? "✅ Concluir ato" : "Em andamento"}</button><div class="rio-strip">${steps}</div></section>`;
 }
 export function achievementsView(s) {
   const got = s.activities.ach || {},

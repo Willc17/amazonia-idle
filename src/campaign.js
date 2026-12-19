@@ -12,6 +12,8 @@ export const ACTS = [
   { id: 7, title: "A cheia grande", who: "Professor Tomé, biólogo", story: "A cheia espalhou os peixes pela mata. Registre o máximo que puder antes que a água baixe.", goal: "Registre 120 espécies", need: 120, value: (s) => Object.keys(s.records || {}).length, reward: { coins: 120000, gems: 90 } },
   { id: 8, title: "A foz e a mancha de óleo", who: "Todos da vila", story: "Uma mancha de óleo desce o rio. A vila inteira vai à luta: limpe a água pescando e vencendo os guardiões.", goal: "Vença 4 chefes de região", need: 4, value: bossTiers, reward: { coins: 250000, gems: 200, title: "Guardião do Rio Abaixo" } },
 ];
+export const FACES = { "Dona Iracema": "iracema", "Seu Raimundo": "raimundo", "Dona Socorro": "socorro", "Professor Tomé": "tome" };
+export const faceOf = (who) => FACES[String(who).split(",")[0]] || "";
 export const campaignDone = (s) => Math.max(0, Math.min(ACTS.length, s.campaign | 0));
 export function campaignView(s) {
   const done = campaignDone(s), cur = ACTS[done] || null;

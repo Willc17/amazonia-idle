@@ -136,5 +136,7 @@ export const extraTranslations = {
   "Convidar":"Invite",
   "Ideias":"Ideas",
   "Opções":"Options",
-  "Monte seu time na aba Equipe.":"Build your team in the Team tab."
+  "Monte seu time na aba Equipe.":"Build your team in the Team tab.",
+  "🥚 Nasceu um filhote!":"🥚 A baby fish hatched!",
+  "🏆 Piraíba derrotada!":"🏆 Piraíba defeated!"
 };
