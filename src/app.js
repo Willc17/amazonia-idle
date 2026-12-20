@@ -582,7 +582,10 @@ function aquaAction(op, id) {
       if (id === "arena") arenaCall("");
       break;
     case "zone": aqUi.zone = Number(id); break;
-    case "focus": aqUi.focus = aqUi.focus === id ? null : id; break;
+    case "focus": aqUi.focus = aqUi.focus === id ? null : id;
+      // Leva até a ficha: ela abre abaixo da equipe, fora da vista no celular.
+      if (aqUi.focus) setTimeout(() => document.querySelector?.("#content .aq-focusbar")?.scrollIntoView?.({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60);
+      break;
     case "adopt": cmd("adopt", { uid: id }); break;
     case "starter": {
       const st = AQ_STARTERS[Number(id)];
