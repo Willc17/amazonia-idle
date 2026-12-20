@@ -1837,7 +1837,6 @@ function hookAlert(f) {
   for (const el of [w, b]) if (el?.classList) { el.classList.remove("jolt"); void el.offsetWidth; el.classList.add("jolt"); }
   if (state.prefs?.sndHook !== false) hookBeep();
   try { navigator.vibrate?.([120, 60, 120]); } catch {}
-  toast("🎣 FISGOU! Clique em PUXAR antes do peixe escapar.");
   clearInterval(titleBlink);
   const base = document.title.replace(/^🎣 .*? · /, "");
   let on = false, n = 0;
@@ -1852,8 +1851,8 @@ function pullTick() {
   const h = state.hooked, box = document.getElementById("pull-box") || Object.assign(document.createElement("div"), { id: "pull-box", hidden: true });
   if (!box.isConnected) { document.body.appendChild(box); box.addEventListener("click", pullClick); }
   const left = h ? h.exp - (Date.now() + (online.skew || 0)) : 0, key = h ? h.id + ":" + h.at : "";
-  if (pullUi.key && pullUi.key !== key && pullUi.done !== pullUi.key) toast("O peixe escapou da linha. Com VIP a captura é automática.");
-  if (!h || left <= 0) { if (h && left <= 0 && pullUi.done !== key) { pullUi.done = key; toast("Tarde demais: o peixe escapou. Com VIP a disputa é automática."); } pullUi.key = h && left > 0 ? key : ""; box.hidden = true; return; }
+  if (pullUi.key && pullUi.key !== key && pullUi.done !== pullUi.key) toast("💨 O peixe escapou!");
+  if (!h || left <= 0) { if (h && left <= 0 && pullUi.done !== key) { pullUi.done = key; toast("💨 O peixe escapou!"); } pullUi.key = h && left > 0 ? key : ""; box.hidden = true; return; }
   if (pullUi.key !== key) hookAlert(fish[h.id]);
   pullUi.key = key;
   const f = fish[h.id], r = f.rarity, zone = PULL_ZONE[r] || 20, st = Date.now() + (online.skew || 0);
@@ -1872,10 +1871,26 @@ async function pullClick(e) {
   if (!e.target.closest?.("[data-pull]") || pullUi.busy) return;
   const box = document.getElementById("pull-box");
   const at = Date.now() + (online.skew || 0);
-  if (!box?.dataset.in) { pullUi.miss = Date.now() + 700; toast("Linha frouxa! Espere o marcador na faixa verde."); return; }
+  if (!box?.dataset.in) { pullUi.miss = Date.now() + 700; toast("Espere a faixa verde 🟩"); return; }
   pullUi.busy = true;
   pullUi.done = pullUi.key;
-  try { await runCommand("pull", "", { at }); } finally { pullUi.busy = false; pullTick(); }
+  const hid = state.hooked?.id, before = state.caught, had = new Set(state.bag.map((c) => c.uid));
+  try { if (online.on) await onlineCommand("pull", "", { at }); else runCommand("pull", "", { at }); } finally { pullUi.busy = false; pullTick(); }
+  if (state.caught > before && fish[hid]) catchPop(hid, state.bag.find((c) => !had.has(c.uid) && c.id === hid));
+}
+// Peixe puxado: ele salta na tela com nome, peso e raridade (no lugar do aviso em texto).
+function catchPop(id, c) {
+  if (!document.body?.append) return;
+  document.querySelector(".catch-pop")?.remove();
+  const d = document.createElement("div");
+  d.className = "catch-pop";
+  d.setAttribute("role", "status");
+  d.style.setProperty("--rc", RAR_C[fish[id].rarity]);
+  d.innerHTML = `<span class="cp-fish">${fishThumb(id)}</span><b>${escape(fish[id].name)}</b><small>${"◆".repeat(fish[id].rarity)}${c ? ` · ${c.weight} kg` : ""}</small>`;
+  translateTree(d);
+  document.body.append(d);
+  $("toast").style.display = "none";
+  setTimeout(() => d.remove(), 1900);
 }
 setInterval(pullTick, 60);
 setInterval(save, 15000);
