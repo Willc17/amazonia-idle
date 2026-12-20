@@ -61,48 +61,31 @@ export const recover = {
   contract: ["Ver encomenda", "market"],
 };
 export function previewView(pv) {
-  const first = pv.firstStop
-    ? `Primeira parada provável: <b>${pv.firstStop.text}</b> ${Number.isFinite(pv.firstStop.minutes) ? `(no mínimo ~${pv.firstStop.minutes} min se tudo ocupar a vaga/tentativa)` : ""}`
-    : "Sem parada prevista: a rotina segue até você pausar ou o limite de ausência.";
-  return `<div class="plan-preview"><b>Prévia: ${pv.cycle}s por ciclo · até ${pv.attemptsPerHour} tentativas/h · chance média ~${Math.round(pv.chance * 100)}%</b><p>${first}</p><p>Gasto máximo em iscas nesta sessão: ${pv.spendMax} ◉ (orçamento restante ${pv.budgetLeft} ◉). O saldo não muda até a isca ser usada.</p><p>${pv.policy.join(" ")}</p><ul>${pv.stops.map((x) => `<li>${x.text}</li>`).join("")}</ul><details><summary>De onde vêm os bônus</summary><ul>${pv.bonuses.map((b) => `<li><b>${b.from}:</b> ${b.text}</li>`).join("")}</ul></details><small>${pv.note}</small></div>`;
+  const m = pv.firstStop && Number.isFinite(pv.firstStop.minutes) ? `~${pv.firstStop.minutes} min` : "";
+  return `<div class="plan-preview"><div class="pv-row"><span title="Segundos por ciclo">⏱️<b>${pv.cycle}s</b></span><span title="Tentativas por hora">🎣<b>${pv.attemptsPerHour}/h</b></span><span title="Chance média">🎯<b>~${Math.round(pv.chance * 100)}%</b></span><span title="Gasto máximo em iscas nesta sessão">🪱<b>${pv.spendMax} 🪙</b></span></div>
+    ${pv.firstStop ? `<p class="pv-stop" title="Primeira parada provável">🛑 <span>${pv.firstStop.text}</span> ${m ? `<b>${m}</b>` : ""}</p>` : ""}<details><summary>Mais detalhes</summary><p>${pv.policy.join(" ")}</p><ul>${pv.stops.map((x) => `<li>${x.text}</li>`).join("")}</ul><ul>${pv.bonuses.map((b) => `<li><b>${b.from}:</b> ${b.text}</li>`).join("")}</ul><small>${pv.note}</small></details></div>`;
 }
 export function reportView(r, title = "Relatório da jornada") {
-  return `<section class="panel session-report"><div class="section-title">SEU TEMPO NO RIO</div><h2>${title}</h2><div class="metrics-grid">${[
-    ["Tempo", Math.floor(r.elapsed / 60) + " min"],
-    ["Tentativas", number(r.attempts)],
-    ["Capturas", number(r.captures)],
-    ["Fugas", number(r.escaped)],
-    ["XP", number(r.xp)],
-    ["Pesquisa", number(r.research || 0)],
-    ["Entradas", number(r.coinsIn) + " ◉"],
-    ["Gastos", number(r.coinsOut) + " ◉"],
-  ]
-    .map(
-      ([label, value]) => `<div><small>${label}</small><b>${value}</b></div>`,
-    )
-    .join(
-      "",
-    )}</div><p class="muted">Guardadas ${r.kept} · vendidas ${r.sold} · soltas ${r.released} · protegidas ${r.protected}${r.reserved ? ` (${r.reserved} para encomenda)` : ""}.${r.overflow ? ` <b>${r.overflow} soltas por mochila cheia</b> (nenhuma protegida).` : ""} ${r.weight.toFixed(1)} kg registrados.</p><p class="muted">${r.newSpecies} espécies novas · ${r.records} recordes · componentes: madeira ${r.materials.madeira}, metal ${r.materials.metal}, fibra ${r.materials.fibra}.</p><p class="muted">Iscas consumidas: ceva ${r.baitUsed.ceva}, frutos ${r.baitUsed.fruit}, viva ${r.baitUsed.live}. Kits de preparo: ${r.kitsUsed || 0}.</p>${r.limited ? `<p class="muted">Ausência além do limite: ${Math.round(r.limited / 60)} min não foram simulados (o limite de ausência cresce com melhorias).</p>` : ""}${r.reason ? `<div class="notice">${reasons[r.reason] || esc(r.reason)}${recover[r.reason] ? ` <button class="link" data-action="${recover[r.reason][1]}">${recover[r.reason][0]} →</button>` : ""}</div>` : ""}<div class="session-species">${
-    Object.entries(r.species)
-      .map(
-        ([id, count]) =>
-          `<span>${fishThumb(+id, "small")} ${fish[id].name} <b>×${count}</b></span>`,
-      )
-      .join("") || '<p class="muted">Ainda sem capturas nesta sessão.</p>'
-  }</div></section>`;
+  const cell = (ic, label, value, cls = "") => `<div class="${cls}" title="${label}"><i>${ic}</i><b>${value}</b><small>${label}</small></div>`;
+  const tot = Math.max(1, r.captures + r.escaped), mini = (ic, label, v) => (v ? `<span class="chip" title="${label}">${ic} ${number(v)}</span>` : "");
+  return `<section class="panel session-report"><div class="shop-hero painted rep-hero" style="background-image:url('assets/art/janela/relatorio.webp')"><h2>${title}</h2><span title="Tempo">⏱️ ${Math.floor(r.elapsed / 60)} min</span></div>
+    <div class="rep-grid">${cell("🐟", "Capturas", number(r.captures), "big")}${cell("⭐", "XP", number(r.xp), "big")}${cell("🪙", "Entradas", "+" + number(r.coinsIn), "big")}${cell("🛒", "Gastos", "−" + number(r.coinsOut))}${cell("🔬", "Pesquisa", number(r.research || 0))}${cell("⚖️", "Peso", r.weight.toFixed(1) + " kg")}</div>
+    <div class="rep-bar" title="${number(r.attempts)} tentativas · ${number(r.escaped)} fugas"><i style="width:${((r.captures / tot) * 100).toFixed(0)}%"></i><span>🎯 ${((r.captures / tot) * 100).toFixed(0)}%</span></div>
+    <p class="chips">${mini("✨", "Espécies novas", r.newSpecies)}${mini("🏅", "Recordes", r.records)}${mini("🎒", "Guardadas", r.kept)}${mini("🪙", "Vendidas", r.sold)}${mini("🌊", "Soltas", r.released)}${mini("🔒", "Protegidas", r.protected)}${mini("📦", "Para encomenda", r.reserved)}${mini("🎒❗", "Soltas por mochila cheia (nenhuma protegida)", r.overflow)}${mini("🪵", "Madeira", r.materials.madeira)}${mini("⛓️", "Metal", r.materials.metal)}${mini("🧵", "Fibra", r.materials.fibra)}${mini("🪱", "Iscas usadas", r.baitUsed.ceva + r.baitUsed.fruit + r.baitUsed.live)}${mini("🧰", "Kits de preparo", r.kitsUsed)}</p>
+    ${r.limited ? `<p class="muted" title="O limite de ausência cresce com melhorias">⏳ ${Math.round(r.limited / 60)} min além do limite</p>` : ""}${r.reason ? `<div class="notice"><span>${reasons[r.reason] || esc(r.reason)}</span>${recover[r.reason] ? ` <button class="link" data-action="${recover[r.reason][1]}">${recover[r.reason][0]} →</button>` : ""}</div>` : ""}<div class="session-species">${Object.entries(r.species).map(([id, count]) => `<span>${fishThumb(+id, "small")} <span>${fish[id].name}</span> <b>×${count}</b></span>`).join("") || '<p class="sc-none">🎣 <small>Ainda sem capturas</small></p>'}</div></section>`;
 }
 export function afkView(s) {
   const d = draft && !s.auto && s.unlocked.includes(draft.area) ? draft : null,
     p = d ? { ...s.plan, area: d.area, target: d.target } : s.plan,
     area = d ? d.area : s.area,
     disabled = s.auto ? "disabled" : "";
-  return `<section class="panel"><div class="view-heading"><div><span class="tag">PLANO DE PESCA</span><h2>Prepare sua jornada automática</h2></div>${button("Ver relatório", "report")}</div>${d ? `<p class="notice">Rascunho do catálogo: ${areas[d.area][0]} · alvo ${s.records[d.target] ? fish[d.target].name : "espécie ainda não registrada"}. Nada foi aplicado: revise e salve o plano. A preferência aumenta a chance da espécie, não garante a captura. <button class="link" data-action="catalog-back">← Voltar ao catálogo</button></p>` : ""}<p class="muted">Escolha o destino de cada captura e até onde a rotina pode ir. Sempre há pesca gratuita quando as iscas acabam.</p><div class="preset-row">${button("Comércio contínuo", "preset:trade", s.auto)} ${button("Coleção protegida", "preset:collection", s.auto)} ${button("Pesquisa e soltura", "preset:research", s.auto)}</div><form id="plan-form"><fieldset ${disabled}><div class="form-grid"><label>Ambiente<select id="plan-area">${areas.map((a, i) => `<option value="${i}" ${selected(i, area)} ${s.unlocked.includes(i) ? "" : "disabled"}>${a[0]}${s.unlocked.includes(i) ? "" : " · bloqueado"}</option>`).join("")}</select></label><label>Modalidade<select id="plan-mode">${modes.map(([id, name]) => `<option value="${id}" ${selected(id, p.mode)}>${name}</option>`).join("")}</select></label><label>Técnica<select id="plan-technique">${techniques.map((t) => `<option value="${t.id}" ${selected(t.id, p.technique)} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name} · ${availableTechnique(s, t.id) ? "disponível" : "nível " + t.level + ", conjunto " + t.power}</option>`).join("")}</select></label><label>Isca<select id="plan-bait">${baitTypes.map((b) => `<option value="${b.id}" ${selected(b.id, p.bait)}>${b.name} · ${b.id === "natural" ? "ilimitada" : baitCount(s, b.id) + " un."}</option>`).join("")}</select></label><label>Espécie preferida<select id="plan-target"><option value="-1">Qualquer espécie</option>${fish
+  return `<section class="panel"><div class="shop-hero painted plan-hero" style="background-image:url('assets/art/janela/plano.webp')"><h2>Plano de pesca</h2>${button("📖 <span>Relatório</span>", "report")}</div>${d ? `<p class="notice">Rascunho do catálogo: ${areas[d.area][0]} · alvo ${s.records[d.target] ? fish[d.target].name : "espécie ainda não registrada"}. Nada foi aplicado: revise e salve o plano. A preferência aumenta a chance da espécie, não garante a captura. <button class="link" data-action="catalog-back">← Voltar ao catálogo</button></p>` : ""}<div class="path-grid plan-pre">${[["trade", "🪙", "Comércio contínuo"], ["collection", "📖", "Coleção protegida"], ["research", "🌊", "Pesquisa e soltura"]].map(([k, ic, n]) => `<button class="path" data-action="preset:${k}" ${s.auto ? "disabled" : ""}><i>${ic}</i><b>${n}</b></button>`).join("")}</div><form id="plan-form"><fieldset ${disabled}><div class="form-grid"><label><span class="fl">🗺️ <span>Ambiente</span></span><select id="plan-area">${areas.map((a, i) => `<option value="${i}" ${selected(i, area)} ${s.unlocked.includes(i) ? "" : "disabled"}>${a[0]}${s.unlocked.includes(i) ? "" : " · bloqueado"}</option>`).join("")}</select></label><label><span class="fl">🎮 <span>Modalidade</span></span><select id="plan-mode">${modes.map(([id, name]) => `<option value="${id}" ${selected(id, p.mode)}>${name}</option>`).join("")}</select></label><label><span class="fl">🎣 <span>Técnica</span></span><select id="plan-technique">${techniques.map((t) => `<option value="${t.id}" ${selected(t.id, p.technique)} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name} · ${availableTechnique(s, t.id) ? "disponível" : "nível " + t.level + ", conjunto " + t.power}</option>`).join("")}</select></label><label><span class="fl">🪱 <span>Isca</span></span><select id="plan-bait">${baitTypes.map((b) => `<option value="${b.id}" ${selected(b.id, p.bait)}>${b.name} · ${b.id === "natural" ? "∞" : baitCount(s, b.id) + " un."}</option>`).join("")}</select></label><label><span class="fl">🐟 <span>Espécie preferida</span></span><select id="plan-target"><option value="-1">Qualquer espécie</option>${fish
     .filter((f) => f.area === area)
     .map(
       (f) =>
         `<option value="${f.id}" ${selected(f.id, p.target)}>${f.name}</option>`,
     )
-    .join("")}</select></label><label>Destino padrão<select id="plan-action">${[
+    .join("")}</select></label><label><span class="fl">📦 <span>Destino padrão</span></span><select id="plan-action">${[
     ["keep", "Guardar"],
     ["sell", "Vender"],
     ["release", "Soltar"],
@@ -114,22 +97,22 @@ export function afkView(s) {
     )
     .join(
       "",
-    )}</select></label></div><h3>Proteções e limites</h3><div class="check-grid">${[
-    ["protectNew", "Guardar espécies novas"],
-    ["protectRecords", "Guardar novos recordes"],
-    ["protectRare", "Guardar raros (grau5)"],
-    ["autoBuy", "Reabastecer iscas automaticamente"],
-    ["stopOnFull", "Parar quando a mochila lotar"],
-    ["returnOnStop", "Retornar à vila ao concluir"],
-    ["autoObjectives", "Entregar/receber objetivos automaticamente"],
+    )}</select></label></div><div class="check-grid tog">${[
+    ["protectNew", "Guardar novas", "✨", "Guardar espécies novas"],
+    ["protectRecords", "Guardar recordes", "🏅", "Guardar novos recordes"],
+    ["protectRare", "Guardar raros", "💎", "Guardar raros (grau5)"],
+    ["autoBuy", "Repor iscas", "🪱", "Reabastecer iscas automaticamente"],
+    ["stopOnFull", "Parar se lotar", "🎒", "Parar quando a mochila lotar"],
+    ["returnOnStop", "Voltar à vila", "🏠", "Retornar à vila ao concluir"],
+    ["autoObjectives", "Receber prêmios", "🎁", "Entregar/receber objetivos automaticamente"],
   ]
     .map(
-      ([id, label]) =>
-        `<label><input id="plan-${id}" type="checkbox" ${checked(p[id])}> ${label}</label>`,
+      ([id, label, ic, tip]) =>
+        `<label title="${tip}"><input id="plan-${id}" type="checkbox" ${checked(p[id])}><i>${ic}</i><span>${label}</span></label>`,
     )
     .join(
       "",
-    )}</div><div class="form-grid"><label>Orçamento de iscas nesta sessão<input id="plan-spendLimit" type="number" min="0" max="100000" value="${p.spendLimit}"></label><label>Reserva mínima de ouro<input id="plan-reserveCoins" type="number" min="0" max="1000000" value="${p.reserveCoins}"></label><label>Parar após tentativas (0 = sem limite)<input id="plan-stopAfter" type="number" min="0" max="100000" value="${p.stopAfter}"></label></div><button type="submit" class="primary">Salvar plano</button></fieldset></form>${s.auto ? '<p class="notice">Pause a pesca para editar o plano. O orçamento e o relatório continuam ao retomar.</p>' : ""}${previewView(planPreview(s, capacity(s)))}<p class="muted tiny">Ausência limitada a ${offlineLimit(s)}h. Estoque, proteção e objetivos podem parar antes.</p><details><summary>Como técnicas e iscas mudam a pescaria</summary>${techniques.map((t) => `<p><b>${t.name}:</b> ${t.description}</p>`).join("")}${baitTypes.map((b) => `<p><b>${b.name}:</b> ${b.description}</p>`).join("")}<p>Preferência por espécie aumenta seu peso na seleção; não garante a captura. Proteções e reservas de encomenda têm prioridade sobre venda/soltura. Capturas protegidas nunca são descartadas automaticamente; a rotina para se não houver espaço.</p></details></section>${reportView(s.run.report)}`;
+    )}</div><div class="form-grid three"><label title="Orçamento de iscas nesta sessão"><span class="fl">🪱 <span>Gasto máximo</span></span><input id="plan-spendLimit" type="number" min="0" max="100000" value="${p.spendLimit}"></label><label title="Reserva mínima de ouro"><span class="fl">🪙 <span>Guardar ouro</span></span><input id="plan-reserveCoins" type="number" min="0" max="1000000" value="${p.reserveCoins}"></label><label title="Parar após tentativas (0 = sem limite)"><span class="fl">🛑 <span>Parar após</span></span><input id="plan-stopAfter" type="number" min="0" max="100000" value="${p.stopAfter}"></label></div><button type="submit" class="primary">Salvar plano</button></fieldset></form>${s.auto ? '<p class="notice">⏸ <span>Pause a pesca para editar</span></p>' : ""}${previewView(planPreview(s, capacity(s)))}<details><summary>Como técnicas e iscas mudam a pescaria</summary>${techniques.map((t) => `<p><b>${t.name}:</b> ${t.description}</p>`).join("")}${baitTypes.map((b) => `<p><b>${b.name}:</b> ${b.description}</p>`).join("")}<p>Preferência por espécie aumenta seu peso na seleção; não garante a captura. Proteções e reservas de encomenda têm prioridade sobre venda/soltura. Capturas protegidas nunca são descartadas automaticamente; a rotina para se não houver espaço.</p></details></section>${reportView(s.run.report)}`;
 }
 export function cupView(s, now = Date.now()) {
   const st = cupStatus(s, now),
@@ -167,7 +150,7 @@ export function relicsView(s) {
 export function activitiesView(s) {
   const active = contracts.find((c) => c.id === s.activities.contract?.id),
     e = s.activities.expedition;
-  return `${cupView(s)}${relicsView(s)}<section class="panel act-sec"><div class="act-hd"><span class="act-ic">📦</span><div><b>Encomendas da comunidade</b><small>aceite → pesque → entregue</small></div></div><div class="act-grid3">${contracts
+  return `${cupView(s)}${relicsView(s)}<section class="panel act-sec"><div class="shop-hero painted mural" style="background-image:url('assets/art/janela/mural.webp')"><h2>Encomendas da comunidade</h2><span>📜 ▸ 🎣 ▸ 🎁</span></div><div class="act-grid3">${contracts
     .map((c) => {
       const count = s.bag.filter((f) => f.id === c.fish).length,
         isActive = active?.id === c.id;
@@ -212,11 +195,12 @@ export function workshopExtras(s) {
     })
     .join("")}</div></section>`;
 }
+const spotArt = (i) => (i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`);
 export function researchView(s) {
-  return `<section class="panel research-panel"><span class="tag">CASA DA CIÊNCIA</span><h2>Conhecimento que volta ao rio <span class="tip" title="Estudar um espécime: +15 XP e 3 pontos. Modo Pesquisa: 1 ponto por soltura. 5 patamares por área (1, 5, 15, 40 e 100 estudos por espécie), cada um +2% XP e +0,5 de chance.">ⓘ</span></h2><div class="icon-row"><span class="chip big" title="Pontos de pesquisa">🔬 ${s.research.points}</span>${button("🎒 Espécimes", "bag")} ${button("📋 Plano", "preset:research", s.auto)} ${button("📖 Catálogo", "catalog")}</div><div class="grid rs-grid">${areas
+  return `<section class="panel research-panel"><div class="shop-hero painted" style="background-image:url('assets/art/janela/ciencia.webp')"><h2>Conhecimento que volta ao rio <span class="tip" title="Estudar um espécime: +15 XP e 3 pontos. Modo Pesquisa: 1 ponto por soltura. 5 patamares por área (1, 5, 15, 40 e 100 estudos por espécie), cada um +2% XP e +0,5 de chance.">ⓘ</span></h2><span title="Pontos de pesquisa">🔬 ${number(s.research.points)}</span></div><div class="icon-row">${button("🎒 <span>Espécimes</span>", "bag")} ${button("📋 <span>Plano</span>", "preset:research", s.auto)} ${button("📖 <span>Catálogo</span>", "catalog")}</div><div class="grid rs-grid">${areas
     .map((a, area) => {
       const progress = researchProgress(s, area);
-      return `<div class="card rs-card ${progress.canClaim ? "ready" : ""}"><h3>${a[0]}</h3><div class="rs-stars" title="Patamar ${progress.rank}/5">${"★".repeat(progress.rank)}<i>${"☆".repeat(5 - progress.rank)}</i></div><div class="pbar" title="Espécies com ${progress.threshold} estudos"><i style="width:${(progress.done / Math.max(1, progress.total)) * 100}%"></i><span>🔬 ${progress.done}/${progress.total} · ${progress.threshold}×</span></div><small class="rs-bonus">⭐ +${progress.rank * 2}% · 🎯 +${(progress.rank * 0.5).toFixed(1)}</small>${button(progress.rank === 5 ? "✓" : "▲ " + (progress.rank + 1), "project:" + area, !progress.canClaim)}</div>`;
+      return `<div class="card rs-card ${progress.canClaim ? "ready" : ""} ${s.unlocked.includes(area) ? "" : "locked"}"><i class="rs-pic" style="background-image:url('${spotArt(area)}')">${s.unlocked.includes(area) ? "" : "🔒"}</i><h3>${a[0]}</h3><div class="rs-stars" title="Patamar ${progress.rank}/5">${"★".repeat(progress.rank)}<i>${"☆".repeat(5 - progress.rank)}</i></div><div class="pbar" title="Espécies com ${progress.threshold} estudos"><i style="width:${(progress.done / Math.max(1, progress.total)) * 100}%"></i><span>🔬 ${progress.done}/${progress.total} · ${progress.threshold}×</span></div><small class="rs-bonus">⭐ +${progress.rank * 2}% · 🎯 +${(progress.rank * 0.5).toFixed(1)}</small>${button(progress.rank === 5 ? "✓" : "▲ " + (progress.rank + 1), "project:" + area, !progress.canClaim)}</div>`;
     })
     .join("")}</div></section>`;
 }
@@ -248,14 +232,16 @@ export function boatStyle(level) {
   const [atlas, k] = BOAT_ART[Math.max(0, Math.min(BOAT_ART.length, level) - 1)];
   return atlas === "boats-atlas2" ? `background-image:url('assets/art/boats-atlas2.webp');background-size:300% 100%;background-position:${k * 50}% 0` : `background-image:url('assets/art/boats-atlas.webp');background-size:${(2172 / [627, 645, 665][k]) * 100}% auto;background-position:${(([39, 754, 1470][k]) / (2172 - [627, 645, 665][k])) * 100}% ${(([308, 280, 154][k]) / (724 - [180, 214, 344][k])) * 100}%`;
 }
+const fmtPct = (n) => String(n).replace(".", ",");
+export const BOAT_PORT = [0, 1, 2, 3, 4, 8]; // porto de fundo de cada barco no estaleiro
 export function boatView(s, boats) {
   const next = boats.find((b) => b.level === s.boat + 1);
-  return `<section class="panel boat-panel"><h2>${icon("shipyard")} Frota</h2><p class="chips" title="Cada barco acelera o ciclo de pesca em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras."><span class="chip">⚡ +2,5%</span><span class="chip">⏱ +1h</span><span class="chip">🧭 barco 3: cabeceiras</span></p><div class="fleet">${boats
+  return `<section class="panel boat-panel"><h2>${icon("shipyard")} <span>Frota</span></h2><p class="chips" title="Cada barco acelera o ciclo de pesca em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras."><span class="chip">⚡ +${fmtPct(s.boat * 2.5)}%</span><span class="chip">🧭 barco 3: cabeceiras</span></p><div class="fleet">${boats
     .map((b) => {
       const own = s.boat >= b.level,
         isNext = next?.level === b.level;
       const style = boatStyle(b.level);
-      return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-bay"><span class="boat-img" style="${style}"></span></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓ construído") : "Nível " + b.minLevel}</span>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
+      return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-bay" style="background-image:url('assets/art/chegada/porto-${BOAT_PORT[b.level - 1]}.webp')"><span class="boat-img" style="${style}"></span></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓") : (level(s) < b.minLevel ? "🔒 " : "") + "⭐ " + b.minLevel}</span><small class="boat-fx">⚡ +${fmtPct(b.level * 2.5)}%</small>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
     })
     .join("")}</div>${!s.boat ? "<p>Construa primeiro a canoa acima.</p>" : ""}</section>`;
 }

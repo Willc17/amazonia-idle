@@ -149,20 +149,14 @@ export function screenContent(ctx) {
         `<section class="panel shop-panel"><h2>${icon("market")} Loja da Rosa</h2><div class="tile-grid"><div class="tile">${pix("racao", "big")}<h4>Ceva ×10</h4><p>+8 pontos de chance.</p><span class="lv">Estoque ${state.baitStock}</span>${costChips({ coins: 20 }, state)}${button("Comprar", "buy:bait", state.coins < 20)}${button(state.useBait ? "Desativar" : "Usar ceva", "bait-toggle")}</div><div class="tile">${pix("racao", "big")}<h4>Ração ×10</h4><p>+10 pontos e peixes maiores.</p><span class="lv">Estoque ${state.supplies.racao}</span>${costChips({ coins: 60 }, state)}${button("Comprar", "buy-bait:racao", state.coins < 60)}</div>${["madeira", "metal", "fibra"].map((m) => `<div class="tile">${pix(m, "big")}<h4>${m[0].toUpperCase() + m.slice(1)} ×5</h4><span class="lv">Você tem ${state.materials[m]}</span>${costChips({ coins: 30 }, state)}${button("Comprar", "buy:" + m, state.coins < 30)}</div>`).join("")}</div></section>`
       );
     case "guild":
-      return `<div class="panel guild-panel"><h2>Encontro das Águas · desafios do dia</h2><p>${button("Encomendas e expedições", "activities")}</p><span class="tag">INDIVIDUAL LOCAL · SEM ADVERSÁRIOS SIMULADOS</span><p class="muted">Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.</p><div class="grid">${categories.map((c) => `<div class="card"><h3>${c.name}</h3><p>${c.value(state).toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} ${c.unit}</p>${button(state.tournament.claims.includes(c.id) ? "Prêmio recebido" : "Receber " + c.reward + " ouro", "tournament:" + c.id, c.value(state) < c.goal || state.tournament.claims.includes(c.id))}</div>`).join("")}</div></div><div class="panel"><h2>Seu caminho</h2><p class="muted">Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.</p>${[
-        ["explorer", "Explorador · +15% XP de captura"],
-        ["guardian", "Guardião · soltura: 15 XP e 10 ouro"],
-        ["artisan", "Artesão · +1 componente a cada 5 capturas"],
-      ]
-        .map(([id, label]) =>
-          button(
-            (state.specialization === id ? "✓ " : "") + label,
-            "specialize:" + id,
-          ),
-        )
-        .join(
-          " ",
-        )}</div><div class="grid">${missions.map((m) => `<div class="card"><h3>${m.name}</h3><p>${m.text}</p><small>${Math.min(m.goal, m.value(state))}/${m.goal} · ${m.reward} ouro</small><br>${button(state.claims.includes(m.id) ? "Concluída" : "Receber recompensa", "mission:" + m.id, m.value(state) < m.goal || state.claims.includes(m.id))}</div>`).join("")}</div>`;
+      const DAY = { weight: ["⚖️", "tesouro"], count: ["🎣", "patrulha"], species: ["🐠", "resgate"] };
+      const PATH = [["explorer", "🧭", "Explorador", "+15% XP de captura"], ["guardian", "🛡️", "Guardião", "soltura: 15 XP e 10 ouro"], ["artisan", "🔧", "Artesão", "+1 componente a cada 5 capturas"]];
+      const MIS = { first: "🎣", release: "🌊", catalog: "📖", craft: "🔨", journey: "🗺️", master: "👑" };
+      const bar = (v, g) => `<span class="q-bar"><i style="width:${Math.min(100, (v / g) * 100).toFixed(0)}%"></i></span>`;
+      return `<button class="g-door" data-action="soc-sub:guilda" style="background-image:url('assets/art/guilda/sede-3.webp')"><b>Sua guilda</b><span>${gi("guild", 24)} ▶</span></button>
+        <div class="panel guild-panel"><h2 title="Três categorias gratuitas, uma recompensa por categoria por dia UTC. Capturas ausentes contam no dia em que ocorreram.">☀️ <span>Desafios do dia</span></h2><div class="day-grid">${categories.map((c) => { const v = c.value(state), got = state.tournament.claims.includes(c.id); return `<div class="day-card${got ? " got" : ""}" style="background-image:url('assets/art/missoes/${DAY[c.id]?.[1] || "patrulha"}.webp')"><b>${DAY[c.id]?.[0] || "🎯"} <span>${c.name}</span></b>${bar(v, c.goal)}<small>${v.toFixed(c.id === "weight" ? 1 : 0)} / ${c.goal} <span>${c.unit}</span></small>${button(got ? "✓" : `${gi("coin", 16)} +${c.reward}`, "tournament:" + c.id, v < c.goal || got)}</div>`; }).join("")}</div></div>
+        <div class="panel"><h2 title="Escolha livremente uma especialização. A troca é gratuita; somente o caminho ativo concede seu bônus.">🌿 <span>Seu caminho</span></h2><div class="path-grid">${PATH.map(([id, ic, name, fx]) => `<button class="path${state.specialization === id ? " on" : ""}" data-action="specialize:${id}" aria-pressed="${state.specialization === id}"><i>${ic}</i><b>${name}</b><small>${fx}</small></button>`).join("")}</div></div>
+        <div class="path-grid mis">${missions.map((m) => { const v = Math.min(m.goal, m.value(state)), got = state.claims.includes(m.id); return `<div class="path${got ? " on" : ""}"><i>${MIS[m.id] || "🎯"}</i><b>${m.name}</b><small>${m.text}</small>${bar(v, m.goal)}${button(got ? "✓" : `${gi("coin", 16)} +${m.reward}`, "mission:" + m.id, v < m.goal || got)}</div>`; }).join("")}</div>`;
     case "home":
       const decor = state.activities.decor,
         shown = furniture.filter((f) => decor.owned.includes(f.id) && !decor.hidden.includes(f.id)),
@@ -200,7 +194,7 @@ export function screenContent(ctx) {
     case "shipyard":
       return (
         (state.boat
-          ? `<section class="panel boat-style" style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg"><div class="shop-hero painted yard" style="background-image:url('assets/art/obra/barco.webp')"><span class="boat-img" style="${boatStyle(state.boat)}"></span><h2>${FLAGS[styleOf(state).flag]} ${boats.find((b) => b.level === state.boat)?.name || "Seu barco"}</h2><span>${"★".repeat(state.boat)}${"☆".repeat(Math.max(0, boats.length - state.boat))}</span></div>${pickerHtml(state, "boat", BOAT, "Cor do barco")}${pickerHtml(state, "flag", FLAGS, "Bandeira")}</section>`
+          ? `<section class="panel boat-style" style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg"><div class="shop-hero painted yard" style="background-image:url('assets/art/obra/barco.webp')"><span class="boat-img" style="${boatStyle(state.boat)}"></span><h2>${FLAGS[styleOf(state).flag]} <span>${boats.find((b) => b.level === state.boat)?.name || "Seu barco"}</span></h2><span>${"★".repeat(state.boat)}${"☆".repeat(Math.max(0, boats.length - state.boat))}</span></div>${pickerHtml(state, "boat", BOAT, "Cor do barco")}${pickerHtml(state, "flag", FLAGS, "Bandeira")}</section>`
           : `<section class="panel boat-panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
         `<div style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg" class="boat-tint">${boatView(state, boats)}</div>`
       );

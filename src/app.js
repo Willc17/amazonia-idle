@@ -431,7 +431,7 @@ async function socPost(route, body, reload = NEEDS[soc.sub], okMsg = "") {
 function socialAction(op, id) {
   const val = (sel) => document.querySelector?.(sel)?.value ?? "";
   switch (op) {
-    case "sub": soc.sub = id; if (id === "perfil") soc.profile = ""; socLoad(); break;
+    case "sub": if (tab !== "social") tab = "social"; soc.sub = id; if (id === "perfil") soc.profile = ""; socLoad(); break;
     case "rank": soc.rank = id; socLoad(["ranking"]); return;
     case "profile": soc.profile = id; soc.sub = "perfil"; socLoad(["profile"]); break;
     case "showcase": {
@@ -663,7 +663,7 @@ function runCommand(a, id = "", args = null) {
 function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
   if (["quest", "login", "weekly", "wchest", "track"].includes(a)) sound.play("reward");
-  if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
+  if (a === "travel") voyage({ img: `assets/art/chegada/porto-${regionOf(state.area)}.webp`, spot: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
   else if (["sell", "sell-all", "sell-grade", "sell-species", "item-sell"].includes(a) || ((a === "bulk" || a === "aqua") && id === "sell")) coinBurst(res.msg);
@@ -752,10 +752,10 @@ function levelUp(lv) {
 const windowTitles = {
   map: "MAPA DA BACIA", achievements: "CONQUISTAS", bag: "PEIXES", catalog: "CATÁLOGO", research: "CASA DA CIÊNCIA", activities: "ATIVIDADES",
   afk: "AUTOMAÇÃO AVANÇADA", report: "RELATÓRIO", market: "MERCADO DA ROSA", rmt: "♦ MERCADO RMT", wiki: "FISHPEDIA", workshop: "OFICINA DO BENTO",
-  guild: "ASSOCIAÇÃO", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "INVENTÁRIO", social: "COMUNIDADE",
+  guild: "GUILDA", home: "MINHA CASA", shipyard: "ESTALEIRO", aqua: "EQUIPE DE PEIXES", look: "VISUAL DO PESCADOR", pockets: "INVENTÁRIO", social: "COMUNIDADE",
 };
 // Atalhos entre telas relacionadas (mochila ↔ mercado ↔ ciência ↔ catálogo ↔ equipe).
-const WIN_SHORT = { rmt: "RMT", map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "associação", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
+const WIN_SHORT = { rmt: "RMT", map: "mapa", achievements: "conquistas", bag: "mochila", pockets: "mochila", catalog: "catálogo", research: "ciência", activities: "atividades", afk: "automação", report: "relatório", market: "mercado", workshop: "oficina", guild: "guilda", home: "casa", shipyard: "estaleiro", aqua: "equipe", look: "visual", social: "social" };
 const WIN_HINT = { map: "Escolha onde pescar. Pontos novos abrem conforme seu nível.", achievements: "Metas difíceis de longo prazo, com prêmio em ouro e pérolas.", bag: "Seus peixes pescados: venda, estude ou recrute para a equipe.", pockets: "Seus peixes pescados: venda, estude ou recrute para a equipe.", catalog: "Todas as espécies do mundo. Descubra para completar a coleção.", research: "Estude peixes para ganhar bônus permanentes de pesca.", activities: "Missões do dia, metas da semana e prêmios para coletar.", afk: "Regras do que fazer com os peixes enquanto você está fora.", report: "O que aconteceu enquanto você estava fora.", market: "Compre iscas e equipamentos; venda o que pescou.", workshop: "Melhore vara, linha e barco para pegar peixes melhores.", guild: "Junte-se a outros pescadores e dispute em grupo.", home: "Seu canto: decoração e descanso.", shipyard: "Barcos para chegar a águas mais distantes.", aqua: "Peixes que lutam por você: alimente, evolua e mande em missões.", look: "Mude o visual do seu pescador.", social: "Amigos, ranking e chat com outros jogadores." };
 const WIN_LINKS = { bag: ["market", "research", "aqua"], pockets: ["market", "research", "aqua"], market: ["bag", "workshop"], research: ["catalog", "bag"], catalog: ["research", "map"], workshop: ["market", "bag"], aqua: ["bag", "map"], map: ["catalog", "fish"], activities: ["achievements", "research"], achievements: ["activities"] };
 const WIN_IC = { rmt: "shop", bag: "backpack", pockets: "backpack", market: "shop", research: "book", catalog: "book", workshop: "hook", aqua: "team", map: "arena", fish: "fish", activities: "target", achievements: "trophy" };

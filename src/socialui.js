@@ -9,6 +9,8 @@ import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
 import { cosmetic } from "./cosmetics.js";
 import { ITEM_IC } from "./aquaui.js";
 import { fishThumb } from "./art.js";
+import { plateFor } from "./panels.js";
+import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js";
 import { stickerBar, stickerOf, stickerOr } from "./stickers.js";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
@@ -97,21 +99,16 @@ function chatTab(d, hasGuild, me) {
     ${stickerBar('data-action="soc-chat-stk:')}<p class="say-row"><input id="soc-chat-text" maxlength="200" aria-label="mensagem" placeholder="Seja gentil. Sem links, sem venda por dinheiro real."> <button class="primary" data-action="soc-chat-send">Enviar</button></p>
     <p class="muted"><small>Palavrões são filtrados. Denúncias vão para a moderação. Nunca passe sua senha.</small></p></section>`;
 }
-function guildTab(d) {
+function guildTab(d, me) {
   if (!d) return "<p>Carregando guildas…</p>";
-  const g = d.mine;
-  const war = d.wars?.[0];
-  const tr = d.territory || { owners: {}, live: {} }, own = Object.entries(tr.owners || {}), live = Object.entries(tr.live || {});
-  const terrHtml = `<h4>🗺️ Guerra de território</h4><p class="chips" title="No sábado (horário de Manaus) cada peixe pescado vale 1 ponto para a guilda naquele mapa. Quem fizer mais domina o mapa por uma semana."><span class="chip">${tr.warDay ? "🔥 Guerra aberta!" : "🗓️ Sábado"}</span><span class="chip">🐟 1 = 1 ponto</span><span class="chip">🚩 +10% ${gi("coin", 16)}</span></p>
-    ${live.length ? `<table class="aq-stats">${live.slice(0, 12).map(([ar, rows]) => `<tr><td>${esc(areas[ar]?.[0] || "Mapa")}</td><td>${rows.map((r) => `${r.mine ? "<b>" : ""}[${esc(r.tag)}] ${fmt(r.pts)}${r.mine ? "</b>" : ""}`).join(" · ")}</td></tr>`).join("")}</table>` : ""}
-    ${own.length ? `<p><b>Donos desta semana:</b></p><table class="aq-stats">${own.map(([ar, o]) => `<tr${o.mine ? ' class="terr-mine"' : ""}><td>🚩 ${esc(areas[ar]?.[0] || "Mapa")}</td><td>[${esc(o.tag)}] ${esc(o.name)}</td><td>${fmt(o.pts)} pts</td></tr>`).join("")}</table>` : '<p class="muted">Nenhum mapa tem dono ainda. O primeiro sábado decide.</p>'}`;
-  const warHtml = war ? `<h4>Última guerra (${esc(war.day)})</h4><table class="aq-stats">${war.rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}º</td><td>[${esc(r.tag)}] ${esc(r.name)}</td><td>${fmt(r.score)} pts</td><td>+${r.gp} GP</td></tr>`).join("")}</table>` : "<p class='muted'>A guerra de guildas é diária (virada do dia UTC): conta o poder das 15 melhores defesas de arena de cada guilda inscrita.</p>";
+  const g = d.mine, terrHtml = territoryMap(d.territory, plateFor), warHtml = warPodium(d.wars?.[0]);
   if (!g)
-    return `<section><p class="chips"><span class="chip" title="Custo para criar">${gi("guild", 16)} Criar: ${gi("coin", 16)} 100.000</span></p><p><input id="soc-g-name" placeholder="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" maxlength="4" size="5"> <button data-action="soc-guild:create">Criar</button></p>
-      <table class="aq-stats">${d.list.map((x) => `<tr><td>[${esc(x.tag)}] ${esc(x.name)}</td><td>${x.members}/50</td><td>${x.gp} GP</td><td>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : "fechada"}</td></tr>`).join("") || "<tr><td>Nenhuma guilda ainda.</td></tr>"}</table>${warHtml}${terrHtml}</section>`;
-  return `<section><div class="guild-head"><h3>[${esc(g.tag)}] ${esc(g.name)}</h3><p class="chips"><span class="chip" title="Líder">${gi("crown", 16)} ${esc(g.owner)}</span>${g.boost ? `<span class="chip" title="Boost dos companheiros">${gi("xp", 16)} +10% até ${new Date(g.boost).toLocaleDateString("pt-BR")}</span>` : ""}</p></div>
-    <p><input id="soc-g-amount" type="number" min="1000" value="10000"> <button data-action="soc-guild:donate">Doar ao banco</button> <button data-action="soc-guild:boost" title="+10% XP dos companheiros por 7 dias; usa 2.000.000 do banco">${gi("xp", 16)} Boost 7 dias · ${gi("bank", 16)} 2.000.000</button> <button data-action="soc-guild:leave">Sair</button></p>
-    <table class="aq-stats">${g.members.sort((a, b) => b.online - a.online || b.power - a.power).map((m) => `<tr><td><span class="${m.online ? "dot-on" : "dot-off"}">●</span> <a href="#" data-action="soc-profile:${esc(m.username)}">${esc(m.username)}</a></td><td>${esc(m.role)}</td><td>Nv ${m.level}</td><td>poder ${fmt(m.power)}</td><td><button class="mini" data-action="soc-guild-kick:${esc(m.username)}">remover</button></td></tr>`).join("")}</table>${warHtml}${terrHtml}</section>`;
+    return `<section><div class="hall-steps wide" title="A sede cresce com as guerras">${HALL.map((x, i) => `<i class="on" style="background-image:url('${hallArt(i)}')"><b>${x[0]}</b></i>`).join("")}</div>
+      <p class="g-new"><input id="soc-g-name" placeholder="Nome da guilda" aria-label="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" aria-label="TAG" maxlength="4" size="5"> <button class="primary" data-action="soc-guild:create" title="Custo para criar: 100.000 de ouro"><span>Criar</span> · ${gi("coin", 16)} 100.000</button></p>
+      <div class="g-list">${d.list.map((x) => `<div class="gl">${flag(x.tag)}<b data-raw>${esc(x.name)}</b><small>${gi("friends", 14)} ${x.members}/50 · ${gi("medal", 14)} ${fmt(x.gp)}</small>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : '<small title="fechada">🔒</small>'}</div>`).join("") || '<p class="sc-none">🏕️ <small>Nenhuma guilda ainda</small></p>'}</div>${warHtml}${terrHtml}</section>`;
+  return `<section>${hallHero(g)}
+    <div class="g-bank"><span class="chip" title="Banco">${gi("bank", 18)} ${fmt(g.bank)}</span>${g.boost ? `<span class="chip" title="Boost dos companheiros">${gi("xp", 16)} +10% · ${new Date(g.boost).toLocaleDateString("pt-BR")}</span>` : ""}<input id="soc-g-amount" type="number" min="1000" value="10000" aria-label="Ouro para doar"> <button class="primary" data-action="soc-guild:donate">${gi("coin", 16)} <span>Doar</span></button>${g.owner === me ? ` <button data-action="soc-guild:boost" title="+10% XP dos companheiros por 7 dias; usa 2.000.000 do banco">${gi("xp", 16)} +10% · 7d · ${gi("bank", 16)} 2.000.000</button>` : ""} <button class="linkish" data-action="soc-guild:leave">Sair da guilda</button></div>
+    ${memberCards(g, me)}${warHtml}${terrHtml}</section>`;
 }
 function tourneyTab(d) {
   if (!d) return "<p>Carregando torneios…</p>";
@@ -163,10 +160,10 @@ export function socialScreen(s, { online, vip, me }) {
     : soc.sub === "perfil" ? profileTab(s, d.profile, me)
     : soc.sub === "amigos" ? friendsTab(d.friends)
     : soc.sub === "chat" ? chatTab(d.chat, !!d.guild?.mine, me)
-    : soc.sub === "guilda" ? guildTab(d.guild)
+    : soc.sub === "guilda" ? guildTab(d.guild, me)
     : soc.sub === "torneios" ? tourneyTab(d.tourney)
     : soc.sub === "itens" ? itemsTab(s, d.items)
     : passTab(s, vip);
-  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${soc.sub === "passe" ? "" : sceneBanner(soc.sub, heroExtra(d))}${body}</div>`;
+  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${soc.sub === "passe" || (soc.sub === "guilda" && d.guild?.mine) ? "" : sceneBanner(soc.sub, heroExtra(d))}${body}</div>`;
 }
 export { cosmetic };

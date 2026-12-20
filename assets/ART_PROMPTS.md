@@ -143,3 +143,7 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - evento/s-{carnaval,parintins,junina,piracema}.webp e janela/{inicial,diario,volta,bau}.webp: duas folhas 2×2 do Flow (20/12/2026), sem pessoas.
 - ficha/{correnteza,lama,coral,abissal,gelo,tropical}.webp: folha 3×2 do Flow (20/12/2026), palcos subaquáticos vazios por elemento.
 - oficina/{bancada,forja,essencia}.webp e ficha/ninho.webp: folha 2×2 do Flow, sem pessoas. oficina/pecas.webp: folha 5×4 do Flow (vara, molinete, linha, anzol, isca × 4 faixas), fundo removido em Python.
+- boats-atlas2.{webp,png}: barcos 4–6 refeitos no Flow (20/12/2026), folha 3×1 em fundo magenta, recortada em Python; substitui a versão ComfyUI.
+- chegada/porto-0..9.webp: folha 5×2 do Flow (20/12/2026), um cais por região, sem pessoas nem barcos.
+- guilda/sede-0..4.webp e guilda/territorio.webp: folha 3×2 do Flow (20/12/2026), a mesma ilha com a sede crescendo.
+- janela/{plano,relatorio,ciencia,mural,rede,museu}.webp: folha 3×2 do Flow (20/12/2026), sem pessoas.
