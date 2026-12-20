@@ -75,7 +75,7 @@ import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js";
 import { nextStep, nextStepHtml } from "./nextstep.js";
 import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
 import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
-import { socialScreen, soc, NEEDS } from "./socialui.js";
+import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
@@ -214,10 +214,13 @@ function ask(s, pic = "❔") {
   }));
 }
 function toast(s) {
-  $("toast").textContent = t(s);
-  $("toast").style.display = "block";
+  const el = $("toast");
+  el.textContent = t(s);
+  el.style.display = "block";
+  // Camada do topo do navegador: sem isto o aviso ficava atrás dos painéis e das janelas. Reabrir põe por cima da última janela.
+  try { el.hidePopover?.(); el.showPopover?.(); } catch { /* navegador antigo: vale o z-index */ }
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => ($("toast").style.display = "none"), 3500);
+  toast.timer = setTimeout(() => { el.style.display = "none"; try { el.hidePopover?.(); } catch { /* já fechado */ } }, 3500);
 }
 function ownsSession() {
   if (sessionConflict) return false;
@@ -380,7 +383,7 @@ function starterNudge() {
 }
 let nearbyAt = 0;
 async function loadNearby() {
-  if (!online.on || Date.now() - nearbyAt < 30000) return;
+  if (!online.on || isGuest() || Date.now() - nearbyAt < 30000) return;
   nearbyAt = Date.now();
   const el = $("nearby"); if (!el) return;
   try {
@@ -427,6 +430,7 @@ async function socLoad(which = NEEDS[soc.sub] || []) {
     if (m.status === 200) soc.me = m.json.username || "";
   }
   for (const k of which) {
+    if (isGuest() && ACCOUNT_ONLY.includes(k)) continue;
     let r;
     if (k === "ranking") r = await cloudRanking(soc.rank);
     else if (k === "profile") r = await cloudProfile(soc.profile || soc.me);
@@ -434,10 +438,10 @@ async function socLoad(which = NEEDS[soc.sub] || []) {
     else if (k === "dm") r = soc.dmWith ? await cloudSocialGet("dm", "with=" + encodeURIComponent(soc.dmWith)) : null;
     else if (k === "items") r = await cloudSocialGet("items", soc.itemSel ? "item=" + soc.itemSel : "");
     else r = await cloudSocialGet(k);
-    if (r) soc.data[k] = r.status === 200 ? r.json : null;
+    keepReply(soc.data, k, r);
     if (k === "wboss" && r?.status === 200) cheerBoss(r.json);
   }
-  if (soc.sub === "chat" && !soc.data.guild) {
+  if (soc.sub === "chat" && !soc.data.guild && !isGuest()) {
     const g = await cloudSocialGet("guild");
     if (g.status === 200) soc.data.guild = g.json;
   }
@@ -824,7 +828,7 @@ function meStatus(now = Date.now()) {
 }
 async function refreshMarket() {
   if (!online.on) return;
-  const [r, t, wd] = await Promise.all([cloudMarket(), cloudTrade(), cloudWithdrawInfo()]);
+  const [r, t, wd] = await Promise.all([cloudMarket(), isGuest() ? { status: 0 } : cloudTrade(), cloudWithdrawInfo()]);
   if (r.status === 200) setServerMarket(r.json);
   if (t.status === 200) setTradeView(t.json);
   if (wd.status === 200) setWithdrawView(wd.json);
@@ -1007,6 +1011,11 @@ function render() {
     (win
       ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ <span>${WIN_SHORT[winHistory.at(-1)] || "voltar"}</span></button>` : ""}<b>${windowTitles[tab] || "Menu"}${WIN_HINT[tab] ? `<small class="win-hint">${WIN_HINT[tab]}</small>` : ""}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
+  // Abas que rolam para o lado: a aba atual fica sempre à vista.
+  if (!keep) for (const bar of document.querySelectorAll?.("#content .aq-tabs") || []) {
+    const on = bar.querySelector?.(".active");
+    if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += on.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - on.offsetWidth) / 2;
+  }
   if (oldStage) {
     // Mantém o palco animado da caça vivo entre atualizações (a animação não reinicia).
     const fresh = document.querySelector?.("#content .aq-stage");

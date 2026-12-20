@@ -5,6 +5,7 @@ import { bagNota, MARKET_NOTA } from "./aquarium.js";
 import { fish } from "./data.js";
 import { fishThumb } from "./art.js";
 import { loginGate } from "./gameicons.js";
+import { isGuest } from "./cloud.js";
 import { gradeBadge } from "./quality.js";
 
 let view = null;
@@ -127,6 +128,7 @@ export function rmtView(state, online) {
   curState = state;
   const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
   if (!online) return loginGate("♦ Mercado RMT", [["fish", "venda"], ["gem", "compre"], ["friends", "jogadores"]], "lendas/mercado");
+  if (isGuest()) return loginGate("♦ Mercado RMT", [["fish", "venda"], ["gem", "compre"], ["friends", "jogadores"]], "lendas/mercado", "Criar conta");
   if (!trade) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">⏳</p></section>`;
   const U = rmtUi, fid = mf?.id || state.bag.find((c) => c.uid === mf?.uid)?.id;
   const kindOf = (l) => (l.kind === "tank" ? "tank" : l.companion ? "companion" : "fish");

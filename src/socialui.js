@@ -1,4 +1,5 @@
 import { gi, itemPic, loginGate } from "./gameicons.js";
+import { isGuest } from "./cloud.js";
 import { sceneBanner } from "./scenes.js";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
@@ -25,6 +26,10 @@ export const SUBS = [
   ["chat", "Chat"], ["guilda", "Guilda"], ["torneios", "Torneios"], ["itens", "Mercado de itens"],
 ];
 // Quais dados cada sub-aba precisa buscar no servidor.
+// Abas que o servidor só libera para quem criou conta (o convidado vê o convite, sem pedir nada à toa).
+export const ACCOUNT_ONLY = ["wboss", "profile", "friends", "dm", "chat", "guild", "tourney", "items"];
+// Guarda a resposta do servidor: 200 fica na tela; qualquer erro limpa.
+export const keepReply = (data, k, r) => { if (r) data[k] = r.status === 200 ? r.json : null; };
 export const NEEDS = { votar: ["vote"], chefe: ["wboss"], ranking: ["ranking"], perfil: ["profile"], amigos: ["friends"], chat: ["chat"], guilda: ["guild"], torneios: ["tourney"], itens: ["items"] };
 
 // Prêmio em ícones; o texto completo fica no título.
@@ -157,6 +162,7 @@ export function socialScreen(s, { online, vip, me }) {
   const needsOnline = soc.sub !== "passe";
   const body = needsOnline && !online
     ? loginGate("Comunidade", [["friends", "amigos"], ["guild", "guilda"], ["ranking", "ranking"]], "janela/rede")
+    : isGuest() && (NEEDS[soc.sub] || []).some((k) => ACCOUNT_ONLY.includes(k)) ? loginGate(SUBS.find(([id]) => id === soc.sub)[1], [["friends", "amigos"], ["guild", "guilda"], ["tower", "torneios"]], "janela/rede", "Criar conta")
     : soc.sub === "votar" ? voteTab(d.vote, me)
     : soc.sub === "chefe" ? wbossTab(d.wboss)
     : soc.sub === "ranking" ? rankTab(d.ranking)
