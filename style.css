@@ -3616,3 +3616,7 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .aq-stats a[data-action^="soc-profile"] { display: inline-block; padding: 6px 4px; min-height: 30px; box-sizing: border-box; }
 @media (max-width: 760px) { .port-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .port-door { min-height: 110px; font-size: 14px; } .th-frame { width: calc(50% - 6px); box-sizing: border-box; } }
 .th-frame { position: relative; } .th-frame:not(.add) > button { position: absolute; top: -10px; right: -10px; width: 34px; min-height: 34px; height: 34px; padding: 0; border-radius: 50%; background: #3a1d1ddd; color: #ffd9d0; } 
+.shop-tabs { margin-bottom: 12px; } .shop-tabs button { flex: 1; min-width: 0; } .founder .pack-art { display: block; } .shop-hero.gate { min-height: 130px; margin-bottom: 10px; }
+.founder-shop .tile-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } .founder-shop .founder-terms { margin-top: 14px; }
+@media (max-width: 760px) { .shop-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 4px; padding: 4px; } .shop-tabs button, .shop-tabs button span { font-size: 10px; overflow-wrap: normal; } .shop-tabs button { padding: 6px 1px; } }
+#content nav.shop-tabs { position: static !important; bottom: auto; left: auto; right: auto; scroll-margin-top: 8px; }

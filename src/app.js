@@ -90,7 +90,7 @@ import { setWalletView, walletView, shopItems } from "./premium.js";
 import { setServerConfig } from "./premium.js";
 import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js";
 import { bagUi, filteredBag } from "./bagview.js";
-import { screenContent } from "./screens.js";
+import { screenContent, shopUi } from "./screens.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
 import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
@@ -824,6 +824,7 @@ async function tradeAction(a, id) {
 function navigate(to) {
   bagUi.focus = ""; // ficha da mochila fecha ao trocar de aba
   if (to === "market" || to === "rmt") refreshMarket();
+  if (to === "market" && tab !== "market") shopUi.tab = "vender";
   if (to === "social") setTimeout(() => socLoad(), 0);
   if (["town", "fish"].includes(tab)) windowReturn = focusDescriptor(document.activeElement);
   // Histórico de janelas: fechar volta para a janela anterior, não para a pesca.
@@ -1164,7 +1165,8 @@ document.addEventListener("click", (e) => {
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
-  if (a === "vip-shop") { $("modal").close?.(); navigate("market"); setTimeout(() => document.querySelector(".vip-tile")?.scrollIntoView({ block: "center" }), 300); return; }
+  if (a === "shop-tab") { shopUi.tab = id; contentDirty = true; render(); const n = document.querySelector(".shop-tabs"); if (n && n.getBoundingClientRect().top > innerHeight * 0.45) n.scrollIntoView({ block: "start", behavior: visualPreferences.reduced ? "auto" : "smooth" }); return; }
+  if (a === "vip-shop") { $("modal").close?.(); navigate("market"); shopUi.tab = "diamantes"; contentDirty = true; render(); setTimeout(() => document.querySelector(".vip-tile")?.scrollIntoView({ block: "center" }), 300); return; }
   if (a === "wiki") { wikiUi.ch = id; contentDirty = true; render(); document.querySelector(".wk-main")?.scrollTo?.(0, 0); return; }
   if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
   if (a === "bank-send") {
@@ -1432,7 +1434,7 @@ function hadAccount() {
   } catch { return false; }
 }
 function accountForms() {
-  return `<div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
+  return `<div class="shop-hero painted gate" style="background-image:url('assets/art/janela/portal.webp')"><h3>☁️ <span>Sua conta</span></h3></div><div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
 }
 // Mostra a resposta logo abaixo do botão, com "carregando" e aviso de servidor acordando (Render gratuito leva até ~1 min).
 function withBusy(btn, msgId, fn) {
@@ -1777,7 +1779,7 @@ function pullTick() {
   box.dataset.end = left < 6000 ? "1" : "";
 }
 async function pullClick(e) {
-  if (e.target.closest?.("[data-pull-vip]")) { e.preventDefault(); document.querySelector('[data-tab="market"]')?.click(); return; }
+  if (e.target.closest?.("[data-pull-vip]")) { e.preventDefault(); navigate("market"); shopUi.tab = "diamantes"; contentDirty = true; render(); return; }
   if (!e.target.closest?.("[data-pull]") || pullUi.busy) return;
   const box = document.getElementById("pull-box");
   const at = Date.now() + (online.skew || 0);

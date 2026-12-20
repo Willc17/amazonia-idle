@@ -2,7 +2,7 @@
 // npc = índice em assets/art/npcs.png (Rosa 0, Bento 1, Joaquim 2, Lia 3, Caio 4, Nara 5).
 export const interiors = {
   market: { npc: 0, npcX: 50, say: "Peixe fresco vira ouro aqui no balcão!", spots: [
-    ["Balcão de venda", 20, 58, "jump:.sell-counter", "coin"], ["Iscas e materiais", 76, 60, "jump:.shop-panel", "live"], ["Pérolas", 47, 18, "jump:.gem-shop", "fragment"] ] },
+    ["Balcão de venda", 20, 58, "shop-tab:vender", "coin"], ["Iscas e materiais", 76, 60, "shop-tab:suprimentos", "live"], ["Pérolas", 47, 18, "shop-tab:perolas", "fragment"] ] },
   workshop: { npc: 1, npcX: 58, say: "Traga madeira e metal que eu deixo tua vara afiada.", spots: [
     ["Bancada · equipamento", 32, 58, "jump:.gear-panel", "rodpix"], ["Fabricação", 86, 66, "jump:.craft-panel", "parts"], ["Melhorias", 76, 28, "jump:.improve-panel", "star"] ] },
   guild: { npc: 5, npcX: 60, say: "As encomendas da comunidade estão no quadro.", spots: [
@@ -17,5 +17,5 @@ export function interiorScene(tab, pix) {
   if (!it) return "";
   return `<p class="interior-dialogue">${it.say}</p><section class="interior" aria-label="Interior" style="background-image:url('assets/art/interiors/${tab}.jpg')"><span class="npc-in" aria-hidden="true" style="left:${it.npcX}%;background-position:${it.npc * 20}% 0"></span>${it.spots
     .map(([label, x, y, act, ic]) => `<button class="hotspot ${x < 20 ? "edge-start" : x > 80 ? "edge-end" : ""}" aria-label="${label}" style="left:${x}%;top:${y}%" data-action="${act}">${pix(ic)}<span class="spot-label" aria-hidden="true">${label}</span></button>`)
-    .join("")}</section><nav class="interior-actions" aria-label="Serviços deste local">${it.spots.map(([label,,,act,ic]) => `<button data-action="${act}">${pix(ic)}<span>${label}</span></button>`).join("")}</nav>`;
+    .join("")}</section>${tab === "market" ? "" : `<nav class="interior-actions" aria-label="Serviços deste local">${it.spots.map(([label,,,act,ic]) => `<button data-action="${act}">${pix(ic)}<span>${label}</span></button>`).join("")}</nav>`}`;
 }
