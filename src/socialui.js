@@ -8,6 +8,8 @@ import * as A from "./aquarium.js";
 import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
 import { cosmetic } from "./cosmetics.js";
 import { ITEM_IC } from "./aquaui.js";
+import { fishThumb } from "./art.js";
+import { stickerBar, stickerOf, stickerOr } from "./stickers.js";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
 export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", itemF: "todos", profile: "" };
@@ -63,30 +65,36 @@ function rankTab(d) {
     <div class="rank-wrap"><table class="aq-stats">${d.top.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" data-action="soc-profile:${esc(r.username)}">${esc(r.username)}</a>${r.online ? " <span class='dot-on'>●</span>" : ""}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</td><td>${val(r)} ${unit}</td></tr>`).join("")}</table>
     <aside class="highlights"><b>DESTAQUES</b>${hl.map(([k, n]) => d.highlights[k] ? `<div><small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
 }
+// Cartão do peixe na vitrine: arte, elemento, nível e poder; o texto completo fica no título.
+const showCard = (c) => { const E = C.ELEMENTS[c.element]; return `<div class="sc-fish rr${fish[c.id]?.rarity || 1}${c.special ? " special" : ""}" style="--elc:${E.color}" title="${esc(c.name)} · ${esc(c.phase)} · ${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}"><span class="sc-lv">Nv ${c.lv}</span><span class="sc-el">${E.icon}</span>${fishThumb(c.id, "sc-pic")}<b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>★ ${c.nota.toFixed(1)} · ⚔ ${fmt(c.power)}</small></div>`; };
+const face = (name, on) => `<span class="fr-face${on ? " on" : ""}" style="--h:${[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)}" aria-hidden="true">${esc(String(name).slice(0, 1).toUpperCase())}</span>`;
 function profileTab(s, d, me) {
   const mine = !soc.profile || soc.profile === me;
   const list = s.aqua?.list || [], show = s.profile?.show || [];
-  const head = d ? `<div class="prof-head"><canvas class="avatar-canvas" ${mine ? "data-look-avatar" : ""} data-frame="${esc(d.look?.frame || "")}" width="110" height="130"></canvas><div><h3>${esc(d.username)} ${d.online ? "<span class='dot-on'>●</span>" : ""}</h3><p>Pescador nível <b>${d.level}</b>${d.guild ? " · guilda " + esc(d.guild) : ""}</p><p class="bio">${esc(d.bio || "Sem descrição.")}</p>${d.titles?.length ? `<p><small>Títulos: ${d.titles.map(esc).join(" · ")}</small></p>` : ""}</div></div>
-    <div class="aq-grid">${d.show.map((c) => `<div class="aq-card${c.special ? " special" : ""}"><b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>Nv ${c.lv} · ${esc(c.phase)} · ${C.ELEMENTS[c.element].icon}</small><small>${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}</small></div>`).join("") || "<small>Vitrine vazia.</small>"}</div>
-    ${d.wall?.length ? `<h4>🏆 Parede de troféus</h4><div class="aq-grid">${d.wall.map((w) => `<div class="aq-card"><b>${esc(fish[w.id]?.name || "Peixe")}</b><small>${esc(w.weight)} kg</small></div>`).join("")}</div>` : ""}
-    <div class="stat-row">${[["Espécies", d.species], ["Capturas", d.caught], ["Abates", d.kills], ["Poder do time", d.power], ["Arena (Elo)", d.elo ?? "—"]].map(([n, v]) => `<div class="stat-box"><b>${typeof v === "number" ? fmt(v) : esc(v)}</b><small>${n}</small></div>`).join("")}</div>` : "<p>Carregando ficha…</p>";
-  const edit = mine ? `<details><summary>Editar vitrine e descrição</summary><p><textarea id="soc-bio" aria-label="Sua bio (até 140 letras)" placeholder="Conte algo sobre você…" maxlength="140" rows="2">${esc(s.profile?.bio || "")}</textarea></p><div class="aq-grid">${list.map((c) => `<label class="aq-card"><input type="checkbox" class="soc-show" value="${esc(c.uid)}" ${show.includes(c.uid) ? "checked" : ""}> ${esc(fish[c.id].name)} nv ${c.lv}</label>`).join("") || "<small>Adote peixes no Aquário para exibir.</small>"}</div><button data-action="soc-showcase">Salvar (até 6)</button></details>` : `<p><button data-action="soc-friend-add:${esc(d?.username)}">Adicionar amigo</button> <button data-action="soc-profile:">Voltar à minha ficha</button></p>`;
+  const stats = d ? [["fish", "Espécies", d.species], ["hook", "Capturas", d.caught], ["sword", "Abates", d.kills], ["team", "Poder do time", d.power], ["trophy", "Arena (Elo)", d.elo ?? "—"]] : [];
+  const head = d ? `<div class="id-card"><div class="id-pic"><canvas class="avatar-canvas" ${mine ? "data-look-avatar" : `data-look-of="${esc(JSON.stringify(d.look || {}))}"`} data-frame="${esc(d.look?.frame || "")}" width="110" height="130"></canvas><span class="id-lv" title="Pescador nível ${d.level}">${d.level}</span></div>
+      <div class="id-info"><h3 data-raw>${esc(d.username)} ${d.online ? "<span class='dot-on'>●</span>" : ""}</h3>${d.guild ? `<span class="id-tag">${gi("guild", 18)} ${esc(d.guild)}</span>` : ""}${(d.titles || []).map((t) => `<span class="id-tag gold">${gi("medal", 18)} ${esc(t)}</span>`).join("")}${d.bio ? `<p class="bio" data-raw>“${esc(d.bio)}”</p>` : ""}</div></div>
+    <div class="id-stats">${stats.map(([ic, n, v]) => `<div title="${n}">${gi(ic, 26)}<b>${typeof v === "number" ? fmt(v) : esc(v)}</b><small>${n}</small></div>`).join("")}</div>
+    <h4 class="sc-h">${gi("fish", 20)} <span>Vitrine</span></h4><div class="sc-row">${d.show.map(showCard).join("") || `<div class="sc-none">${gi("fish", 34)}<small>${mine ? "Sua vitrine está vazia" : "Vitrine vazia."}</small></div>`}</div>
+    ${d.wall?.length ? `<h4 class="sc-h">${gi("trophy", 20)} <span>Parede de troféus</span></h4><div class="wall-row">${d.wall.map((w) => `<div class="wall-fish" title="${esc(fish[w.id]?.name || "Peixe")}">${fishThumb(w.id, "sc-pic")}<small>${esc(w.weight)} kg</small></div>`).join("")}</div>` : ""}` : "<p>Carregando ficha…</p>";
+  const edit = mine ? `<details class="sc-edit"><summary>Editar vitrine e bio</summary><p><textarea id="soc-bio" aria-label="Sua bio (até 140 letras)" placeholder="Conte algo sobre você…" maxlength="140" rows="2">${esc(s.profile?.bio || "")}</textarea></p><div class="sc-pick">${list.map((c) => `<label title="${esc(fish[c.id].name)}"><input type="checkbox" class="soc-show" value="${esc(c.uid)}" ${show.includes(c.uid) ? "checked" : ""}>${fishThumb(c.id, "sc-pic")}<small>${esc(fish[c.id].name)} · Nv ${c.lv}</small></label>`).join("") || "<small>Adote peixes no Aquário para exibir.</small>"}</div><button class="primary" data-action="soc-showcase">Salvar (até 6)</button></details>` : `<p class="id-act"><button class="primary" data-action="soc-friend-add:${esc(d?.username)}">Adicionar amigo</button> <button data-action="soc-profile:">Voltar à minha ficha</button></p>`;
   return `<section>${head}${edit}</section>`;
 }
+const bubble = (mine, meta, text, tail = "") => `<div class="msg${mine ? " me" : ""}${stickerOf(text) ? " has-stk" : ""}"><small>${meta}</small><span class="msg-t" data-raw>${stickerOr(text, esc(text))}</span>${tail}</div>`;
 function friendsTab(d) {
   if (!d) return "<p>Carregando amigos…</p>";
   const dm = soc.data.dm;
-  return `<section class="friends"><div class="fr-left"><p><input id="soc-friend" placeholder="nome do pescador"> <button data-action="soc-friend-add">Adicionar</button></p>
-    ${d.incoming.length ? `<b>Pedidos</b>${d.incoming.map((f) => `<div class="fr">${esc(f.username)} <button data-action="soc-friend-add:${esc(f.username)}">Aceitar</button> <button data-action="soc-friend-rem:${esc(f.username)}">Recusar</button></div>`).join("")}` : ""}
-    ${d.friends.map((f) => `<button class="fr${soc.dmWith === f.username ? " sel" : ""}" data-action="soc-dm:${esc(f.username)}"><span class="${f.online ? "dot-on" : "dot-off"}">●</span> <b>${esc(f.username)}</b> <small>Nv ${f.level}${f.unread ? " · " + f.unread + " nova(s)" : ""}</small></button>`).join("") || "<small>Nenhum amigo ainda.</small>"}
-    ${d.outgoing.length ? `<small>Enviados: ${d.outgoing.map((f) => esc(f.username)).join(", ")}</small>` : ""}<small>${d.friends.length} de ${d.max} amigos</small></div>
-    <div class="fr-right">${soc.dmWith ? `<h4>${esc(soc.dmWith)} <button class="mini" data-action="soc-profile:${esc(soc.dmWith)}">ficha</button> <button class="mini" data-action="soc-friend-rem:${esc(soc.dmWith)}">remover</button></h4><div class="chat-box">${(dm?.messages || []).map((m) => `<div><small>${when(m.at)}</small> <b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join("")}</div><p><input id="soc-dm-text" maxlength="200" placeholder="mensagem"> <button data-action="soc-dm-send">Enviar</button></p>` : "<p class='muted'>Escolha um amigo à esquerda.</p>"}</div></section>`;
+  return `<section class="friends"><div class="fr-left"><p class="fr-add"><input id="soc-friend" aria-label="nome do pescador" placeholder="nome do pescador"> <button class="primary" data-action="soc-friend-add" title="Adicionar" aria-label="Adicionar">＋</button></p>
+    ${d.incoming.length ? `<b>Pedidos</b>${d.incoming.map((f) => `<div class="fr">${face(f.username)} <b data-raw>${esc(f.username)}</b> <button data-action="soc-friend-add:${esc(f.username)}" title="Aceitar" aria-label="Aceitar">✓</button> <button data-action="soc-friend-rem:${esc(f.username)}" title="Recusar" aria-label="Recusar">✕</button></div>`).join("")}` : ""}
+    ${d.friends.map((f) => `<button class="fr${soc.dmWith === f.username ? " sel" : ""}" data-action="soc-dm:${esc(f.username)}">${face(f.username, f.online)} <b data-raw>${esc(f.username)}</b> <small>Nv ${f.level}</small>${f.unread ? `<i class="fr-new">${f.unread}</i>` : ""}</button>`).join("") || `<div class="sc-none">${gi("friends", 40)}<small>Nenhum amigo ainda</small></div>`}
+    ${d.outgoing.length ? `<small>Enviados: ${d.outgoing.map((f) => esc(f.username)).join(", ")}</small>` : ""}<small>${d.friends.length}/${d.max}</small></div>
+    <div class="fr-right">${soc.dmWith ? `<h4>${face(soc.dmWith)} ${esc(soc.dmWith)} <button class="mini" data-action="soc-profile:${esc(soc.dmWith)}">ficha</button> <button class="mini" data-action="soc-friend-rem:${esc(soc.dmWith)}">remover</button></h4><div class="chat-box">${(dm?.messages || []).map((m) => bubble(m.from !== soc.dmWith, when(m.at), m.text)).join("")}</div>${stickerBar('data-action="soc-dm-stk:')}<p class="say-row"><input id="soc-dm-text" maxlength="200" aria-label="mensagem" placeholder="mensagem"> <button class="primary" data-action="soc-dm-send">Enviar</button></p>` : `<div class="sc-none">${gi("chat", 44)}<small>Escolha um amigo para conversar</small></div>`}</div></section>`;
 }
-function chatTab(d, hasGuild) {
-  const chs = [["mundo", "Mundo"], ["comercio", "Comércio"], ["duvidas", "Dúvidas"], ...(hasGuild ? [["guild", "Guilda"]] : [])];
-  return `<section><nav class="aq-tabs">${chs.map(([k, n]) => `<button data-action="soc-chat:${k}" class="${soc.chat === k ? "active" : ""}">${n}</button>`).join("")}</nav>
-    <div class="chat-box" id="soc-chat-box">${(d?.messages || []).map((m) => `<div><small>${when(m.at)}</small> ${m.tag ? `<small>[${esc(m.tag)}]</small> ` : ""}<b>${esc(m.user)}</b> <small>(${m.lv})</small>: ${esc(m.text)} <button class="mini linkish" data-action="soc-report:${esc(m.user)}" title="Denunciar">⚑</button></div>`).join("") || "<small>Sem mensagens.</small>"}</div>
-    <p><input id="soc-chat-text" maxlength="200" placeholder="Seja gentil. Sem links, sem venda por dinheiro real."> <button data-action="soc-chat-send">Enviar</button></p>
+function chatTab(d, hasGuild, me) {
+  const chs = [["mundo", "Mundo", "wave"], ["comercio", "Comércio", "coin"], ["duvidas", "Dúvidas", "book"], ...(hasGuild ? [["guild", "Guilda", "guild"]] : [])];
+  return `<section><nav class="aq-tabs chat-chs">${chs.map(([k, n, ic]) => `<button data-action="soc-chat:${k}" class="${soc.chat === k ? "active" : ""}">${gi(ic, 20)} <span>${n}</span></button>`).join("")}</nav>
+    <div class="chat-box" id="soc-chat-box">${(d?.messages || []).map((m) => bubble(m.user === me, `${m.tag ? `[${esc(m.tag)}] ` : ""}<b data-raw>${esc(m.user)}</b> Nv ${esc(m.lv)} · ${when(m.at)}`, m.text, m.user === me ? "" : `<button class="mini linkish" data-action="soc-report:${esc(m.user)}" title="Denunciar" aria-label="Denunciar">⚑</button>`)).join("") || `<div class="sc-none">${gi("chat", 44)}<small>Sem mensagens ainda. Diga oi!</small></div>`}</div>
+    ${stickerBar('data-action="soc-chat-stk:')}<p class="say-row"><input id="soc-chat-text" maxlength="200" aria-label="mensagem" placeholder="Seja gentil. Sem links, sem venda por dinheiro real."> <button class="primary" data-action="soc-chat-send">Enviar</button></p>
     <p class="muted"><small>Palavrões são filtrados. Denúncias vão para a moderação. Nunca passe sua senha.</small></p></section>`;
 }
 function guildTab(d) {
@@ -154,7 +162,7 @@ export function socialScreen(s, { online, vip, me }) {
     : soc.sub === "ranking" ? rankTab(d.ranking)
     : soc.sub === "perfil" ? profileTab(s, d.profile, me)
     : soc.sub === "amigos" ? friendsTab(d.friends)
-    : soc.sub === "chat" ? chatTab(d.chat, !!d.guild?.mine)
+    : soc.sub === "chat" ? chatTab(d.chat, !!d.guild?.mine, me)
     : soc.sub === "guilda" ? guildTab(d.guild)
     : soc.sub === "torneios" ? tourneyTab(d.tourney)
     : soc.sub === "itens" ? itemsTab(s, d.items)

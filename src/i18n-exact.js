@@ -1,6 +1,15 @@
 // Inglês por frase inteira: só vale quando o texto todo (ou um trecho entre " · ") é igual à chave.
 // Evita a troca palavra por palavra, que deixava frases misturadas. Padrões cuidam dos textos com números.
+import { wiki } from "./i18n-wiki.js";
+import { avisos, avisosPadrao } from "./i18n-avisos.js";
 export const exact = {
+  ...wiki,
+  ...avisos,
+  "Igapó do Rio Negro": "Rio Negro Flooded Forest",
+  "Enviar": "Send", "nome do pescador": "fisher name", "mensagem": "message", "Ficha": "Sheet", "ficha": "sheet", "remover": "remove", "Aceitar": "Accept", "Recusar": "Decline", "Lenda da Piracema": "Spawning Run Legend", "Guardião da Piracema": "Spawning Run Guardian", "Mestre da Cheia": "Flood Master",
+  "Amigos": "Friends", "Oi": "Hi", "Rindo": "Laughing", "Amei": "Love it", "Top": "Cool", "Uau": "Wow", "Festa": "Party", "Triste": "Sad", "Bravo": "Angry", "Figurinhas": "Stickers",
+  "Vitrine": "Showcase", "Sua vitrine está vazia": "Your showcase is empty", "Parede de troféus": "Trophy wall", "Editar vitrine e bio": "Edit showcase and bio", "Espécies": "Species", "Capturas": "Catches", "Abates": "Kills", "Arena (Elo)": "Arena (Elo)", "Sem mensagens ainda. Diga oi!": "No messages yet. Say hi!", "Nenhum amigo ainda": "No friends yet", "Escolha um amigo para conversar": "Pick a friend to chat with", "Pedidos": "Requests", "Voltar à minha ficha": "Back to my sheet",
+  "PEIXE NA LINHA!": "FISH ON THE LINE!", "Puxe na faixa verde": "Pull in the green zone", "Com VIP é automático": "Automatic with VIP", "Nascer do sol": "Sunrise", "Dia claro": "Bright day", "Pôr do sol": "Sunset", "Noite estrelada": "Starry night",
   // Vila, pesca e mapa
   "Conheça o porto": "Get to know the port",
   "Águas tranquilas, o início da jornada.": "Calm waters, where the journey begins.",
@@ -86,9 +95,23 @@ export const exact = {
   "Extremamente fraco": "Extremely weak", "Fraco": "Weak", "Razoável": "Fair",
 };
 const num = (v) => v.replace(/\./g, ",");
-const ITEM = { "anzol ferro": "iron hook", "anzol aco": "steel hook", "anzol titanio": "titanium hook", "anzol abissal": "abyssal hook", "isca genetica": "genetic bait", "isca reluzente": "shiny bait", "isca pura": "pure bait", reanimar: "revive" };
+const ITEM = { "anzol ferro": "iron hook", "anzol aco": "steel hook", "anzol titanio": "titanium hook", "anzol abissal": "abyssal hook", "isca genetica": "genetic bait", "isca reluzente": "shiny bait", "isca pura": "pure bait", reanimar: "revive", "pocao forte": "strong potion", pocao: "potion" };
 // [expressão, (trechos, traduzir) => inglês]. Nomes de lugar e de item dentro da frase passam por "traduzir".
+const DROP = { Escama: "Scale", "Pérola Abissal": "Abyssal Pearl", "Ovo de cardume": "Shoal Egg", "Fragmento Ancestral": "Ancestral Fragment" };
+const EL = { Correnteza: "Current", Lama: "Mud", Tropical: "Tropical", Gelo: "Ice", Abissal: "Abyssal", Coral: "Coral" };
+const UNIT = { ouro: "gold", gemas: "gems", pesquisa: "research", "peças": "parts", iscas: "baits", materiais: "materials", fragmentos: "fragments", "pérolas": "pearls", madeira: "wood", metal: "metal", fibra: "fiber" };
+const ITEMS = { "Anzol de ferro": "Iron Hook", "Anzol de aço": "Steel Hook", "Anzol de titânio": "Titanium Hook", "Anzol abissal": "Abyssal Hook", "Isca Genética": "Genetic Bait", "Isca Reluzente": "Shiny Bait", "Isca Pura": "Pure Bait", "Poção forte": "Strong potion", "Poção": "Potion", "Reanimação": "Revive" };
+const PART = "(?:[\\d.]+ (?:" + Object.keys(UNIT).join("|") + ")|\\d+× (?:" + Object.keys(ITEMS).join("|") + "))";
 export const patterns = [
+  ...avisosPadrao,
+  [/^Nv (\d+)$/, (m) => `Lv ${m[1]}`],
+  [/^(◆+) (Raro|Épico|Lendário)$/, (m, t) => `${m[1]} ${t(m[2])}`],
+  [/^bônus ([\d,]+)$/, (m) => `bonus ${m[1].replace(",", ".")}`],
+  [/^Figurinha: (.+)$/, (m, t) => `Sticker: ${t(m[1])}`],
+  [/^🎣 PUXAR! \((\d+)s\)$/, (m) => `🎣 PULL! (${m[1]}s)`],
+  [new RegExp("^" + PART + "(?:(?: \\+ |, )" + PART + ")*$"), (m) => m[0].replace(/([\d.]+) ([a-zçé]+)(?= \+|,|$)/g, (x, v, u) => UNIT[u] ? num(v) + " " + UNIT[u] : x).replace(/× ([^+,]+?)(?= \+|,|$)/g, (x, i) => "× " + (ITEMS[i] || i))],
+  [/^Escama (\S+) ([\d.]+)$/, (m) => (EL[m[1]] || m[1]) + " Scale " + num(m[2])],
+  [/^(Pérola Abissal|Ovo de cardume|Fragmento Ancestral) ([\d.]+)$/, (m) => DROP[m[1]] + " " + num(m[2])],
   [/^Aparece em ([\d.,]+%) das tentativas\. Se aparecer, captura em ([\d.,]+%) \(equipamento atual, sem isca\)\.( Raro\+: .*)?$/, (m) => `Shows up in ${m[1]} of attempts. If it does, it is caught ${m[2]} of the time (current gear, no bait).${m[3] ? " Rare+: you must pull in the green zone (VIP pulls by itself)." : ""}`],
   [/^(Bronze|Prata|Ouro): ([\d.]+) (regiões|barco|expedições)$/, (m) => `${{ Bronze: "Bronze", Prata: "Silver", Ouro: "Gold" }[m[1]]}: ${num(m[2])} ${{ "regiões": "regions", barco: "boat level", "expedições": "expeditions" }[m[3]]}`],
   [/^(.+), a partir do nível (\d+)$/, (m, t) => `${t(m[1])}, from level ${m[2]}`],
@@ -134,7 +157,7 @@ export const patterns = [
   [/^🎁 Resgatar dia (\d+)$/, (m) => `🎁 Claim day ${m[1]}`],
   [/^(\d+) de cada material$/, (m) => `${m[1]} of each material`],
   [/^([\d.]+) (ouro|pérolas|escamas)$/, (m) => `${num(m[1])} ${{ ouro: "gold", "pérolas": "pearls", escamas: "scales" }[m[2]]}`],
-  [/^(\d+)× (anzol ferro|anzol aco|anzol titanio|anzol abissal|isca genetica|isca reluzente|isca pura|reanimar)$/, (m) => `${m[1]}× ${ITEM[m[2]]}`],
+  [/^(\d+)× (anzol ferro|anzol aco|anzol titanio|anzol abissal|isca genetica|isca reluzente|isca pura|reanimar|pocao forte|pocao)$/, (m) => `${m[1]}× ${ITEM[m[2]]}`],
   [/^(?:Peixes )?15% maiores.*por (\d+) horas?$/i, (m) => `Fish 15% bigger for ${m[1]} hour${m[1] === "1" ? "" : "s"}`],
   [/^Prêmio (?:do mês|mensal) (\S+): títulos para o top 3$/, (m) => `Monthly prize ${m[1]}: titles for the top 3`],
   [/^Temporada (.+)$/, (m) => `Season ${m[1]}`],

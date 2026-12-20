@@ -57,7 +57,7 @@ const SCENES = {
   look: { sky: ["#6a3a8a", "#d08ab8"], layer: "wardrobe", p: "sparkle", icon: "hat", t: "Provador", s: "Deixe seu pescador com a sua cara" },
 };
 // Abas com ilustração própria (assets/art/social e assets/art/aquario); as outras seguem com o cenário em SVG.
-const PAINTED = { votar: "social/votar", ranking: "social/podio", guilda: "social/guilda", torneios: "social/torneio", time: "aquario/casa", torre: "aquario/torre", caca: "aquario/expedicao", treino: "aquario/treino", loja: "aquario/loja", viveiros: "aquario/viveiros", chefes: "aquario/trono", arena: "aquario/arena", pockets: "loja/mochila", bag: "loja/mochila", banca: "loja/banca" };
+const PAINTED = { perfil: "social/perfil", amigos: "social/amigos", chat: "social/chat", votar: "social/votar", ranking: "social/podio", guilda: "social/guilda", torneios: "social/torneio", time: "aquario/casa", torre: "aquario/torre", caca: "aquario/expedicao", treino: "aquario/treino", loja: "aquario/loja", viveiros: "aquario/viveiros", chefes: "aquario/trono", arena: "aquario/arena", pockets: "loja/mochila", bag: "loja/mochila", banca: "loja/banca" };
 export function sceneBanner(key, extra = "") {
   const sc = SCENES[key];
   if (!sc) return "";

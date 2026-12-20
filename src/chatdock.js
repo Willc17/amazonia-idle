@@ -1,6 +1,7 @@
 // Chat flutuante global (estilo MMO): Mundo, Comércio, Dúvidas e Guilda, sempre a um toque.
 // Usa a mesma API do chat da Comunidade (/api/social/chat), com censura e limite no servidor.
 import { gi } from "./gameicons.js";
+import { STICKERS, stickerBar, stickerOr } from "./stickers.js";
 import { cloudSocial, cloudSocialGet } from "./cloud.js";
 
 const CH = [["mundo", "globe", "Mundo"], ["comercio", "coin", "Comércio"], ["duvidas", "book", "Dúvidas"], ["guild", "guild", "Guilda"]];
@@ -34,8 +35,9 @@ export function mountChatDock({ isOnline, toast = () => {}, sound }) {
       ? `<section class="cd-panel" role="dialog" aria-label="Chat global">
           <header class="cd-head">${tabs.map(([k, ic, n]) => `<button class="cd-tab ${st.ch === k ? "on" : ""}" data-cd="ch:${k}" title="${n}" aria-label="${n}">${chatIcon(ic)}<span>${n}</span></button>`).join("")}
             <button class="cd-x" data-cd="close" title="Fechar" aria-label="Fechar chat">✕</button></header>
-          <div class="cd-list" id="cd-list">${list.map((m) => `<div class="cd-msg${m.user === st.me ? " me" : ""}${m.system ? " sys" : ""}"><b>${m.tag ? `<i>[${esc(m.tag)}]</i>` : ""}${m.king ? '<span title="Rei do Rio: lidera o ranking">👑</span>' : ""}${esc(m.user)}<small>${m.lv ? " Nv " + esc(m.lv) : ""} · ${hhmm(m.at)}</small></b><p>${esc(m.text)}</p></div>`).join("") || `<p class="cd-empty">${gi("chat", 34)}<br>Diga olá para o mundo!</p>`}</div>
-          <form class="cd-form" data-cd-form><input id="cd-text" maxlength="200" autocomplete="off" placeholder="Mensagem para ${esc(CH.find((c) => c[0] === st.ch)?.[2] || "")}…" aria-label="Mensagem"><button type="submit" title="Enviar" aria-label="Enviar">${gi("wave", 20)}</button></form>
+          <div class="cd-list" id="cd-list">${list.map((m) => `<div class="cd-msg${m.user === st.me ? " me" : ""}${m.system ? " sys" : ""}"><b>${m.tag ? `<i>[${esc(m.tag)}]</i>` : ""}${m.king ? '<span title="Rei do Rio: lidera o ranking">👑</span>' : ""}${esc(m.user)}<small>${m.lv ? " Nv " + esc(m.lv) : ""} · ${hhmm(m.at)}</small></b><p data-raw>${stickerOr(m.text, esc(m.text))}</p></div>`).join("") || `<p class="cd-empty">${gi("chat", 34)}<br>Diga olá para o mundo!</p>`}</div>
+          ${st.stk ? stickerBar('data-cd="stk:') : ""}
+          <form class="cd-form" data-cd-form><button type="button" class="cd-stk${st.stk ? " on" : ""}" data-cd="bar" title="Figurinhas" aria-label="Figurinhas"><img src="assets/art/figurinha/oi.webp" alt="" width="30" height="30"></button><input id="cd-text" maxlength="200" autocomplete="off" placeholder="Mensagem para ${esc(CH.find((c) => c[0] === st.ch)?.[2] || "")}…" aria-label="Mensagem"><button type="submit" title="Enviar" aria-label="Enviar">${gi("wave", 20)}</button></form>
         </section>`
       : `<button class="cd-fab" data-cd="open" title="Chat global" aria-label="Abrir chat global">${gi("chat", 30)}${u ? `<b class="cd-badge">${u > 99 ? "99+" : u}</b>` : ""}</button>`;
     const box = root.querySelector?.("#cd-list");
@@ -76,6 +78,8 @@ export function mountChatDock({ isOnline, toast = () => {}, sound }) {
     const [op, arg] = b.dataset.cd.split(":");
     if (op === "open") { st.open = true; st.seen[st.ch] = st.msgs[st.ch]?.length || 0; draw(); load(); schedule(); setTimeout(() => root.querySelector?.("#cd-text")?.focus?.(), 50); }
     if (op === "close") { st.open = false; draw(); schedule(); }
+    if (op === "bar") { st.stk = !st.stk; draw(); }
+    if (op === "stk" && STICKERS[arg]) { st.stk = false; draw(); cloudSocial("chat", { ch: st.ch, text: `:${arg}:` }).then((r) => (r?.status === 200 ? load() : toast(r?.json?.error || "Não foi possível enviar agora."))); }
     if (op === "ch") { st.ch = arg; st.seen[arg] = st.msgs[arg]?.length || 0; draw(); load(arg); }
   });
   root.addEventListener?.("submit", async (e) => {

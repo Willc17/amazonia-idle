@@ -136,3 +136,6 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - aquario/{expedicao,treino,loja,viveiros}.webp: folha 2×2 do Flow (20/12/2026), sem pessoas nem peixes.
 - loja/{banca,mochila}.webp, aquario/arena.webp e batalha/duelo.webp: folha 2×2 do Flow (20/12/2026), sem pessoas.
 - aquario/trono.webp: imagem única do Flow (sala do trono submersa).
+- clima/{dawn,day,dusk,night}.webp: folha 2×2 do Flow (20/12/2026), a mesma curva de rio em quatro horas do dia.
+- social/{perfil,amigos,chat}.webp e cena/fisgada.webp: folha 2×2 do Flow (20/12/2026), sem pessoas nem peixes.
+- figurinha/{rindo,amei,bravo,triste,top,uau,oi,festa}.webp: folha 4×2 do Flow em fundo branco, recortada em Python.

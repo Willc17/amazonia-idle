@@ -146,6 +146,7 @@ export function translateTree(root) {
   const w = document.createTreeWalker(root, 4);
   let n;
   while ((n = w.nextNode())) {
+    if (n.parentElement?.closest?.("[data-raw]")) continue; // texto escrito por jogador não é traduzido
     const v = n.nodeValue;
     const nv = fishNamesEn && fishNamesEn.has(v.trim()) ? v.replace(v.trim(), fishNamesEn.get(v.trim())) : tr(v);
     if (nv !== v) n.nodeValue = nv;

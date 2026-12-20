@@ -33,11 +33,12 @@ export function lookScreen({ logged }) {
 // Desenha o pescador em cada <canvas> da tela (chamado depois do render).
 export function paintLooks(root = document) {
   const t = Date.now();
-  for (const cv of root.querySelectorAll?.("canvas[data-look-big],canvas[data-look-item],canvas[data-look-avatar]") || []) {
+  for (const cv of root.querySelectorAll?.("canvas[data-look-big],canvas[data-look-item],canvas[data-look-avatar],canvas[data-look-of]") || []) {
     const ctx = cv.getContext?.("2d");
     if (!ctx) continue;
     ctx.clearRect(0, 0, cv.width, cv.height);
     let look = shownLook();
+    if (cv.dataset.lookOf) try { look = JSON.parse(cv.dataset.lookOf) || {}; } catch { look = {}; }
     if (cv.dataset.lookItem) {
       const c = cosmetic(cv.dataset.lookItem);
       look = c ? { [c.slot]: c.id } : {};

@@ -181,6 +181,8 @@ const escape = (s) =>
         c
       ],
   );
+// Confirmação já no idioma escolhido.
+const ask = (s) => globalThis.confirm(t(s));
 function toast(s) {
   $("toast").textContent = t(s);
   $("toast").style.display = "block";
@@ -434,24 +436,26 @@ function socialAction(op, id) {
       break;
     }
     case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], "Pedido de amizade enviado."); return;
-    case "friend-rem": if (confirm("Remover " + id + "?")) socPost("friends", { op: "remove", username: id }, ["friends"]); return;
+    case "friend-rem": if (ask("Remover " + id + "?")) socPost("friends", { op: "remove", username: id }, ["friends"]); return;
     case "dm": soc.dmWith = id; socLoad(["friends", "dm"]); return;
     case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
     case "chat": soc.chat = id; socLoad(["chat"]); return;
     case "wboss": socPost("wboss", { op: "hit" }, ["wboss"], "⚔️ Ataque!"); return;
     case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
-    case "report": if (confirm("Denunciar mensagem de " + id + " para a moderação?")) socPost("report", { username: id }, [], "Denúncia enviada."); return;
+    case "chat-stk": socPost("chat", { ch: soc.chat, text: `:${id}:` }, ["chat"]); return;
+    case "dm-stk": socPost("dm", { to: soc.dmWith, text: `:${id}:` }, ["dm"]); return;
+    case "report": if (ask("Denunciar mensagem de " + id + " para a moderação?")) socPost("report", { username: id }, [], "Denúncia enviada."); return;
     case "guild": {
       const body = { op: id };
       if (id === "create") Object.assign(body, { name: val("#soc-g-name"), tag: val("#soc-g-tag") });
       if (id === "donate") body.amount = Number(val("#soc-g-amount"));
-      if (id === "leave" && !confirm("Sair da guilda?")) return;
+      if (id === "leave" && !ask("Sair da guilda?")) return;
       socPost("guild", body, ["guild"], "Feito.");
       return;
     }
     case "guild-join": socPost("guild", { op: "join", id }, ["guild"], "Bem-vindo à guilda!"); return;
-    case "guild-kick": if (confirm("Remover " + id + " da guilda?")) socPost("guild", { op: "kick", username: id }, ["guild"]); return;
-    case "tourney": if (confirm("Inscrever o time atual? A inscrição é cobrada agora.")) socPost("tourney", { id }, ["tourney"], "Inscrito!"); return;
+    case "guild-kick": if (ask("Remover " + id + " da guilda?")) socPost("guild", { op: "kick", username: id }, ["guild"]); return;
+    case "tourney": if (ask("Inscrever o time atual? A inscrição é cobrada agora.")) socPost("tourney", { id }, ["tourney"], "Inscrito!"); return;
     case "item": soc.itemSel = id; socLoad(["items"]); return;
     case "item-f": soc.itemF = id; break;
     case "item-sell": socPost("items", { op: "sell", item: soc.itemSel, qty: Number(val("#soc-sell-qty")), price: Number(val("#soc-sell-price")) }, ["items"], "Anunciado."); return;
@@ -547,7 +551,7 @@ function aquaAction(op, id) {
     case "adopt": cmd("adopt", { uid: id }); break;
     case "starter": {
       const st = AQ_STARTERS[Number(id)];
-      if (st && confirm(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`)) cmd("starter", { idx: Number(id) });
+      if (st && ask(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`)) cmd("starter", { idx: Number(id) });
       break;
     }
     case "feed": { const food = aqFoodPick(state, Number(y) || 5).map((c) => c.uid); if (food.length) cmd("feed", { uid: decodeURIComponent(x), food }); break; }
@@ -572,7 +576,7 @@ function aquaAction(op, id) {
     case "hatch": cmd("hatch", {}); break;
     case "incubate": cmd("incubate", {}); break;
     case "boss": battleCmd("boss", { id: Number(id) }); return;
-    case "tower": if (confirm(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`)) cmd("tower", { floors: Number(id) }); break;
+    case "tower": if (ask(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`)) cmd("tower", { floors: Number(id) }); break;
     case "train": aqUi.train = { lv: Number(val("#aq-train-lv")) || 1, area: Number(val("#aq-train-area")) || 0 }; battleCmd("train", aqUi.train); return;
     case "calc": {
       const genes = [...document.querySelectorAll(".calc-gene")].map((x) => Math.max(1, Math.min(31, Math.floor(Number(x.value) || 1))));
@@ -599,8 +603,8 @@ function aquaAction(op, id) {
     case "unlock": cmd("unlock", { uid: id }); break;
     case "refine": cmd("refine", { uid: x, stat: Number(y) }); break;
     case "relic": { const k = Object.keys(state.aqua?.items || {}).find((r) => /^rel\d+$/.test(r) && state.aqua.items[r] > 0); if (k) cmd("refine", { uid: x, stat: Number(y), relic: k }); break; }
-    case "sell": if (confirm("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
-    case "release": if (confirm("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
+    case "sell": if (ask("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
+    case "release": if (ask("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
     case "tankcraft": cmd("tank-craft", {}); break;
     case "tankmerge": cmd("tank-merge", { r: Number(id) }); break;
     case "tankuse": cmd("tank-use", { n: Number(id) }); break;
@@ -1023,17 +1027,21 @@ function updateBossBar() {
   el.innerHTML = html;
   el.hidden = !html;
 }
+const SKY = { dawn: "Nascer do sol", day: "Dia claro", dusk: "Pôr do sol", night: "Noite estrelada" };
 function updateLuck() {
   cheerJob();
   cheerAlbum();
   const el = $("luck-strip");
   if (!el) return;
   const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, wx = weatherAt(now);
+  const env = environmentAt(now, state.area);
+  el.setAttribute("data-phase", env.phase);
+  el.setAttribute("data-wx", wx.id);
   el.innerHTML = `<span title="${wx.name}: ${wx.text}">${wx.icon}</span><span title="Fase da lua">${m.icon}</span><span>🍀 <span class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i></span> ${luck}/${LUCK_MAX}</span>`;
   el.setAttribute("aria-label", `${wx.name}. ${m.name}. Sorte ${luck} de ${LUCK_MAX}. Ver detalhes`);
   el.onclick = () => {
     const fav = fish.filter((f) => moonFavored(f.id, now) && state.records?.[f.id]).slice(0, 12);
-    modal(`<span class="tag">${wx.icon} CLIMA, LUA E SORTE</span><h2>${escape(wx.name)} · ${escape(m.name)}</h2>
+    modal(`<div class="sky-hero" data-phase="${env.phase}" data-wx="${wx.id}"><i class="sky-fx"></i><b>${SKY[env.phase]}</b><span>${wx.icon} ${m.icon}</span></div><span class="tag">${wx.icon} CLIMA, LUA E SORTE</span><h2>${escape(wx.name)} · ${escape(m.name)}</h2>
       <p>${wx.icon} <b>Clima agora:</b> ${escape(wx.text)} Igual para todos; muda em ${clock(wx.ends - now)}.</p>
       <p>🌙 Hoje 1 em cada 8 espécies sobe com a lua e vale <b>+${Math.round((MOON_BONUS - 1) * 100)}%</b>. Muda à meia-noite (UTC).</p>
       ${fav.length ? `<p class="muted">Das que você já conhece: ${fav.map((f) => escape(f.name)).join(", ")}.</p>` : ""}
@@ -1113,7 +1121,7 @@ document.addEventListener("click", (e) => {
   if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
   if (a === "bank-send") {
     const to = document.querySelector("#bank-to")?.value.trim(), amount = Number(document.querySelector("#bank-amount")?.value);
-    if (to && confirm(`Enviar ${amount} de ouro para ${to}? Não dá para desfazer.`)) socPost("bank", { to, amount }, [], "Ouro enviado.");
+    if (to && ask(`Enviar ${amount} de ouro para ${to}? Não dá para desfazer.`)) socPost("bank", { to, amount }, [], "Ouro enviado.");
     return;
   }
   if (a.startsWith("soc-")) return socialAction(a.slice(4), id ? decodeURIComponent(id) : "");
@@ -1520,7 +1528,7 @@ $("settings").onclick = () => {
   if ($("online-leave")) $("online-leave").onclick = leaveOnline;
   if ($("cloud-delete"))
     $("cloud-delete").onclick = async () => {
-      if (!confirm("Excluir a conta para sempre? Isso não pode ser desfeito.")) return;
+      if (!ask("Excluir a conta para sempre? Isso não pode ser desfeito.")) return;
       const r = await cloudDeleteAccount($("del-pass").value);
       if (r.status !== 200) return cs(r.json.error || "Falha ao excluir.");
       cs("Conta excluída.");
@@ -1672,6 +1680,8 @@ const pullUi = { key: "", miss: 0, busy: false, done: "" };
 // Alertinha ao fisgar: som, vibração, aviso na tela e título da aba piscando (se a aba estiver em segundo plano).
 let titleBlink = 0;
 function hookAlert(f) {
+  const w = $("world"), b = document.getElementById("pull-box");
+  for (const el of [w, b]) if (el?.classList) { el.classList.remove("jolt"); void el.offsetWidth; el.classList.add("jolt"); }
   if (state.prefs?.sndHook !== false) hookBeep();
   try { navigator.vibrate?.([120, 60, 120]); } catch {}
   toast("🎣 FISGOU! Clique em PUXAR antes do peixe escapar.");
@@ -1698,10 +1708,11 @@ function pullTick() {
   box.dataset.in = inZone ? "1" : "";
   box.hidden = false;
   box.style.setProperty("--rc", RAR_C[r]);
-  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="pull-card"><small>🎣 FISGOU! PEIXE NA LINHA · <b style="color:${RAR_C[r]}">${RAR_N[r].toUpperCase()}</b></small><b class="pull-name">${f.name}</b><div class="pull-bar"><i class="zone" style="left:${50 - zone / 2}%;width:${zone}%"></i><i class="mark" style="left:${pos}%"></i></div><button class="primary pull-btn" data-pull="1" ${pullUi.busy || Date.now() < pullUi.miss ? "disabled" : ""}>🎣 PUXAR! (${Math.ceil(left / 1000)}s)</button><small class="muted">Sem VIP, todo peixe só entra se você puxar. Clique quando o marcador estiver na faixa verde. <a href="#" data-pull-vip="1">Com VIP a disputa é automática</a></small></div>`; }
+  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="pull-card"><div class="pull-art"><span class="pull-fish">${fishThumb(h.id)}</span>${[14, 30, 48, 66, 84].map((x, i) => `<i style="left:${x}%;animation-delay:${i * 130}ms"></i>`).join("")}<b class="pull-tag">PEIXE NA LINHA!</b><span class="pull-rar">${"◆".repeat(r)}</span></div><b class="pull-name">${f.name}</b><div class="pull-bar"><i class="zone" style="left:${50 - zone / 2}%;width:${zone}%"></i><i class="mark" style="left:${pos}%"></i></div><button class="primary pull-btn" data-pull="1" ${pullUi.busy || Date.now() < pullUi.miss ? "disabled" : ""}>🎣 PUXAR! (${Math.ceil(left / 1000)}s)</button><small class="muted"><span>Puxe na faixa verde</span> · <a href="#" data-pull-vip="1">Com VIP é automático</a></small></div>`; translateTree(box); }
   const mk = box.querySelector(".mark"), bt = box.querySelector(".pull-btn");
   if (mk) mk.style.left = pos + "%";
-  if (bt) { bt.disabled = pullUi.busy || Date.now() < pullUi.miss; bt.textContent = `🎣 PUXAR! (${Math.ceil(left / 1000)}s)`; }
+  if (bt) { bt.disabled = pullUi.busy || Date.now() < pullUi.miss; bt.textContent = t(`🎣 PUXAR! (${Math.ceil(left / 1000)}s)`); }
+  box.dataset.end = left < 6000 ? "1" : "";
 }
 async function pullClick(e) {
   if (e.target.closest?.("[data-pull-vip]")) { e.preventDefault(); document.querySelector('[data-tab="market"]')?.click(); return; }
@@ -1842,7 +1853,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-rmtdep") {
       const v = Number($("dep-usdt")?.value);
-      if (!confirm(`Depositar ${v} USDT (rede Solana)? Você será levado à página de pagamento.`)) return;
+      if (!ask(`Depositar ${v} USDT (rede Solana)? Você será levado à página de pagamento.`)) return;
       const r = await cloudRmtDeposit(v);
       if (r.status === 200 && /^https:\/\/(www\.)?nowpayments\.io\//.test(r.json.url)) location.assign(r.json.url);
       else toast(r.json.error || "Depósito indisponível agora.");
@@ -1856,7 +1867,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-withdraw") {
       const d = Number($("wd-amount")?.value), addr = String($("wd-address")?.value || "").trim();
-      if (!confirm(`Pedir saque de ${d} diamantes para ${addr}? Confira o endereço: envio para endereço errado não tem volta.`)) return;
+      if (!ask(`Pedir saque de ${d} diamantes para ${addr}? Confira o endereço: envio para endereço errado não tem volta.`)) return;
       const r = await cloudWithdraw(d, addr);
       toast(r.status === 200 ? "Pedido de saque enviado para análise." : r.json.error || "Saque não enviado.");
       if (r.status === 200) refreshMarket();
@@ -1864,7 +1875,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-buy") {
       const item = shopItems.find((i) => i.id === id);
-      if (!item || !confirm(`Ativar ${item.name} por ${item.price} diamantes?`)) return;
+      if (!item || !ask(`Ativar ${item.name} por ${item.price} diamantes?`)) return;
       const key = globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2);
       const r = await cloudBuy(id, key);
       if (r.status === 200) {

@@ -1,4 +1,5 @@
 import { environmentAt } from "./environment.js";
+import { weatherAt } from "./week1.js";
 import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js";
 import { lineColor } from "./cosmetics.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
@@ -1505,6 +1506,36 @@ export function startScene(
       ellipse(x, y, 2.4, 2.4, `rgba(244,255,190,${on * 0.95})`);
     }
   }
+  // Rio vivo: pingos na chuva, brilho do sol de dia, raios ao amanhecer e vaga-lumes à noite.
+  function riverLife(phase, wet) {
+    if (!prefs.effects) return;
+    const t = prefs.reduced ? 1.3 : time;
+    if (wet) {
+      for (let i = 0; i < 26; i++) {
+        const a = (t * 1.3 + i * 0.37) % 1, k = Math.floor(t * 1.3 + i * 0.37);
+        ellipse((i * 173 + k * 97) % 960, 60 + ((i * 89 + k * 61) % 480), 3 + a * 11, 1.5 + a * 5, `rgba(214,240,240,${(1 - a) * 0.28})`);
+      }
+      return;
+    }
+    if (phase === "dawn" || phase === "dusk") {
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 4; i++) {
+        const x = 40 + i * 210 + Math.sin(t * 0.2 + i) * 24;
+        poly([[x, 0], [x + 70, 0], [x + 300, 560], [x + 150, 560]], phase === "dawn" ? "#ffdfa012" : "#ff9a5014");
+      }
+      c.restore();
+      return;
+    }
+    const night = phase === "night";
+    for (let i = 0; i < 24; i++) {
+      const on = Math.max(0, Math.sin(t * 1.8 + i * 1.37));
+      if (on < 0.2) continue;
+      const x = 30 + ((i * 191) % 900) + (night ? Math.sin(t * 0.6 + i * 2.1) * 24 : 0), y = 70 + ((i * 113) % 440) + (night ? Math.cos(t * 0.8 + i) * 14 : 0);
+      if (night) ellipse(x, y, 8, 8, `rgba(214,255,130,${on * 0.26})`);
+      ellipse(x, y, night ? 2.4 : 1 + on * 4, night ? 2.4 : 1.2, night ? `rgba(244,255,190,${on * 0.95})` : `rgba(255,255,235,${on * 0.5})`);
+    }
+  }
   function atmosphere(view) {
     if (prefs.atmosphere === false) return;
     const env = environmentAt(view.clock ?? Date.now(), view.state.area);
@@ -1518,8 +1549,10 @@ export function startScene(
       }
     } else if (env.phase === "dusk") rect(0, 0, 960, 560, "#b66b5020");
     else if (env.phase === "dawn") rect(0, 0, 960, 560, "#aecc9f12");
+    const wet = env.weather === "rain" || weatherAt(view.clock ?? Date.now()).id === "chuva";
     if (view.town) villageLife(env.phase);
-    if (prefs.effects && !prefs.reduced && env.weather === "rain") {
+    else riverLife(env.phase, wet);
+    if (prefs.effects && !prefs.reduced && wet) {
       for (let i = 0; i < 68; i++) {
         const x = (i * 137 - time * 76) % 1020,
           y = (i * 79 + time * 310) % 590;
