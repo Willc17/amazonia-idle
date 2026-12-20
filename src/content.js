@@ -384,7 +384,7 @@ expeditions.push({
   reward: 900,
   research: 45,
   description:
-    "Registre5 espécies nos afluentes distantes. Requer2 kits e lancha de pesquisa.",
+    "Registre 5 espécies nos afluentes distantes. Requer 2 kits e lancha de pesquisa.",
 });
 milestones.push(
   {

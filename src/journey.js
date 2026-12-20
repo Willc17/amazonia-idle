@@ -730,7 +730,7 @@ export function planPreview(s, cap, now = Date.now()) {
     left = p.stopAfter > 0 ? Math.max(0, p.stopAfter - (s.run.report?.attempts || 0)) : Infinity,
     stops = [];
   if (Number.isFinite(left)) stops.push({ id: "limit", at: left, text: `Para após ${left} tentativas restantes.` });
-  if (bagStops) stops.push({ id: "full", at: free, text: free ? `Para quando a mochila lotar (${free} vagas livres; vendas/solturas não ocupam).` : "Mochila cheia: a rotina não começa até liberar espaço." });
+  if (bagStops) stops.push({ id: "full", at: free, text: free ? `Para quando a mochila lotar · 🎒 ${free}` : "Mochila cheia: a rotina não começa até liberar espaço." });
   else if (!free) stops.push({ id: "full-pass", at: Infinity, text: "Mochila cheia: capturas não protegidas seguem o destino sem parar." });
   if (Number.isFinite(baitTries)) stops.push({ id: "bait", at: baitTries, soft: true, text: baitTries ? `${bait.name} rende ~${baitTries} tentativas (${stock} em estoque${packs ? ` + ${packs} pacote(s) dentro do orçamento` : ""}); depois segue com isca natural grátis.` : `Sem ${bait.name} disponível: pesca com isca natural grátis.` });
   stops.sort((a, b) => a.at - b.at);

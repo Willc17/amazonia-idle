@@ -49,6 +49,8 @@ import {
   boatView,
   setPlanDraft,
   boatStyle,
+  planLook,
+  planBg,
 } from "./views.js";
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
@@ -1147,6 +1149,8 @@ function vipInfo() {
   modal(`<div class="shop-hero vip" style="background-image:url('assets/art/loja/vip.webp')"><h2>👑 VIP</h2><span>${on ? `✓ até ${new Date(exp).toLocaleDateString("pt-BR")}` : "30 dias"}</span></div>${perkIcons()}<p><button class="primary wide" data-action="vip-shop">${on ? "Renovar VIP" : "Ver planos VIP"}</button></p>`);
 }
 document.addEventListener("click", (e) => {
+  const pf = e.target.closest?.("[data-plan-fish]");
+  if (pf?.dataset?.planFish !== undefined) return pickPlanFish(pf);
   const lb = e.target.closest("[data-lang]");
   if (lb?.dataset?.lang && typeof location !== "undefined") {
     save();
@@ -1357,7 +1361,20 @@ document.addEventListener("change", (e) => {
         .join("");
     $("plan-target").value = "-1";
   }
+  if (e.target.id === "plan-area" || e.target.id === "plan-target") drawPlanLook();
 });
+function drawPlanLook() {
+  const box = $("plan-look"), area = Number($("plan-area").value);
+  if (!box) return;
+  box.style.backgroundImage = planBg(area);
+  box.innerHTML = planLook(state, area, Number($("plan-target").value));
+  translateTree(box);
+}
+function pickPlanFish(b) {
+  const sel = $("plan-target"), id = b.dataset.planFish;
+  sel.value = sel.value === id ? "-1" : id; // tocar de novo volta para "qualquer"
+  drawPlanLook();
+}
 setFishNames(new Map(Object.entries(fishEn)));
 setLang(lang);
 if ($("feedback"))
