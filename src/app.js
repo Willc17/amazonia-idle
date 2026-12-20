@@ -434,9 +434,8 @@ async function socLoad(which = NEEDS[soc.sub] || []) {
     else if (k === "dm") r = soc.dmWith ? await cloudSocialGet("dm", "with=" + encodeURIComponent(soc.dmWith)) : null;
     else if (k === "items") r = await cloudSocialGet("items", soc.itemSel ? "item=" + soc.itemSel : "");
     else r = await cloudSocialGet(k);
-    if (r?.status === 200) soc.data[k] = r.json;
+    if (r) soc.data[k] = r.status === 200 ? r.json : null;
     if (k === "wboss" && r?.status === 200) cheerBoss(r.json);
-    else if (r) soc.data[k] = null;
   }
   if (soc.sub === "chat" && !soc.data.guild) {
     const g = await cloudSocialGet("guild");
