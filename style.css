@@ -3773,3 +3773,6 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .map-fish .sp-open { min-height: 32px; }
 @media (prefers-reduced-motion: reduce) { #update-bar button { animation: none; } }
 @media (min-width: 761px) { #update-bar { left: 16px; top: auto; bottom: 16px; transform: none; } }
+
+/* Lote 33: com o tutorial aberto, a página rola até o último botão aparecer acima dele */
+body:has(> .tour:not([hidden])) main, body:has(.tour:not([hidden])) footer { scroll-margin-bottom: 240px; } body:has(.tour:not([hidden])) { padding-bottom: 230px; }
