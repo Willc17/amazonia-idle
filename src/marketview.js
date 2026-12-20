@@ -4,6 +4,7 @@ import { bagNota, MARKET_NOTA } from "./aquarium.js";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
 import { fish } from "./data.js";
 import { fishThumb } from "./art.js";
+import { loginGate } from "./gameicons.js";
 import { gradeBadge } from "./quality.js";
 
 let view = null;
@@ -125,7 +126,7 @@ function soonModal() {
 export function rmtView(state, online) {
   curState = state;
   const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
-  if (!online) return `<section class="panel rmt"><div class="shop-hero painted rmt-gate" style="background-image:url('assets/art/lendas/mercado.webp')"><h2>♦ Mercado RMT</h2></div><p class="muted">🔌 Entre na sua conta para usar o mercado.</p></section>`;
+  if (!online) return loginGate("♦ Mercado RMT", [["fish", "venda"], ["gem", "compre"], ["friends", "jogadores"]], "lendas/mercado");
   if (!trade) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">⏳</p></section>`;
   const U = rmtUi, fid = mf?.id || state.bag.find((c) => c.uid === mf?.uid)?.id;
   const kindOf = (l) => (l.kind === "tank" ? "tank" : l.companion ? "companion" : "fish");

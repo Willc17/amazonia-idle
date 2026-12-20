@@ -3,7 +3,7 @@ import { fish, areas, regionOf } from "./data.js";
 import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { fishThumb } from "./art.js";
-import { gi, itemPic, scalePic } from "./gameicons.js";
+import { gi, itemPic, scalePic, loginGate } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 import { arenaFor } from "./battleview.js";
 import { plateFor } from "./panels.js";
@@ -398,7 +398,7 @@ export function starterPick(s) {
 
 export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);
-  if (!online) return `<section class="aq-panel offline-card"><div class="empty-ic">${gi("team", 56)}<b>Equipe de peixes</b><small>${gi("profile", 14)} entre na conta para jogar</small></div><div class="icon-row" style="justify-content:center"><button class="primary" onclick="document.getElementById('settings').click()">${gi("profile", 18)} Entrar</button><button data-action="aq-sub:calc">${gi("calc", 18)}</button><a class="aq-guide" href="guia.html" target="_blank" rel="noopener">${gi("book", 18)}</a></div></section>`;
+  if (!online) return loginGate("Equipe de peixes", [["team", "4 peixes"], ["sword", "arena"], ["tower", "torre"]], "cena/equipe");
   const a = s.aqua || A.freshAqua();
   const subs = [["time", "team", "Equipe"], ["missoes", "target", "Missões"], ["caca", "wave", "Expedição"], ["viveiros", "nursery", "Aquário"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "sword", "Treino"], ["arena", "trophy", "Arena"], ["loja", "shop", "Loja"]];
   const badge = { caca: a.hunting ? '<i class="aq-live"></i>' : "", missoes: a.mission && !A.missionLeft(s, Date.now()) ? '<i class="aq-badge">!</i>' : a.mission ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };

@@ -63,6 +63,10 @@ export function gi(name, size = 28, color = "") {
   const body = color ? ic[1].replace(/url\(#gi-scale\)/g, `url(#gi-scale-${n})`) : ic[1];
   return `<svg class="gi gi-${name}" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs>${defs}</defs><g class="gi-b">${body}</g></svg>`;
 }
+// Convite para entrar: cena, três vantagens em figura e um botão só (usado em toda tela que depende de conta).
+export function loginGate(title, chips, art = "janela/portal") {
+  return `<section class="panel login-gate"><div class="shop-hero painted" style="background-image:url('assets/art/${art}.webp')"><h2>${title}</h2></div><div class="lg-chips">${chips.map(([ic, n]) => `<span>${gi(ic, 44)}<b>${n}</b></span>`).join("")}</div><button class="primary lg-go" data-action="open-account">${gi("profile", 22)} <span>Entrar</span></button></section>`;
+}
 export const ICON_NAMES = Object.keys(ICONS);
 // Gradientes de todos os ícones num SVG sempre visível no início da página. Sem ele, um ícone repetido
 // dentro de um painel escondido (display:none) "rouba" o gradiente e os outros ficam pretos no celular.

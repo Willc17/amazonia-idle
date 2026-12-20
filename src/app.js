@@ -1165,6 +1165,11 @@ document.addEventListener("click", (e) => {
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
+  if (a === "open-account") {
+    if (isGuest()) return openClaim();
+    $("settings").onclick();
+    return document.querySelector(".account-forms")?.scrollIntoView?.({ block: "center" });
+  }
   if (a === "sec-tab") {
     const [, page, sec] = String(el.dataset.action).split(":");
     if (tab !== page) navigate(page);
@@ -1294,6 +1299,7 @@ document.addEventListener("change", (e) => {
   });
 });
 document.addEventListener("submit", (e) => {
+  if (e.target.classList?.contains("acct")) return e.preventDefault();
   if (e.target.id !== "plan-form") return;
   e.preventDefault();
   const patch = {};
@@ -1398,8 +1404,8 @@ addEventListener("pageshow", e => {
 });
 // Convidado: botão "Salvar progresso" e janela de criar conta (mantém tudo que já pescou).
 function claimForm() {
-  const f = accountForms().split('<form class="acct" onsubmit="return false"><h4>Criar conta</h4>')[1];
-  return '<form class="acct" onsubmit="return false">' + f.replace("</div>", "").replace(">Criar conta</button>", ">💾 Salvar meu progresso</button>");
+  const f = accountForms().split('<form class="acct"><h4>Criar conta</h4>')[1];
+  return '<form class="acct">' + f.replace("</div>", "").replace(">Criar conta</button>", ">💾 Salvar meu progresso</button>");
 }
 function openClaim(why = "") {
   modal(`<div class="shop-hero painted" style="background-image:url('assets/art/janela/portal.webp')"><h2>Não perca seus peixes</h2></div>${why ? `<p>${why}</p>` : ""}<p class="chips" title="Crie sua conta em 30 segundos: tudo que você pescou continua com você, em qualquer aparelho."><span class="chip">📱💻 <span>celular e PC</span></span><span class="chip">🛒 <span>Mercado e trocas</span></span><span class="chip">⚔ <span>Arena, guilda e chat</span></span></p>${claimForm()}<p id="cloud-status" class="muted"></p>`);
@@ -1440,7 +1446,7 @@ function hadAccount() {
   } catch { return false; }
 }
 function accountForms() {
-  return `<div class="shop-hero painted gate" style="background-image:url('assets/art/janela/portal.webp')"><h3>☁️ <span>Sua conta</span></h3></div><div class="account-forms"><form class="acct" onsubmit="return false"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct" onsubmit="return false"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
+  return `<div class="shop-hero painted gate" style="background-image:url('assets/art/janela/portal.webp')"><h3>☁️ <span>Sua conta</span></h3></div><div class="account-forms"><form class="acct"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
 }
 // Mostra a resposta logo abaixo do botão, com "carregando" e aviso de servidor acordando (Render gratuito leva até ~1 min).
 function withBusy(btn, msgId, fn) {
@@ -1826,7 +1832,7 @@ if (report.attempts)
 else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   const rt = resetToken();
   history.replaceState(null, "", location.pathname);
-  modal(`<div class="shop-hero painted" style="background-image:url('assets/art/janela/portal.webp')"><h2>🔑 <span>Criar nova senha</span></h2></div><form class="acct" onsubmit="return false"><label>Nova senha <input id="rs-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar <input id="rs-pass2" type="password" maxlength="200" autocomplete="new-password"></label><button id="rs-save" class="primary">Salvar e entrar</button></form><p id="cloud-status" class="muted"></p>`);
+  modal(`<div class="shop-hero painted" style="background-image:url('assets/art/janela/portal.webp')"><h2>🔑 <span>Criar nova senha</span></h2></div><form class="acct"><label>Nova senha <input id="rs-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar <input id="rs-pass2" type="password" maxlength="200" autocomplete="new-password"></label><button id="rs-save" class="primary">Salvar e entrar</button></form><p id="cloud-status" class="muted"></p>`);
   $("rs-save").onclick = async () => {
     const pw = $("rs-pass").value, st = (m) => ($("cloud-status").textContent = m);
     if (validPassword(pw)) return st("A " + validPassword(pw) + ".");

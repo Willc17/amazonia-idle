@@ -1,4 +1,4 @@
-import { gi, itemPic } from "./gameicons.js";
+import { gi, itemPic, loginGate } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
@@ -154,7 +154,7 @@ export function socialScreen(s, { online, vip, me }) {
   const d = soc.data;
   const needsOnline = soc.sub !== "passe";
   const body = needsOnline && !online
-    ? "<p>Entre na sua conta para usar esta parte (ela vive no servidor).</p>"
+    ? loginGate("Comunidade", [["friends", "amigos"], ["guild", "guilda"], ["ranking", "ranking"]], "janela/rede")
     : soc.sub === "votar" ? voteTab(d.vote, me)
     : soc.sub === "chefe" ? wbossTab(d.wboss)
     : soc.sub === "ranking" ? rankTab(d.ranking)
