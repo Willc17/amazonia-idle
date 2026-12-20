@@ -8,10 +8,10 @@ export const TOUR = [
   { icon: "fish", art: "cena/porto", who: "iracema", title: "Bem-vindo, pescador!", text: "🎣 → 🐟 → 🪙", next: "▶ Começar" },
   { icon: "hook", art: "cena/pescar", who: "raimundo", title: "Vá pescar", text: "Toque em <b>🎣 Pescar</b>", target: '[data-tab="fish"]', done: (g) => g.tab === "fish" },
   { icon: "wave", art: "cena/pescar", who: "raimundo", title: "Ligue o automático", text: "Toque em <b>▶</b>", target: '#fab-auto:not([hidden]), #right [data-action="toggle"]', done: (g) => g.state.auto },
-  { icon: "xp", art: "cena/puxar", who: "raimundo", title: "Fisgou? PUXE!", text: "🎣 → 🟩", target: ".pull-btn", done: (g) => g.state.caught >= 1 },
+  { icon: "xp", art: "cena/puxar", who: "raimundo", title: "Fisgou? PUXE!", text: "🎣 → 🟩", target: ".pull-btn", hold: 4500, done: (g) => g.state.caught >= 1 },
   { icon: "pass", art: "cena/premios", who: "socorro", title: "Missões = prêmios", text: "✅ → 🎁", target: ".quest-board", next: "👍 Entendi" },
   { icon: "team", art: "cena/equipe", who: "tome", title: "Monte sua equipe", text: "Abra <b>Equipe</b>", target: '[data-tab="aqua"]', done: (g) => g.tab === "aqua" },
-  { icon: "backpack", art: "cena/equipe", who: "tome", title: "Recrute um peixe", text: "🎒 → ⭐", target: ".aq-panel.recruit", done: (g) => (g.state.aqua?.list?.length || 0) >= 2, next: "Depois" },
+  { icon: "backpack", art: "cena/equipe", who: "tome", title: "Recrute um peixe", text: "🎒 → ⭐", target: ".aq-panel.recruit", skip: (doc) => !doc.querySelector?.('.recruit [data-action^="aq-adopt"]'), done: (g) => (g.state.aqua?.list?.length || 0) >= 2, next: "Depois" },
   { icon: "arena", art: "rio/ato-3", who: "iracema", title: "Explore o mundo", text: "⬆ nível = 🗺 novos rios", target: '[data-tab="map"]', next: "🚀 Bora pescar!" },
 ];
 
@@ -36,7 +36,7 @@ export function mountTutorial(get, { force = false } = {}) {
   box.setAttribute?.("role", "dialog");
   box.setAttribute?.("aria-live", "polite");
   doc.body?.appendChild?.(box);
-  let step = saved.step, hi = null, timer = 0;
+  let step = saved.step, hi = null, timer = 0, heldAt = 0;
   const arrow = doc.createElement("div");
   arrow.id = "tour-arrow";
   arrow.className = "tour-arrow";
@@ -72,7 +72,7 @@ export function mountTutorial(get, { force = false } = {}) {
     let gap = r && r.height && r.top > h / 2 ? Math.max(8, h - r.top + 8) : 8;
     // Se o cartão cobriria o botão que manda tocar, sobe para cima dele (com espaço para a seta).
     const b = box.getBoundingClientRect?.(), g = hi?.isConnected && hi.offsetParent !== null ? hi.getBoundingClientRect?.() : null;
-    if (b?.height && g?.height && g.top < h - gap && g.bottom > h - gap - b.height && g.right > b.left && g.left < b.right) {
+    if (b?.height && g?.height && g.top < h - gap + 58 && g.bottom > h - gap - b.height && g.right > b.left && g.left < b.right) {
       const up = h - g.top + 58;
       if (up + b.height < h) gap = up;
     }
@@ -94,7 +94,15 @@ export function mountTutorial(get, { force = false } = {}) {
     box.hidden = false;
     const st = TOUR[step];
     if (!st) return finish();
-    try { if (st.done?.(get())) { advance(); return; } } catch { /* estado incompleto: tenta de novo */ }
+    // skip: passo impossível agora (ex.: nenhum peixe livre para recrutar). hold: deixa a comemoração aparecer antes de seguir.
+    try {
+      if (st.skip?.(doc)) { advance(); return; }
+      if (st.done?.(get())) {
+        if (st.hold && !heldAt) heldAt = Date.now();
+        if (!st.hold || Date.now() - heldAt >= st.hold) { heldAt = 0; advance(); return; }
+        hi?.classList?.remove("tour-hi"); box.hidden = true; arrow.hidden = true; return;
+      }
+    } catch { /* estado incompleto: tenta de novo */ }
     if (st.target && !hi?.isConnected) { hi = doc.querySelector?.(st.target); hi?.classList?.add("tour-hi"); }
     if (!hi) arrow.hidden = true;
     place();
