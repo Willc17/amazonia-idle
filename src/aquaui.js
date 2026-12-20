@@ -398,7 +398,7 @@ export function starterPick(s) {
 
 export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);
-  if (!online) return loginGate("Equipe de peixes", [["team", "4 peixes"], ["sword", "arena"], ["tower", "torre"]], "cena/equipe");
+  if (!online) return loginGate("Equipe de peixes", [["team", "5 peixes"], ["sword", "arena"], ["tower", "torre"]], "cena/equipe");
   const a = s.aqua || A.freshAqua();
   const subs = [["time", "team", "Equipe"], ["missoes", "target", "Missões"], ["caca", "wave", "Expedição"], ["viveiros", "nursery", "Aquário"], ["chefes", "crown", "Chefes"], ["torre", "tower", "Torre"], ["treino", "sword", "Treino"], ["arena", "trophy", "Arena"], ["loja", "shop", "Loja"]];
   const badge = { caca: a.hunting ? '<i class="aq-live"></i>' : "", missoes: a.mission && !A.missionLeft(s, Date.now()) ? '<i class="aq-badge">!</i>' : a.mission ? '<i class="aq-live"></i>' : "", chefes: a.items.ficha ? `<i class="aq-badge">${a.items.ficha}</i>` : "", torre: a.tower?.day === new Date().toISOString().slice(0, 10) ? "" : '<i class="aq-badge">!</i>' };
