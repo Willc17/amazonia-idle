@@ -182,6 +182,10 @@ export const janelas = {
   "👍 ideal": "👍 ideal", "Até onde sua equipe costuma chegar hoje": "How far your team usually gets today",
   "Horários no seu relógio, 30 minutos cada": "Times on your clock, 30 minutes each", "O chefe vai embora em": "The boss leaves in", "Vida do chefe": "Boss health", "🌊 Chega em": "🌊 Arrives in", "🏆 Última vitória": "🏆 Last victory", "💨 Escapou da última vez": "💨 Escaped last time",
   "🛡️ Defesa pronta!": "🛡️ Defense ready!",
+  "✦ Só brilhante": "✦ Shiny only", "👑 Só Mega": "👑 Mega only", "⬆ Menor preço": "⬆ Lowest price", "⬇ Maior preço": "⬇ Highest price", "★ Maior nota": "★ Top grade", "🆕 Mais novos": "🆕 Newest", "⟲ Limpar": "⟲ Clear",
+  "Anzóis": "Hooks", "Poções": "Potions", "Iscas": "Baits", "Outros": "Other", "Meus anúncios": "My listings", "Anúncios duram 7 dias": "Listings last 7 days", "Próximo dia": "Next day", "Ovos de cardume": "Shoal eggs", "Ovo de cardume": "Shoal egg",
+  "Exemplar lendário": "Legendary specimen", "Exemplar excelente": "Excellent specimen", "Exemplar bom": "Good specimen", "Exemplar comum": "Common specimen", "Exemplar pequeno": "Small specimen", "preço normal": "normal price",
+  "⬆ Saque": "⬆ Withdraw", "📈 Nota 3+": "📈 Grade 3+",
   "Nasceu assim": "Born this way", "Genes": "Genes", "Pureza": "Purity", "Qualidade": "Quality", "🧬 Genes": "🧬 Genes", "✦ Qualidade": "✦ Quality", "💧 Pureza": "💧 Purity", "✨ Brilhante": "✨ Shiny", "★ Nota": "★ Grade", "A nota é definida no nascimento e compara só com a mesma espécie": "The grade is set at birth and only compares within the same species",
   "Vida": "Health", "Mordida": "Bite", "Escama": "Scale", "Instinto": "Instinct", "Fôlego": "Stamina", "Nado": "Swim", "Simples": "Simple", "Reforçado": "Reinforced", "Nobre": "Noble", "Lendário": "Legendary", "Bônus de captura dos 5 itens": "Catch bonus from all 5 items", "🎯 5 itens no máximo · +137,5%": "🎯 5 items maxed · +137.5%", "5 itens no máximo": "5 items maxed", "🎯 5 itens no máximo": "🎯 5 items maxed", "🗺 cai no mapa dela": "🗺 drops on its own map", "Ligar sons": "Turn sounds on", "Desligar sons": "Turn sounds off", "Nível": "Level",
   // captura, VIP e selos
