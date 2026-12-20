@@ -1004,7 +1004,7 @@ function render() {
   const rightUi = captureUi($("right")),
     rightFocus = active?.closest?.("#right") ? focusDescriptor(active) : null;
   $("right").innerHTML = retentionPanel(state, Math.max(Date.now(), state.last)) + questBoard(state, Math.max(Date.now(), state.last)) + automationPanel(state) + capturesPanel(state, recent, logs.filter((x) => !/ · nota /.test(x) && !/ escapou\.$/.test(x)).slice(0, 3).map(escape));
-  for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather", "levelup", "world"]) translateTree($(id));
+  for (const id of ["nav", "profile", "right", "content", "controls", "scene-label", "eyebrow", "location", "weather", "levelup", "world", "tour"]) translateTree($(id));
   // O04: restaurar depois da tradução para que chaves de texto (resumos) coincidam no idioma atual.
   restoreUi($("content"), contentUi);
   restoreUi($("right"), rightUi && { ...rightUi, fields: [] });
@@ -1396,7 +1396,7 @@ function claimForm() {
   return '<form class="acct" onsubmit="return false">' + f.replace("</div>", "").replace(">Criar conta</button>", ">💾 Salvar meu progresso</button>");
 }
 function openClaim(why = "") {
-  modal(`<span class="tag">💾 SALVAR PROGRESSO</span><h2>Não perca seus peixes</h2><p>${why || "Crie sua conta em 30 segundos: tudo que você pescou continua com você, em qualquer aparelho."}</p><ul class="claim-perks"><li>☁ Jogue no celular e no PC</li><li>🛒 Mercado e trocas</li><li>⚔ Arena, guilda e chat</li></ul>${claimForm()}<p id="cloud-status" class="muted"></p>`);
+  modal(`<div class="shop-hero painted" style="background-image:url('assets/art/janela/portal.webp')"><h2>Não perca seus peixes</h2></div>${why ? `<p>${why}</p>` : ""}<p class="chips" title="Crie sua conta em 30 segundos: tudo que você pescou continua com você, em qualquer aparelho."><span class="chip">📱💻 <span>celular e PC</span></span><span class="chip">🛒 <span>Mercado e trocas</span></span><span class="chip">⚔ <span>Arena, guilda e chat</span></span></p>${claimForm()}<p id="cloud-status" class="muted"></p>`);
   bindAccountForms(() => {});
 }
 function mountGuestBar() {
@@ -1820,7 +1820,7 @@ if (report.attempts)
 else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   const rt = resetToken();
   history.replaceState(null, "", location.pathname);
-  modal(`<h2>Criar nova senha</h2><form class="acct" onsubmit="return false"><label>Nova senha <input id="rs-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar <input id="rs-pass2" type="password" maxlength="200" autocomplete="new-password"></label><button id="rs-save" class="primary">Salvar e entrar</button></form><p id="cloud-status" class="muted"></p>`);
+  modal(`<div class="shop-hero painted" style="background-image:url('assets/art/janela/portal.webp')"><h2>🔑 <span>Criar nova senha</span></h2></div><form class="acct" onsubmit="return false"><label>Nova senha <input id="rs-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar <input id="rs-pass2" type="password" maxlength="200" autocomplete="new-password"></label><button id="rs-save" class="primary">Salvar e entrar</button></form><p id="cloud-status" class="muted"></p>`);
   $("rs-save").onclick = async () => {
     const pw = $("rs-pass").value, st = (m) => ($("cloud-status").textContent = m);
     if (validPassword(pw)) return st("A " + validPassword(pw) + ".");

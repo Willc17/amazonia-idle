@@ -4,9 +4,8 @@ export const FORMSPREE_ID = "mbgyrbak";
 export const feedbackReady = () => /^[a-z0-9]{6,12}$/i.test(FORMSPREE_ID);
 export function feedbackForm(lang = "pt") {
   const en = lang === "en";
-  return `<form id="feedback-form" class="feedback"><h2>${en ? "Send a suggestion" : "Envie sua sugestão"}</h2>
-<p class="muted">${en ? "Ideas, bugs, art notes — it goes straight to the developer." : "Ideias, bugs, arte — vai direto para o desenvolvedor."}</p>
-<label>${en ? "Type" : "Tipo"}<select name="tipo"><option>${en ? "Suggestion" : "Sugestão"}</option><option>Bug</option><option>${en ? "Art" : "Arte"}</option><option>${en ? "Balance" : "Balanceamento"}</option><option>${en ? "Other" : "Outro"}</option></select></label>
+  return `<form id="feedback-form" class="feedback"><div class="shop-hero painted" style="background-image:url('assets/art/social/chat.webp')"><h2>${en ? "Send a suggestion" : "Envie sua sugestão"}</h2></div>
+<div class="fb-kinds" role="radiogroup" aria-label="${en ? "Type" : "Tipo"}">${[["💡", "Sugestão", "Suggestion"], ["🐞", "Bug", "Bug"], ["🎨", "Arte", "Art"], ["⚖️", "Balanceamento", "Balance"], ["💬", "Outro", "Other"]].map(([ic, pt, e], i) => `<label><input type="radio" name="tipo" value="${en ? e : pt}" ${i ? "" : "checked"}><span>${ic}<b>${en ? e : pt}</b></span></label>`).join("")}</div>
 <label>${en ? "Message" : "Mensagem"}<textarea name="mensagem" required minlength="5" maxlength="2000" rows="6" placeholder="${en ? "Tell us what you would change…" : "Conte o que você mudaria…"}"></textarea></label>
 <label>${en ? "Contact (optional)" : "Contato (opcional)"}<input name="contato" maxlength="120" placeholder="${en ? "email or nickname, only if you want a reply" : "e-mail ou apelido, só se quiser resposta"}"></label>
 <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">

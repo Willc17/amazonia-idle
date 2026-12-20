@@ -1,6 +1,7 @@
 // Tutorial guiado para novos jogadores: um "treinador" flutuante que aponta o próximo passo
 // e avança sozinho quando o jogador faz a ação. Não altera o estado do jogo; só lê.
 import { gi } from "./gameicons.js";
+import { translateTree } from "./i18n.js";
 
 const KEY = "planetfish-tour"; // progresso do tutorial (separado do save do jogo)
 export const TOUR = [
@@ -62,6 +63,7 @@ export function mountTutorial(get, { force = false } = {}) {
     box.innerHTML = `<div class="tour-art" style="background-image:url('assets/art/${st.art}.webp')"><img src="assets/art/rio/${st.who}.webp" width="64" height="64" alt=""><span class="tour-ic">${gi(st.icon, 30)}</span></div><div class="tour-body"><small>${step + 1}/${TOUR.length}</small><b>${st.title}</b><p>${st.text}</p>
       <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i < step ? "d" : i === step ? "n" : ""}"></i>`).join("")}</div>
       <div class="tour-act">${st.next && !st.done ? `<button class="primary" data-tour="next">${st.next}</button>` : st.next ? `<span class="tour-wait">👆 toque no destaque</span><button data-tour="next">${st.next}</button>` : `<span class="tour-wait">👆 toque no destaque</span>`}<button class="linkish" data-tour="skip">Pular</button></div></div>`;
+    translateTree(box);
   }
   // Fica sempre acima do menu inferior (nav e botões flutuantes), nunca por cima.
   function place() {
