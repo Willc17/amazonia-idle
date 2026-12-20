@@ -162,7 +162,7 @@ export function activitiesView(s) {
     .map((c) => {
       const count = s.bag.filter((f) => f.id === c.fish).length,
         isActive = active?.id === c.id;
-      return `<div class="act-card ${isActive ? "on" : ""}"><b>${c.name}</b><div class="act-fish">${fishThumb(c.fish)}<span><b>${count}/${c.quantity}</b> ${fish[c.fish].name}<small>🗺 ${areas[c.area][0]}</small></span></div><div class="act-rw">🪙 ${c.reward} 📖 4</div>${isActive ? button("📦 Entregar", "deliver-contract", count < c.quantity) + button("🎣", "prepare-contract:" + c.id, s.auto) + button("✕", "abandon-contract") : button("Aceitar", "accept-contract:" + c.id, !!active || !s.unlocked.includes(c.area))}</div>`;
+      return `<div class="act-card xp-card ord ${isActive ? "on" : ""} ${s.unlocked.includes(c.area) ? "" : "far"}" title="${areas[c.area][0]}"><div class="xp-pic" style="background-image:url('${spotArt(c.area)}')">${fishThumb(c.fish)}<span class="xp-goal"><b>${count}/${c.quantity}</b></span></div><b>${c.name}</b><small>${fish[c.fish].name}</small><div class="act-rw"><i>🪙 ${c.reward}</i><i>📖 4</i></div>${isActive ? button("📦 Entregar", "deliver-contract", count < c.quantity) + button("🎣", "prepare-contract:" + c.id, s.auto) + button("✕", "abandon-contract") : button("Aceitar", "accept-contract:" + c.id, !!active || !s.unlocked.includes(c.area))}</div>`;
     })
     .join(
       "",

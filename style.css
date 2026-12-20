@@ -3748,3 +3748,11 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 
 /* Lote 28: eventos da lateral com figura */
 .me-buffs .pic { min-height: 44px; border-radius: 12px; background-size: cover; background-position: center; border-color: #e8c57f77; } .me-buffs .pic span { white-space: normal; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 4px #000; } .me-buffs .pic small { opacity: 1; font-size: 11px; font-weight: 700; color: #f5d98f; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+
+/* Lote 29: caminhos, metas e encomendas com figura */
+.path.pic { background-size: cover; background-position: center top; min-height: 168px; align-content: end; } .path.pic b, .path.pic small { text-shadow: 0 1px 4px #000; } .path.pic i { filter: drop-shadow(0 2px 5px #000); }
+.ord .xp-pic { display: grid; place-items: center; } .ord .xp-pic > :first-child { transform: scale(1.5); filter: drop-shadow(0 4px 6px #000c); } .ord > small { font-size: 12px; color: #bcd3c8; }
+.craft-panel .tile-grid, .improve-panel .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .path.pic { min-height: 140px; } .craft-panel .tile-grid, .improve-panel .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.act-grid3:has(> .ord) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ord .xp-pic { height: 120px; }
+@media (max-width: 760px) { .act-grid3:has(> .ord) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ord .xp-pic { height: 96px; } }
