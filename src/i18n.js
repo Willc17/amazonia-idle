@@ -113,8 +113,10 @@ const KEYS = Object.keys(D).sort((a, b) => b.length - a.length);
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const phrasePattern = new RegExp("(?<![\\p{L}\\p{N}_])(?:" + KEYS.map(escapeRegex).join("|") + ")(?![\\p{L}\\p{N}_])", "gu");
 const cache = new Map();
+let fishNamesEn = null;
 // Frase inteira primeiro: igual, por padrão, ou por trechos separados por " · ".
 function whole(t) {
+  if (fishNamesEn?.has(t)) return fishNamesEn.get(t);
   if (Object.hasOwn(exact, t)) return exact[t];
   for (const [re, fn] of patterns) { const m = re.exec(t); if (m) return fn(m, tr); }
   return null;
@@ -137,9 +139,9 @@ function tr(text) {
   cache.set(text, out);
   return out;
 }
-let fishNamesEn = null;
 export function setFishNames(list) {
   fishNamesEn = list;
+  cache.clear();
 }
 export function translateTree(root) {
   if (lang !== "en" || !root || typeof document === "undefined" || !document.createTreeWalker) return;
