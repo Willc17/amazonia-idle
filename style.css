@@ -3838,3 +3838,8 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 @media (max-width: 760px) { .soc-tabs ~ .p-torneios { min-height: 0 !important; height: 64px; } }
 /* Luta: os dois lados cabem em qualquer tela */
 .bt-side { min-width: 0; } .bt-side .bt-f:nth-child(even) { margin-inline: 22px 0; } .bt-side.b .bt-f:nth-child(even) { margin-inline: 0 22px; } @media (max-width: 760px) { .bt-f { width: min(84px, 21vw); } .bt-side .bt-f:nth-child(even) { margin-inline: 14px 0; } .bt-side.b .bt-f:nth-child(even) { margin-inline: 0 14px; } } #toast::first-letter { text-transform: uppercase; }
+/* A troca de aba desliza sem alargar a página */
+.center { overflow-x: clip; overflow-clip-margin: 8px; } @media (max-width: 760px) { .top-links > :is(#invite, #wiki-btn) { padding-inline: 2px; } .top-links > :is(#invite, #wiki-btn) span { letter-spacing: -.4px; overflow: visible; max-width: none; } }
+/* Uma ilustração grande por tela no celular; encomenda aceita com botões lado a lado */
+@media (max-width: 760px) { .win-body:has(> .interior) .shop-hero.painted { min-height: 84px !important; height: auto; } .win-body:has(> .interior) .ev-hero.bench { min-height: 0; height: 96px; } }
+.act-card.ord.on { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } .act-card.ord.on > * { grid-column: 1 / -1; } .act-card.ord.on > [data-action^="prepare-contract"] { grid-column: 1; } .act-card.ord.on > [data-action="abandon-contract"] { grid-column: 2; }
