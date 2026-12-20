@@ -235,18 +235,18 @@ import { teamPower, legendFoe } from "./aquarium.js";
 import { ELEMENTS } from "./companions.js";
 export function bossesView(s, now = Date.now()) {
   const tp = Math.round(teamPower(s)), hasTeam = (s.aqua?.team || []).length > 0;
-  return `<section class="panel boss-panel"><span class="tag">⚔ DUELO</span><h2>${pix("trophy")} Chefões lendários</h2>
+  return `<section class="panel boss-panel"><div class="shop-hero painted" style="background-image:url('assets/art/batalha/duelo.webp')"><h2>Chefões lendários</h2><span title="Poder da sua equipe">🐟 ${fmt(tp)}</span></div>
   <div class="boss-howto"><span>🔓 abra ${BOSS_OPEN} pontos da região</span><span>🐟 monte a equipe</span><span>⚔ duelo: equipe × chefão</span><span>🏆 vence quem for mais forte</span></div>
-  <p class="boss-team">Poder da sua equipe: <b>${fmt(tp)}</b>${hasTeam ? "" : ' · <span class="bad">sem equipe montada</span> <button data-tab="aqua">Montar equipe</button>'}</p>
+  ${hasTeam ? "" : '<p class="boss-team"><span class="bad">sem equipe montada</span> <button data-tab="aqua">Montar equipe</button></p>'}
   <div class="boss-grid">${regions.map((r, ri) => {
     const sp = bossSpecies[ri], open = bossUnlocked(s, ri), st = s.activities.bosses?.[ri] || { tier: 0 }, foe = legendFoe(ri, st.tier);
     const ratio = foe.power ? tp / foe.power : 0, tone = ratio >= 1.15 ? "good" : ratio >= 0.85 ? "even" : "bad";
     const cd = st.cd && st.cd > now ? Math.ceil((st.cd - now) / 60000) : 0, el = ELEMENTS[foe.el];
     const rw = { gems: 15 + ri * 5 + st.tier * 5, coins: 2000 * (ri + 1) * (st.tier + 1) };
-    return `<div class="boss ${open ? "" : "locked"} ${tone}" style="--elc:${el.color}"><span class="boss-lv">Nv ${foe.lv}</span><div class="boss-art">${fishThumb(sp.id)}</div><b>👑 ${s.records[sp.id] ? sp.name : "???"}</b><small>${r.name} · estágio ${st.tier + 1} · <span style="color:${el.color}">${el.name}</span></small>
+    return `<div class="boss ${open ? "" : "locked"} ${tone}" style="--elc:${el.color}"><span class="boss-lv">Nv ${foe.lv}</span><div class="boss-art" style="background-image:url('assets/art/wiki/regiao-${ri}.webp')">${fishThumb(sp.id)}</div><b>👑 ${s.records[sp.id] ? sp.name : "???"}</b><small><span>${r.name}</span></small><small title="Estágio ${st.tier + 1}">${"★".repeat(Math.min(5, st.tier + 1))} <span style="color:${el.color}">${el.icon} <span>${el.name}</span></span></small>
       <div class="boss-vs"><span title="Sua equipe">🐟 ${fmt(tp)}</span><b>VS</b><span title="Chefão">👑 ${fmt(foe.power)}</span></div>
       <div class="boss-reward"><span title="Pérolas">${pix("fragment", "pearl")} ${rw.gems}</span><span title="Ouro">${pix("coin")} ${fmt(rw.coins)}</span><span title="Placa lendária">🏅</span></div>
-      ${!open ? `<small class="muted">🔒 abra ${BOSS_OPEN} pontos da região</small>` : cd ? `<button disabled>⏳ ${cd} min</button>` : `<button class="primary" data-action="legend:${ri}" ${hasTeam ? "" : "disabled"}>⚔ Duelar</button>`}</div>`;
+      ${!open ? `<small class="muted" title="abra ${BOSS_OPEN} pontos da região">🔒 🗺️ ${s.unlocked.filter((a) => regionOf(a) === ri).length}/${BOSS_OPEN}</small>` : cd ? `<button disabled>⏳ ${cd} min</button>` : `<button class="primary" data-action="legend:${ri}" ${hasTeam ? "" : "disabled"}>⚔ Duelar</button>`}</div>`;
   }).join("")}</div></section>`;
 }
 export function bossBar(s) {

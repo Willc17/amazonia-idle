@@ -4,6 +4,7 @@ import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecie
 import { lineColor } from "./cosmetics.js";
 import { places, createWorldSimulation, walkable } from "./world.js";
 import { fish } from "./data.js";
+import { ELEMENTS, fishElement } from "./companions.js";
 import { t as tr } from "./i18n.js";
 import { SPOTS, shoalSpot } from "./engine.js";
 // Pontos de pesca na água (mesma ordem do motor: 0–4).
@@ -1294,6 +1295,14 @@ export function startScene(
       if (on && sh) text("+0,01% captura", x, y + 22, 11, "#7be3a2");
     }
   }
+  // Fundo do cartão de captura: o palco do elemento da espécie (o mesmo da ficha). Carrega só quando aparece.
+  const stages = {};
+  function stageOf(id) {
+    const k = ELEMENTS[fishElement(id)]?.id;
+    if (!k || typeof Image === "undefined") return null;
+    if (!stages[k]) { stages[k] = new Image(); stages[k].src = `assets/art/ficha/${k}.webp`; }
+    return stages[k].complete && stages[k].naturalWidth ? stages[k] : null;
+  }
   function captureCard() {
     if (!result || resultAge > 2.7) return;
     const enter = clamp(resultAge / 0.24, 0, 1),
@@ -1306,18 +1315,24 @@ export function startScene(
     if (!result.escaped) {
       const rare = result.golden || result.newSpecies || result.record || result.grade === "S";
       const accent = result.golden ? "#ffe18a" : rare ? "#f5c451" : "#e8c57f";
-      rect(586, y, 362, 62, "#0d2a30e6");
-      rect(586, y + 60, 362, 2, accent);
-      fishSprite(624, y + 32, 0.95, result.id, -0.1);
+      const pop = prefs.reduced ? 1 : 0.8 + 0.2 * smooth(clamp(resultAge / 0.35, 0, 1)), st = stageOf(result.id);
+      rect(584, y - 2, 366, 100, accent);
+      rect(586, y, 362, 96, "#0d2a30");
+      if (st) {
+        const sw = st.naturalWidth, sh = sw * (96 / 150);
+        c.drawImage(st, 0, Math.max(0, (st.naturalHeight - sh) * 0.6), sw, Math.min(sh, st.naturalHeight), 586, y, 150, 96);
+      }
+      if (rare && !prefs.reduced) ellipse(661, y + 48, 46 + Math.sin(time * 6) * 5, 34 + Math.sin(time * 6) * 4, accent + "33");
+      fishSprite(661, y + 50, 1.45 * pop, result.id, -0.08);
       const headline = result.golden ? "✦ EXEMPLAR DOURADO" : result.newSpecies ? "NOVA ESPÉCIE!" : result.record ? "NOVO RECORDE!" : "CAPTURA";
-      text(headline, 666, y + 19, 10, accent, "left", 200);
-      text(result.name, 666, y + 38, 15, "#f2e7bf", "left", 220);
-      text(result.weight + " kg · " + result.length + " cm", 666, y + 54, 11, "#a5c4b7", "left", 200);
+      text(headline, 750, y + 24, 11, accent, "left", 140);
+      text(result.name, 750, y + 50, 16, "#f2e7bf", "left", 190);
+      text("⚖ " + result.weight + " kg   📏 " + result.length + " cm", 750, y + 76, 12, "#bcd8cb", "left", 150);
       if (result.grade) {
         const gc = { S: "#f5c451", A: "#9fe0a8", B: "#8fc7e8", C: "#c9d3c6", D: "#a3a39a" }[result.grade] || "#c9d3c6";
-        rect(904, y + 14, 32, 32, "#0a2226");
-        rect(904, y + 44, 32, 2, gc);
-        text(result.grade, 920, y + 37, 19, gc);
+        ellipse(922, y + 24, 18, 18, gc);
+        ellipse(922, y + 24, 15, 15, "#0a2226");
+        text(result.grade, 922, y + 31, 19, gc);
       }
     }
     // Escape: o quadro de fase (canto superior esquerdo) já avisa; não repetimos aqui.

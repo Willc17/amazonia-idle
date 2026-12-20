@@ -147,3 +147,9 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - chegada/porto-0..9.webp: folha 5×2 do Flow (20/12/2026), um cais por região, sem pessoas nem barcos.
 - guilda/sede-0..4.webp e guilda/territorio.webp: folha 3×2 do Flow (20/12/2026), a mesma ilha com a sede crescendo.
 - janela/{plano,relatorio,ciencia,mural,rede,museu}.webp: folha 3×2 do Flow (20/12/2026), sem pessoas.
+
+## Lendas (20/12/2026, Google Flow, Nano Banana 3)
+
+- `lendas/varas.webp`: seis varas lendárias em grade 3×2, fundo magenta recortado.
+- `lendas/{caixa,santuario,taca,mercado,mundial,ninho-pet}.webp`: cenas de cabeçalho e cartões.
+- `pets.{webp,png}`: boto, ariranha e tucano redesenhados, fundo verde recortado.
