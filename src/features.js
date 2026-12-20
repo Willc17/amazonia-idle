@@ -1,6 +1,6 @@
 // Recursos sociais/recorrentes guardados no save: passe diário, vitrine do perfil, preferências de som.
 // Puro e compartilhado (cliente e servidor). Recompensas nunca são diamantes.
-import { aqua } from "./aquarium.js";
+import { aqua, ITEM_NAMES } from "./aquarium.js";
 import { fish } from "./data.js";
 
 export const PASS_DAYS = 30;
@@ -37,7 +37,7 @@ export function describeReward(r) {
   if (r.gems) parts.push(r.gems + " pérolas");
   if (r.mat) parts.push(r.mat + " de cada material");
   if (r.scales) parts.push(r.scales + " escamas");
-  for (const [k, n] of Object.entries(r.items || {})) parts.push(n + "× " + k.replace(/-/g, " "));
+  for (const [k, n] of Object.entries(r.items || {})) parts.push(n + "× " + (ITEM_NAMES[k] || k));
   return parts.join(" · ");
 }
 function grant(s, r) {

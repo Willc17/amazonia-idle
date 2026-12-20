@@ -93,7 +93,7 @@ function detail(s, a, c, accountDays) {
       <button data-action="aq-sell:${enc(c.uid)}">Vender por ${fmt(A.sellPrice(c))} ouro</button>
       <button data-action="aq-release:${enc(c.uid)}">Soltar</button>
       <button data-action="aq-sub:viveiros">Pôr num aquário</button>
-      <button data-action="aq-xshare:${enc(c.uid)}" title="+${Math.round(A.XSHARE * 100)}% do XP de cada abate, esteja onde estiver">${c.xs ? "Tirar Exp. Share" : `Dar Exp. Share (${a.items.xshare || 0})`}</button>
+      <button data-action="aq-xshare:${enc(c.uid)}" title="+${Math.round(A.XSHARE * 100)}% do XP de cada abate, esteja onde estiver">${c.xs ? "Tirar Concha do Saber" : `Dar Concha do Saber (${a.items.xshare || 0})`}</button>
     </div>
     <p class="aq-market">${mk.ok ? "♦ ✔ <span>Pode ir ao mercado</span>" : "♦ " + mk.why.map((w) => `<span class="need">🔒 <span>${esc(w)}</span></span>`).join(" ")}
       ${mk.ok && !a.team.includes(c.uid) ? `<label>Preço 💎 <input id="aq-price" type="number" min="1" max="100000" value="100"></label><button data-action="aq-list:${enc(c.uid)}">Anunciar</button>` : ""}</p>

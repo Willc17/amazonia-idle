@@ -43,7 +43,7 @@ export const ITEM_PRICES = {
 export const ITEM_NAMES = {
   "anzol-ferro": "Anzol de ferro", "anzol-aco": "Anzol de aço", "anzol-titanio": "Anzol de titânio", "anzol-abissal": "Anzol abissal",
   "isca-porte": "Isca de Porte", "isca-genetica": "Isca Genética", "isca-pura": "Isca Pura", "isca-crescimento": "Isca de Crescimento", "isca-reluzente": "Isca Reluzente",
-  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", fragaq: "Fragmento de Aquário", xshare: "Exp. Share",
+  pocao: "Poção", "pocao-forte": "Poção forte", reanimar: "Reanimação", ficha: "Ficha de Chefe", perola: "Pérola Abissal", fragmento: "Fragmento Ancestral", ovo: "Ovo de cardume", fragaq: "Fragmento de Aquário", xshare: "Concha do Saber",
 };
 const HOOK_IDS = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal"];
 const BAIT_IDS = ["", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente"];
@@ -571,7 +571,7 @@ export function tankSet(s, n, slot, uid) {
     if (!byUid(a, uid)) return "Peixe não encontrado.";
     if (a.team[0] === uid) return "O peixe da expedição não pode ficar no aquário: ele já leva 100% do XP.";
     if (a.tanks.some((x) => x.slots.includes(uid))) return "Esse peixe já está registrado num aquário.";
-    if (byUid(a, uid).xs) return "Esse peixe segura um Exp. Share: tire o item antes (é um ou outro).";
+    if (byUid(a, uid).xs) return "Esse peixe segura uma Concha do Saber: tire o item antes (é um ou outro).";
   }
   t.slots[slot] = uid;
   return "";
@@ -592,14 +592,14 @@ export function giveTank(s, t) {
   a.tankSeq = Math.max(a.tankSeq || 0, t.n);
   return "";
 }
-// Exp. Share: item da loja (diamantes). O peixe que segura ganha +5% do XP de cada abate, esteja onde estiver.
+// Concha do Saber: item da loja (diamantes). O peixe que segura ganha +5% do XP de cada abate, esteja onde estiver.
 export const XSHARE = 0.05, XSHARE_SWAP_MS = 60000;
 export function xshareToggle(s, uid, now) {
   const a = aqua(s), c = byUid(a, uid);
   if (!c) return "Peixe não encontrado.";
   if (c.xsAt && now - c.xsAt < XSHARE_SWAP_MS) return "Espere 1 minuto entre equipar e desequipar.";
   if (c.xs) { c.xs = false; a.items.xshare++; c.xsAt = now; return ""; }
-  if (!(a.items.xshare > 0)) return "Você não tem Exp. Share (compre na Loja de diamantes).";
+  if (!(a.items.xshare > 0)) return "Você não tem Concha do Saber (compre na Loja de diamantes).";
   if ((a.tanks || []).some((t) => t.slots.includes(uid))) return "Esse peixe está num aquário: é um ou outro.";
   a.items.xshare--; c.xs = true; c.xsAt = now;
   return "";

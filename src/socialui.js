@@ -29,14 +29,14 @@ export const NEEDS = { votar: ["vote"], chefe: ["wboss"], ranking: ["ranking"], 
 
 // Prêmio em ícones; o texto completo fica no título.
 const short = (n) => (n >= 1e6 ? n / 1e6 + "M" : n >= 1000 ? (n / 1000).toLocaleString("pt-BR") + "k" : n);
-export function rewardIcons(r) {
+export function rewardIcons(r, px = 26) {
   const it = [];
   if (r.coins) it.push(["coin", r.coins]);
   if (r.gems) it.push(["pearl", r.gems]);
   if (r.mat) it.push(["wood", r.mat]);
   if (r.scales) it.push(["scale", r.scales]);
   for (const [k, n] of Object.entries(r.items || {})) it.push([ITEM_IC[k] || "box", n, k]);
-  return `<span class="rw" title="${esc(describeReward(r))}" aria-label="${esc(describeReward(r))}">${it.map(([ic, n, k]) => `<i>${k ? itemPic(k, 26, ic) : gi(ic, 22)}${short(n)}</i>`).join("")}</span>`;
+  return `<span class="rw" title="${esc(describeReward(r))}" aria-label="${esc(describeReward(r))}">${it.map(([ic, n, k]) => `<i>${k ? itemPic(k, px, ic) : gi(ic, Math.round(px * 0.85))}${short(n)}</i>`).join("")}</span>`;
 }
 function passTab(s, vip) {
   const st = passStatus(s, Date.now());
@@ -45,7 +45,7 @@ function passTab(s, vip) {
     <div class="pass-key"><span>🎁 Grátis</span><span class="prem">👑 VIP ${vip ? "✓" : "🔒"}</span><span>🔥 Pulou um dia, zera</span></div>
     <div class="pass-days">${PASS_REWARDS.map((r) => {
       const done = r.day < st.next || (st.claimedToday && r.day === st.next), today = r.day === st.next;
-      return `<div class="pd${done ? " done" : ""}${today ? " today" : ""}${r.big ? " big" : ""}"><b class="pd-n">${done ? "✓" : r.day}</b>${rewardIcons(r.free)}<div class="pd-vip">👑 ${rewardIcons(r.premium)}</div></div>`;
+      return `<div class="pd${done ? " done" : ""}${today ? " today" : ""}${r.big ? " big" : ""}"><b class="pd-n">${done ? "✓" : r.day}</b>${rewardIcons(r.free, Object.keys({ ...r.free, ...r.free.items }).length > 3 ? 30 : 46)}<div class="pd-vip">👑 ${rewardIcons(r.premium)}</div></div>`;
     }).join("")}</div></section>`;
 }
 function voteTab(d, me) {
@@ -115,7 +115,7 @@ function guildTab(d, me) {
 }
 function tourneyTab(d) {
   if (!d) return "<p>Carregando torneios…</p>";
-  return `<section><p class="chips" title="O pote das inscrições vai para o top 4. Na virada do período as chaves são simuladas com o time inscrito; os campeões ganham títulos."><span class="chip">🥇 50%</span><span class="chip">🥈 25%</span><span class="chip">🥉 15%</span><span class="chip">4º 10%</span></p><div class="aq-grid">${d.list.map((t) => `<div class="aq-card tourney"><i class="tn-pic" style="background-image:url('assets/art/${{ amador: "lendas/taca", mundial: "lendas/mundial" }[t.id] || "social/torneio"}.webp')"></i><b>${esc(t.name)}</b><span class="rw"><i title="Inscrição">${gi("coin", 18)}${fmt(t.fee)}</i><i title="Nível máximo dos peixes">${gi("fish", 18)}≤ ${t.maxLevel}</i><i title="Nível mínimo do pescador">${gi("profile", 18)}${t.minPlayerLevel}+</i><i title="Inscritos">${gi("friends", 18)}${t.entries}</i></span>${t.noSpecial ? "<small>sem Especiais</small>" : ""}${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
+  return `<section><p class="chips" title="O pote das inscrições vai para o top 4. Na virada do período as chaves são simuladas com o time inscrito; os campeões ganham títulos."><span class="chip">🥇 50%</span><span class="chip">🥈 25%</span><span class="chip">🥉 15%</span><span class="chip">4º 10%</span></p><div class="aq-grid n${d.list.length}">${d.list.map((t) => `<div class="aq-card tourney"><i class="tn-pic" style="background-image:url('assets/art/${{ amador: "lendas/taca", mundial: "lendas/mundial" }[t.id] || "social/torneio"}.webp')"></i><b>${esc(t.name)}</b><span class="rw"><i title="Inscrição">${gi("coin", 18)}${fmt(t.fee)}</i><i title="Nível máximo dos peixes">${gi("fish", 18)}≤ ${t.maxLevel}</i><i title="Nível mínimo do pescador">${gi("profile", 18)}${t.minPlayerLevel}+</i><i title="Inscritos">${gi("friends", 18)}${t.entries}</i></span>${t.noSpecial ? `<small title="sem Especiais">✨ 🚫</small>` : ""}${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
 }
 const IT_IC = { "anzol-ferro": "hook", "anzol-aco": "hook", "anzol-titanio": "hook", "anzol-abissal": "hook", "isca-porte": "bait", "isca-genetica": "bait", "isca-pura": "bait", "isca-crescimento": "bait", "isca-reluzente": "bait", pocao: "potion", "pocao-forte": "potion", reanimar: "revive", ficha: "ticket", ovo: "egg", perola: "pearl", fragmento: "fragment", fragaq: "chest", xshare: "team" };
 const IT_CAT = (k) => (k.startsWith("anzol") ? "anzol" : k.startsWith("isca") ? "isca" : k.startsWith("poc") || k === "reanimar" ? "pocao" : "outros");

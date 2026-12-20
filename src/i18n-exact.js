@@ -97,7 +97,6 @@ export const exact = {
   "Extremamente fraco": "Extremely weak", "Fraco": "Weak", "Razoável": "Fair",
 };
 const num = (v) => v.replace(/\./g, ",");
-const ITEM = { "anzol ferro": "iron hook", "anzol aco": "steel hook", "anzol titanio": "titanium hook", "anzol abissal": "abyssal hook", "isca genetica": "genetic bait", "isca reluzente": "shiny bait", "isca pura": "pure bait", reanimar: "revive", "pocao forte": "strong potion", pocao: "potion" };
 // [expressão, (trechos, traduzir) => inglês]. Nomes de lugar e de item dentro da frase passam por "traduzir".
 const DROP = { Escama: "Scale", "Pérola Abissal": "Abyssal Pearl", "Ovo de cardume": "Shoal Egg", "Fragmento Ancestral": "Ancestral Fragment" };
 const EL = { Correnteza: "Current", Lama: "Mud", Tropical: "Tropical", Gelo: "Ice", Abissal: "Abyssal", Coral: "Coral" };
@@ -160,7 +159,7 @@ export const patterns = [
   [/^🎁 Resgatar dia (\d+)$/, (m) => `🎁 Claim day ${m[1]}`],
   [/^(\d+) de cada material$/, (m) => `${m[1]} of each material`],
   [/^([\d.]+) (ouro|pérolas|escamas)$/, (m) => `${num(m[1])} ${{ ouro: "gold", "pérolas": "pearls", escamas: "scales" }[m[2]]}`],
-  [/^(\d+)× (anzol ferro|anzol aco|anzol titanio|anzol abissal|isca genetica|isca reluzente|isca pura|reanimar|pocao forte|pocao)$/, (m) => `${m[1]}× ${ITEM[m[2]]}`],
+  [/^(\d+)× (.+)$/, (m, t) => `${m[1]}× ${t(m[2])}`],
   [/^(?:Peixes )?15% maiores.*por (\d+) horas?$/i, (m) => `Fish 15% bigger for ${m[1]} hour${m[1] === "1" ? "" : "s"}`],
   [/^Prêmio (?:do mês|mensal) (\S+): títulos para o top 3$/, (m) => `Monthly prize ${m[1]}: titles for the top 3`],
   [/^Temporada (.+)$/, (m) => `Season ${m[1]}`],

@@ -3756,3 +3756,14 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 @media (max-width: 760px) { .path.pic { min-height: 140px; } .craft-panel .tile-grid, .improve-panel .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .act-grid3:has(> .ord) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ord .xp-pic { height: 120px; }
 @media (max-width: 760px) { .act-grid3:has(> .ord) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ord .xp-pic { height: 96px; } }
+
+/* Lote 30: passe com prêmio grande, torneio em faixa, marcos com figura, campanha inteira */
+.pass-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } .pd { min-height: 150px; } .pd > .rw { flex: 1; justify-content: center; align-items: center; gap: 4px 8px; } .pd:not(.big) > .rw i { flex-direction: column; font-size: 16px; } .pd-vip { justify-content: center; }
+.pd.today { animation: pdGlow 1.8s ease-in-out infinite; } @keyframes pdGlow { 50% { box-shadow: 0 0 24px #9fe3a0cc; } }
+.aq-root .aq-grid.n1:has(> .tourney) { grid-template-columns: minmax(0, 1fr); } .n1 > .tourney .tn-pic { height: 230px; } .tourney .rw { justify-content: center; } .tourney .rw i { font-size: 16px; padding: 4px 10px; border-radius: 99px; background: #07181b99; } .n1 > .tourney > b { font-size: 22px; } .n1 > .tourney > button { min-width: 220px; justify-self: center; align-self: center; }
+.act-card.ms { overflow: hidden; } .ms .xp-pic { display: grid; place-items: center; height: 72px; } .ms .xp-pic i { font-style: normal; font-size: 34px; filter: drop-shadow(0 2px 6px #000); } .act-card.ms.ready .xp-pic i { animation: aqBob 1.8s ease-in-out infinite; }
+.rio-hero { max-width: none; aspect-ratio: 16 / 7; }
+@media (max-width: 760px) { .pass-days { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pd { min-height: 130px; } .n1 > .tourney .tn-pic { height: 150px; } .act-grid3:has(> .ms) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rio-hero { aspect-ratio: 4 / 3; } }
+@media (prefers-reduced-motion: reduce) { .pd.today, .act-card.ms.ready .xp-pic i { animation: none; } }
+.aq-root .aq-grid.n3:has(> .tourney) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .n3 .tn-pic { height: 160px; } .tourney > b { font-size: 18px; text-align: center; }
+@media (max-width: 760px) { .aq-root .aq-grid.n3:has(> .tourney) { grid-template-columns: minmax(0, 1fr); } .n3 .tn-pic { height: 130px; } }
