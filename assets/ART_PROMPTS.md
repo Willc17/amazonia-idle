@@ -129,3 +129,5 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - batalha/{rio,gelo,recife,lotus}.webp: folha 2×2 do Flow (20/12/2026), arenas subaquáticas vazias; os peixes entram por código.
 - batalha/{vitoria,derrota}.webp e loja/{vip,passe}.webp: folha 2×2 do Flow, sem pessoas.
 - loja/pacote-1..5.webp e loja/boosts.webp: folha 3×2 do Flow (punhado, bolsa, baú, baú dourado, arca, poções).
+- missoes/{patrulha,resgate,tesouro,abismo}.webp, aquario/{evoluir,chocar,refinar,casa}.webp, social/{podio,guilda,torneio,votar}.webp: três folhas 2×2 do Flow (20/12/2026), sem pessoas nem peixes.
+- aquario/torre.webp: imagem única do Flow, torre de pedra no lago à noite.

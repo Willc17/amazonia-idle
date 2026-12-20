@@ -77,7 +77,7 @@ import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
-import { aquaScreen, aqUi } from "./aquaui.js";
+import { aquaScreen, aqUi, evoCls } from "./aquaui.js";
 import { battleLog, battleMs } from "./battleview.js";
 import { voyage } from "./voyage.js";
 import { gi, mountIconDefs } from "./gameicons.js";
@@ -378,7 +378,7 @@ async function onlineCommand(a, id, args) {
   applyServer(r.json);
   contentDirty = true;
   afterCommand(r.json.outcomes?.[0]);
-  cheer(a, r.json.outcomes?.[0]);
+  cheer(a, r.json.outcomes?.[0], id, args);
   render();
   if (a.startsWith("market-")) refreshMarket();
 }
@@ -645,15 +645,26 @@ function runCommand(a, id = "", args = null) {
   }
   const res = applyCommand(state, a, id, args, Date.now());
   afterCommand(res);
-  cheer(a, res);
+  cheer(a, res, id, args);
   return res;
 }
 // Comemora o que o jogador acabou de conquistar.
-function cheer(a, res) {
+function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
   if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
+  else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
   else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
   else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
+}
+// Cena própria ao evoluir, chocar, refinar e voltar de missão, com o peixe de verdade no centro.
+function cheerAqua(op, args, res) {
+  const list = state.aqua?.list || [], c = op === "hatch" ? list.at(-1) : list.find((x) => x.uid === args?.uid);
+  if (op === "mission-claim") return party({ img: `assets/art/batalha/${/falhou/.test(res.msg || "") ? "derrota" : "vitoria"}.webp`, title: /falhou/.test(res.msg || "") ? "Voltaram cansados" : "Missão cumprida!", sub: res.msg?.match(/\+.*/)?.[0] || "", bits: "🪙🐟✨" });
+  if (!c || (op === "refine" && ![5, 10].includes(c.rf?.[Number(args?.stat)]))) return; // refino: só nos marcos +5 e +10
+  const who = { html: fishThumb(c.id, evoCls(c)) };
+  if (op === "evolve") party({ img: "assets/art/aquario/evoluir.webp", ...who, title: "🌟 Evoluiu!", sub: fish[c.id].name, bits: "🌟✨💫" });
+  else if (op === "hatch") party({ img: "assets/art/aquario/chocar.webp", ...who, title: "🥚 Nasceu!", sub: fish[c.id].name, bits: "🥚✨🐟" });
+  else party({ img: "assets/art/aquario/refinar.webp", ...who, title: `🔨 +${c.rf?.[Number(args?.stat)] || 1}`, sub: fish[c.id].name, bits: "🔨✨💎" });
 }
 let jobSeen = null;
 function cheerJob() {

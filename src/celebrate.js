@@ -1,9 +1,9 @@
 // Comemorações curtas em tela cheia (não bloqueiam cliques). Com "menos movimento" no sistema, aparecem paradas.
 const QUEUE = [];
 let showing = false;
-export function celebrate({ img = "", title = "", sub = "", bits = "✨⭐💫" }) {
+export function celebrate({ img = "", title = "", sub = "", bits = "✨⭐💫", html = "" }) {
   if (typeof document === "undefined" || QUEUE.length > 2) return;
-  QUEUE.push({ img, title, sub, bits });
+  QUEUE.push({ img, title, sub, bits, html });
   if (!showing) next();
 }
 function next() {
@@ -15,7 +15,7 @@ function next() {
   el.setAttribute("role", "status");
   const card = document.createElement("div");
   card.className = "cel-card";
-  if (c.img) { const a = document.createElement("div"); a.className = "cel-art"; a.style.backgroundImage = `url("${c.img}")`; card.append(a); }
+  if (c.img) { const a = document.createElement("div"); a.className = "cel-art"; a.style.backgroundImage = `url("${c.img}")`; if (c.html) a.innerHTML = `<span class="cel-fish">${c.html}</span>`; card.append(a); }
   const b = document.createElement("b"); b.textContent = c.title; card.append(b);
   if (c.sub) { const s = document.createElement("small"); s.textContent = c.sub; card.append(s); }
   el.append(card);

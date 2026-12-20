@@ -3380,3 +3380,23 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .pass-hero { min-height: 240px; background-position: center 60%; } .shop-hero.vip { min-height: 220px; background-position: center 75%; }
 .pd { align-content: start; } .pd-vip { margin-top: auto; } .pd .rw { min-height: 24px; }
 .sea-route { z-index: 3; } .sr-boat { font-size: 6px; filter: drop-shadow(0 .6px .6px #000); }
+
+/* ===== Aquário, missões, Torre e comunidade ilustrados ===== */
+.shop-hero.painted { position: relative; margin-bottom: 10px; min-height: 200px; background-position: center 60%; }
+.shop-hero.painted h3 { margin-right: auto; } .shop-hero.p-torre { min-height: 240px; background-position: center 35%; }
+.shop-hero .hero-swim { position: absolute; inset: 8px 8px 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; background: none; padding: 0; pointer-events: none; }
+.hero-swim .aq-body { animation: aqBob 2.8s ease-in-out infinite; filter: drop-shadow(0 4px 4px #0008); }
+.ms-art { position: relative; display: flex; align-items: flex-end; justify-content: space-between; width: 100%; aspect-ratio: 16 / 9; padding: 6px; box-sizing: border-box; border-radius: 10px; background: center / cover; }
+.ms-art i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 8px; border-radius: 99px; background: #061416d9; }
+.aq-root .tm-missions { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } .tm-mission .rw { justify-content: center; }
+.aq-panel.tm-running { background-size: cover; background-position: center; min-height: 170px; }
+.tw-stack.painted { background: linear-gradient(#0b1030cc, #0b103099), url("assets/art/aquario/torre.webp") center / cover; }
+.tw-floor { grid-template-columns: 46px auto 1fr auto auto; } .tw-floor > .tw-info:nth-child(2) { grid-column: 2 / 4; } .tw-me { display: inline-flex; animation: aqBob 2s ease-in-out infinite; }
+.cel-art { display: grid; place-items: center; } .cel-fish { width: 150px; filter: drop-shadow(0 0 16px #ffe9a8); animation: cel-grow .9s cubic-bezier(.2, 1.6, .4, 1) both; } .cel-fish .fish-thumb { width: 100%; height: 76px; }
+@keyframes cel-grow { from { transform: scale(.3) rotate(-12deg); filter: brightness(3); } to { transform: none; } }
+.podium.steps { align-items: flex-end; } .podium.steps .pod { flex: 1; max-width: 170px; justify-content: flex-start; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(#ffffff2e, #0004); }
+.podium.steps .p1 { min-height: 170px; background: linear-gradient(#d9a52e99, #0004); } .podium.steps .p2 { min-height: 132px; background: linear-gradient(#b9c8d688, #0004); } .podium.steps .p3 { min-height: 106px; background: linear-gradient(#c07a4488, #0004); } .podium.steps .pod b { overflow-wrap: anywhere; }
+.vote-steps { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0; } .vote-steps > span { text-align: center; padding: 10px 14px; border-radius: 14px; background: #0004; } .vote-steps > span.on { box-shadow: 0 0 0 2px #9ff07a; } .vote-steps b { display: block; font-size: 13px; } .vote-steps > i { font: 700 26px system-ui; color: #ffd76a; }
+@media (max-width: 640px) { .tw-floor { grid-template-columns: 36px auto 1fr auto; } .shop-hero.painted { min-height: 160px; } .vote-steps { gap: 5px; } .vote-steps > span { padding: 8px; } .hero-swim .evo-art { zoom: .75; } }
+@media (prefers-reduced-motion: reduce) { .cel-fish, .tw-me, .hero-swim .aq-body { animation: none; } }
+.aq-root .aq-grid:has(> .tourney) { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }

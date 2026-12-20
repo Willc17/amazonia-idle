@@ -54,9 +54,12 @@ const SCENES = {
   pockets: { sky: ["#3a5a3a", "#8ab878"], layer: "bag", p: "sparkle", icon: "backpack", t: "Inventário", s: "Drops, itens raros, essências e materiais" },
   look: { sky: ["#6a3a8a", "#d08ab8"], layer: "wardrobe", p: "sparkle", icon: "hat", t: "Provador", s: "Deixe seu pescador com a sua cara" },
 };
+// Abas com ilustração própria (assets/art/social e assets/art/aquario); as outras seguem com o cenário em SVG.
+const PAINTED = { votar: "social/votar", ranking: "social/podio", guilda: "social/guilda", torneios: "social/torneio", time: "aquario/casa", torre: "aquario/torre" };
 export function sceneBanner(key, extra = "") {
   const sc = SCENES[key];
   if (!sc) return "";
+  if (PAINTED[key]) return `<div class="shop-hero painted p-${key}" style="background-image:url('assets/art/${PAINTED[key]}.webp')"><h3>${sc.t}</h3>${extra}</div>`;
   return `<div class="scene-banner sc-${key}" style="--sky1:${sc.sky[0]};--sky2:${sc.sky[1]}">
     <svg class="sc-art" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${LAYERS[sc.layer]}</svg>
     <div class="sc-parts" aria-hidden="true">${particles(sc.p)}</div>

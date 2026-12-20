@@ -150,5 +150,17 @@ export const extraTranslations = {
   "Selo VIP":"VIP badge",
   "📜 Regras, pagamento e reembolso":"📜 Rules, payment and refunds",
   "🔥 Pulou um dia, zera":"🔥 Skip a day, it resets",
-  "Golpe a golpe":"Blow by blow"
+  "Golpe a golpe":"Blow by blow",
+  "★ luta primeiro":"★ fights first",
+  "🌟 Evoluiu!":"🌟 Evolved!",
+  "🥚 Nasceu!":"🥚 It hatched!",
+  "Voltaram cansados":"They came back tired",
+  "Missão cumprida!":"Mission complete!",
+  "1 voto por dia":"1 vote per day",
+  "2 votos":"2 votes",
+  "1 diamante":"1 diamond",
+  "Confirme o voto no IdleHub: o diamante cai sozinho. Diamantes de voto não podem ser sacados.":"Confirm the vote on IdleHub: the diamond arrives on its own. Vote diamonds cannot be withdrawn.",
+  "🔥 Guerra aberta!":"🔥 War is open!",
+  "🗓️ Sábado":"🗓️ Saturday",
+  "🐟 1 = 1 ponto":"🐟 1 = 1 point"
 };

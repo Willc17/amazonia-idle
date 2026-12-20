@@ -45,11 +45,10 @@ function passTab(s, vip) {
     }).join("")}</div></section>`;
 }
 function voteTab(d, me) {
-  return `<section><h3>Vote & Ganhe</h3><p>Vote no PlanetFish no <b>IdleHub.io</b> e ganhe diamantes. O voto ajuda o jogo a subir no ranking de lá — e é de lá que chegam novos pescadores.</p>
-    <p class="vote-big">💎 <b>1 diamante a cada 2 votos</b>. Vale um voto por dia por conta; o diamante cai sozinho, sem precisar resgatar.</p>
-    ${d ? `<p>Votos: <b>${d.votes}</b> · Diamantes ganhos: <b>${d.diamonds}</b> · ${d.toNext === 1 ? "falta 1 voto para o próximo diamante" : "faltam 2 votos para o próximo diamante"}${d.next > Date.now() ? ` · próximo voto em ${left(d.next - Date.now())}` : ""}</p>` : "<p class='muted'>Entre na conta para ver seus votos.</p>"}
+  return `<section><div class="vote-steps"><span>${gi("vote", 44)}<b>1 voto por dia</b></span><i>›</i><span class="${d?.toNext === 1 ? "on" : ""}">${gi("vote", 34)}${gi("vote", 34)}<b>2 votos</b></span><i>›</i><span>${gi("gem", 44)}<b>1 diamante</b></span></div>
+    ${d ? (d.next > Date.now() ? `<p class="chips"><span class="chip" title="Próximo voto">⏳ ${left(d.next - Date.now())}</span></p>` : "") : "<p class='muted'>Entre na conta para ver seus votos.</p>"}
     ${IDLEHUB_URL ? `<p><a class="btn big" href="${esc(IDLEHUB_URL + (me ? "?jogador=" + encodeURIComponent(me) : ""))}" target="_blank" rel="noopener noreferrer">VOTAR NO IDLEHUB.IO</a></p>` : `<p><button class="big" disabled>Votação abre em breve</button></p>`}
-    <ol class="muted"><li>O botão abre o IdleHub numa nova aba.</li><li>Seu nick já vai preenchido. Confirme o voto por lá.</li><li>O diamante cai aqui em segundos. Diamantes de voto não podem ser sacados.</li></ol></section>`;
+    <small class="muted">Confirme o voto no IdleHub: o diamante cai sozinho. Diamantes de voto não podem ser sacados.</small></section>`;
 }
 const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["defense", "Defesa do rio", "ondas"], ["coins", "Ouro", "ouro"]];
 function rankTab(d) {
@@ -59,8 +58,7 @@ function rankTab(d) {
   const pod = d.top.slice(0, 3);
   const hl = [["level", "Maior nível"], ["power", "Mais forte"], ["species", "Mais espécies"], ["elo", "Maior Elo"], ["biggest", "Maior peixe"], ["kills", "Mais abates"]];
   return `<section class="rank"><nav class="aq-tabs">${RANKS.map(([k, n]) => `<button data-action="soc-rank:${k}" class="${d.kind === k ? "active" : ""}">${n}</button>`).join("")}</nav>
-    <p class="muted">Prêmio do mês ${esc(d.month)}: títulos para o top 3 de cada ranking.</p>
-    <div class="podium">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
+    <div class="podium steps" title="Prêmio do mês ${esc(d.month)}: títulos para o top 3">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
     ${d.me ? `<p class="rank-me">Sua posição: <b>${d.me.pos}º</b> · ${val(d.me)} ${unit}</p>` : ""}
     <div class="rank-wrap"><table class="aq-stats">${d.top.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" data-action="soc-profile:${esc(r.username)}">${esc(r.username)}</a>${r.online ? " <span class='dot-on'>●</span>" : ""}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</td><td>${val(r)} ${unit}</td></tr>`).join("")}</table>
     <aside class="highlights"><b>DESTAQUES</b>${hl.map(([k, n]) => d.highlights[k] ? `<div><small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
@@ -96,20 +94,20 @@ function guildTab(d) {
   const g = d.mine;
   const war = d.wars?.[0];
   const tr = d.territory || { owners: {}, live: {} }, own = Object.entries(tr.owners || {}), live = Object.entries(tr.live || {});
-  const terrHtml = `<h4>🗺️ Guerra de território</h4><p class="muted">${tr.warDay ? "<b>É sábado: guerra aberta!</b> Cada peixe que os membros pegam conta 1 ponto para a guilda no mapa onde pescam." : "Todo sábado (horário de Manaus) cada peixe pescado conta 1 ponto para a guilda no mapa. No domingo, quem fez mais pontos domina o mapa por uma semana e os membros ganham 10% a mais de ouro pescando ali."}</p>
+  const terrHtml = `<h4>🗺️ Guerra de território</h4><p class="chips" title="No sábado (horário de Manaus) cada peixe pescado vale 1 ponto para a guilda naquele mapa. Quem fizer mais domina o mapa por uma semana."><span class="chip">${tr.warDay ? "🔥 Guerra aberta!" : "🗓️ Sábado"}</span><span class="chip">🐟 1 = 1 ponto</span><span class="chip">🚩 +10% ${gi("coin", 16)}</span></p>
     ${live.length ? `<table class="aq-stats">${live.slice(0, 12).map(([ar, rows]) => `<tr><td>${esc(areas[ar]?.[0] || "Mapa")}</td><td>${rows.map((r) => `${r.mine ? "<b>" : ""}[${esc(r.tag)}] ${fmt(r.pts)}${r.mine ? "</b>" : ""}`).join(" · ")}</td></tr>`).join("")}</table>` : ""}
     ${own.length ? `<p><b>Donos desta semana:</b></p><table class="aq-stats">${own.map(([ar, o]) => `<tr${o.mine ? ' class="terr-mine"' : ""}><td>🚩 ${esc(areas[ar]?.[0] || "Mapa")}</td><td>[${esc(o.tag)}] ${esc(o.name)}</td><td>${fmt(o.pts)} pts</td></tr>`).join("")}</table>` : '<p class="muted">Nenhum mapa tem dono ainda. O primeiro sábado decide.</p>'}`;
   const warHtml = war ? `<h4>Última guerra (${esc(war.day)})</h4><table class="aq-stats">${war.rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}º</td><td>[${esc(r.tag)}] ${esc(r.name)}</td><td>${fmt(r.score)} pts</td><td>+${r.gp} GP</td></tr>`).join("")}</table>` : "<p class='muted'>A guerra de guildas é diária (virada do dia UTC): conta o poder das 15 melhores defesas de arena de cada guilda inscrita.</p>";
   if (!g)
-    return `<section><h3>Guildas</h3><p>Crie (100.000 de ouro) ou entre numa guilda aberta.</p><p><input id="soc-g-name" placeholder="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" maxlength="4" size="5"> <button data-action="soc-guild:create">Criar</button></p>
+    return `<section><p class="chips"><span class="chip" title="Custo para criar">${gi("guild", 16)} Criar: ${gi("coin", 16)} 100.000</span></p><p><input id="soc-g-name" placeholder="Nome da guilda" maxlength="24"> <input id="soc-g-tag" placeholder="TAG" maxlength="4" size="5"> <button data-action="soc-guild:create">Criar</button></p>
       <table class="aq-stats">${d.list.map((x) => `<tr><td>[${esc(x.tag)}] ${esc(x.name)}</td><td>${x.members}/50</td><td>${x.gp} GP</td><td>${x.open ? `<button data-action="soc-guild-join:${esc(x.id)}">Entrar</button>` : "fechada"}</td></tr>`).join("") || "<tr><td>Nenhuma guilda ainda.</td></tr>"}</table>${warHtml}${terrHtml}</section>`;
-  return `<section><div class="guild-head"><h3>[${esc(g.tag)}] ${esc(g.name)}</h3><p>${g.gp || 0} GP · ${g.members.length}/50 membros · líder ${esc(g.owner)} · banco ${fmt(g.bank)} ouro${g.boost ? " · <b>boost +10% XP dos companheiros até " + new Date(g.boost).toLocaleDateString("pt-BR") + "</b>" : ""}</p></div>
-    <p><input id="soc-g-amount" type="number" min="1000" value="10000"> <button data-action="soc-guild:donate">Doar ao banco</button> <button data-action="soc-guild:boost">Ligar boost (2.000.000 do banco, 7 dias)</button> <button data-action="soc-guild:leave">Sair</button></p>
+  return `<section><div class="guild-head"><h3>[${esc(g.tag)}] ${esc(g.name)}</h3><p class="chips"><span class="chip" title="Líder">${gi("crown", 16)} ${esc(g.owner)}</span>${g.boost ? `<span class="chip" title="Boost dos companheiros">${gi("xp", 16)} +10% até ${new Date(g.boost).toLocaleDateString("pt-BR")}</span>` : ""}</p></div>
+    <p><input id="soc-g-amount" type="number" min="1000" value="10000"> <button data-action="soc-guild:donate">Doar ao banco</button> <button data-action="soc-guild:boost" title="+10% XP dos companheiros por 7 dias; usa 2.000.000 do banco">${gi("xp", 16)} Boost 7 dias · ${gi("bank", 16)} 2.000.000</button> <button data-action="soc-guild:leave">Sair</button></p>
     <table class="aq-stats">${g.members.sort((a, b) => b.online - a.online || b.power - a.power).map((m) => `<tr><td><span class="${m.online ? "dot-on" : "dot-off"}">●</span> <a href="#" data-action="soc-profile:${esc(m.username)}">${esc(m.username)}</a></td><td>${esc(m.role)}</td><td>Nv ${m.level}</td><td>poder ${fmt(m.power)}</td><td><button class="mini" data-action="soc-guild-kick:${esc(m.username)}">remover</button></td></tr>`).join("")}</table>${warHtml}${terrHtml}</section>`;
 }
 function tourneyTab(d) {
   if (!d) return "<p>Carregando torneios…</p>";
-  return `<section><h3>Torneios</h3><p class="muted">Inscreva o time atual do aquário. Na virada do período as chaves são simuladas; o pote de inscrições vai para o top 4 (50/25/15/10%) e os campeões ganham títulos.</p><div class="aq-grid">${d.list.map((t) => `<div class="aq-card tourney"><b>${esc(t.name)}</b><small>Inscrição ${fmt(t.fee)} ouro · peixes até nv ${t.maxLevel}${t.noSpecial ? " · sem Especiais" : ""} · pescador nv ${t.minPlayerLevel}+</small><small>Período ${esc(t.key)} · ${t.entries} inscritos</small>${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
+  return `<section><p class="chips" title="O pote das inscrições vai para o top 4. Na virada do período as chaves são simuladas com o time inscrito; os campeões ganham títulos."><span class="chip">🥇 50%</span><span class="chip">🥈 25%</span><span class="chip">🥉 15%</span><span class="chip">4º 10%</span></p><div class="aq-grid">${d.list.map((t) => `<div class="aq-card tourney"><b>${esc(t.name)}</b><span class="rw"><i title="Inscrição">${gi("coin", 18)}${fmt(t.fee)}</i><i title="Nível máximo dos peixes">${gi("fish", 18)}≤ ${t.maxLevel}</i><i title="Nível mínimo do pescador">${gi("profile", 18)}${t.minPlayerLevel}+</i><i title="Inscritos">${gi("friends", 18)}${t.entries}</i></span>${t.noSpecial ? "<small>sem Especiais</small>" : ""}<small>${esc(t.key)}</small>${t.joined ? "<em>inscrito ✓</em>" : `<button data-action="soc-tourney:${t.id}">Inscrever time</button>`}${t.last ? `<small>Último (${esc(t.last.key)}): ${t.last.results.slice(0, 3).map((r) => r.pos + "º " + esc(r.username)).join(", ") || "sem inscritos"}</small>` : ""}</div>`).join("")}</div>${d.titles?.length ? `<p>Seus títulos: ${d.titles.map(esc).join(" · ")}</p>` : ""}</section>`;
 }
 const IT_IC = { "anzol-ferro": "hook", "anzol-aco": "hook", "anzol-titanio": "hook", "anzol-abissal": "hook", "isca-porte": "bait", "isca-genetica": "bait", "isca-pura": "bait", "isca-crescimento": "bait", "isca-reluzente": "bait", pocao: "potion", "pocao-forte": "potion", reanimar: "revive", ficha: "ticket", ovo: "egg", perola: "pearl", fragmento: "fragment", fragaq: "chest", xshare: "team" };
 const IT_CAT = (k) => (k.startsWith("anzol") ? "anzol" : k.startsWith("isca") ? "isca" : k.startsWith("poc") || k === "reanimar" ? "pocao" : "outros");
@@ -139,6 +137,13 @@ function wbossTab(d) {
     ${d.live ? `<div class="q-bar wide"><i style="width:${(d.hp / d.max) * 100}%"></i></div><p>Vida: ${fmt(d.hp)} / ${fmt(d.max)} · some às ${when(d.end)} · seu dano: ${fmt(d.mine)}</p><button class="primary" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? "Recuperando…" : "⚔️ Atacar"}</button>` : `<p>🕒 Próxima aparição: <b>${when(d.start)}</b></p>`}
     ${d.top.length ? `<h4>Dano agora</h4><table class="aq-stats">${d.top.map((r, i) => `<tr${r.me ? ' class="terr-mine"' : ""}><td>${i + 1}º</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : ""}${last}</section>`;
 }
+// Números em destaque sobre a ilustração de cada aba.
+function heroExtra(d) {
+  if (soc.sub === "votar") return d.vote ? `<span title="Votos">${gi("vote", 18)} ${d.vote.votes}</span><span title="Diamantes ganhos">${gi("gem", 18)} ${d.vote.diamonds}</span>` : "";
+  if (soc.sub === "guilda" && d.guild?.mine) return `<span>${gi("friends", 18)} ${d.guild.mine.members.length}/50</span><span title="Pontos da guilda">${gi("medal", 18)} ${fmt(d.guild.mine.gp)}</span><span title="Banco">${gi("bank", 18)} ${fmt(d.guild.mine.bank)}</span>`;
+  if (soc.sub === "ranking" && d.ranking?.me) return `<span title="Sua posição">${gi("ranking", 18)} ${d.ranking.me.pos}º</span>`;
+  return "";
+}
 export function socialScreen(s, { online, vip, me }) {
   const d = soc.data;
   const needsOnline = soc.sub !== "passe";
@@ -154,6 +159,6 @@ export function socialScreen(s, { online, vip, me }) {
     : soc.sub === "torneios" ? tourneyTab(d.tourney)
     : soc.sub === "itens" ? itemsTab(s, d.items)
     : passTab(s, vip);
-  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${soc.sub === "passe" ? "" : sceneBanner(soc.sub)}${body}</div>`;
+  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${soc.sub === "passe" ? "" : sceneBanner(soc.sub, heroExtra(d))}${body}</div>`;
 }
 export { cosmetic };
