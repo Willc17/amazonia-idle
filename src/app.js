@@ -188,7 +188,31 @@ const escape = (s) =>
       ],
   );
 // Confirmação já no idioma escolhido.
-const ask = (s) => globalThis.confirm(t(s));
+// Pergunta com a cara do jogo (antes era a janela cinza do navegador). Resolve true só no botão de confirmar;
+// Esc, Cancelar e toque fora contam como "não". pic: HTML pronto (peixe, ícone grande).
+let asking = null;
+function ask(s, pic = "❔") {
+  if (asking) return Promise.resolve(false);
+  const d = document.createElement("dialog");
+  if (typeof d.showModal !== "function") return Promise.resolve(!!globalThis.confirm?.(t(s)));
+  d.className = "ask";
+  d.innerHTML = `<div class="ask-pic" aria-hidden="true">${pic}</div><p></p><div class="ask-act"><button class="ask-no">✕ <span></span></button><button class="primary ask-ok">✓ <span></span></button></div>`;
+  d.querySelector("p").textContent = t(s);
+  d.querySelector(".ask-no span").textContent = t("Cancelar");
+  d.querySelector(".ask-ok span").textContent = t("Confirmar");
+  d.setAttribute("aria-label", t(s));
+  document.body.append(d);
+  return (asking = new Promise((done) => {
+    let yes = false;
+    d.querySelector(".ask-ok").onclick = () => { yes = true; d.close(); };
+    d.querySelector(".ask-no").onclick = () => d.close();
+    d.onclick = (e) => { if (e.target === d) d.close(); };
+    d.onclose = () => { d.remove(); asking = null; done(yes); };
+    d.showModal();
+    d.querySelector(".ask-no").focus();
+    sound.play("open");
+  }));
+}
 function toast(s) {
   $("toast").textContent = t(s);
   $("toast").style.display = "block";
@@ -444,7 +468,7 @@ function socialAction(op, id) {
       break;
     }
     case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], "Pedido de amizade enviado."); return;
-    case "friend-rem": if (ask("Remover " + id + "?")) socPost("friends", { op: "remove", username: id }, ["friends"]); return;
+    case "friend-rem": return void ask("Remover " + id + "?", "👥").then((ok) => ok && socPost("friends", { op: "remove", username: id }, ["friends"]));
     case "dm": soc.dmWith = id; socLoad(["friends", "dm"]); return;
     case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
     case "chat": soc.chat = id; socLoad(["chat"]); return;
@@ -452,18 +476,18 @@ function socialAction(op, id) {
     case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
     case "chat-stk": socPost("chat", { ch: soc.chat, text: `:${id}:` }, ["chat"]); return;
     case "dm-stk": socPost("dm", { to: soc.dmWith, text: `:${id}:` }, ["dm"]); return;
-    case "report": if (ask("Denunciar mensagem de " + id + " para a moderação?")) socPost("report", { username: id }, [], "Denúncia enviada."); return;
+    case "report": return void ask("Denunciar mensagem de " + id + " para a moderação?", "🚩").then((ok) => ok && socPost("report", { username: id }, [], "Denúncia enviada."));
     case "guild": {
       const body = { op: id };
       if (id === "create") Object.assign(body, { name: val("#soc-g-name"), tag: val("#soc-g-tag") });
       if (id === "donate") body.amount = Number(val("#soc-g-amount"));
-      if (id === "leave" && !ask("Sair da guilda?")) return;
-      socPost("guild", body, ["guild"], "Feito.");
-      return;
+      const go = () => socPost("guild", body, ["guild"], "Feito.");
+      if (id !== "leave") return void go();
+      return void ask("Sair da guilda?", "🛡️").then((ok) => ok && go());
     }
     case "guild-join": socPost("guild", { op: "join", id }, ["guild"], "Bem-vindo à guilda!"); return;
-    case "guild-kick": if (ask("Remover " + id + " da guilda?")) socPost("guild", { op: "kick", username: id }, ["guild"]); return;
-    case "tourney": if (ask("Inscrever o time atual? A inscrição é cobrada agora.")) socPost("tourney", { id }, ["tourney"], "Inscrito!"); return;
+    case "guild-kick": return void ask("Remover " + id + " da guilda?", "🛡️").then((ok) => ok && socPost("guild", { op: "kick", username: id }, ["guild"]));
+    case "tourney": return void ask("Inscrever o time atual? A inscrição é cobrada agora.", "🏅").then((ok) => ok && socPost("tourney", { id }, ["tourney"], "Inscrito!"));
     case "item": soc.itemSel = id; socLoad(["items"]); return;
     case "item-f": soc.itemF = id; break;
     case "item-sell": socPost("items", { op: "sell", item: soc.itemSel, qty: Number(val("#soc-sell-qty")), price: Number(val("#soc-sell-price")) }, ["items"], "Anunciado."); return;
@@ -559,7 +583,7 @@ function aquaAction(op, id) {
     case "adopt": cmd("adopt", { uid: id }); break;
     case "starter": {
       const st = AQ_STARTERS[Number(id)];
-      if (st && ask(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`)) cmd("starter", { idx: Number(id) });
+      if (st) ask(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`, fishThumb(st.id)).then((ok) => ok && cmd("starter", { idx: Number(id) }));
       break;
     }
     case "feed": { const food = aqFoodPick(state, Number(y) || 5).map((c) => c.uid); if (food.length) cmd("feed", { uid: decodeURIComponent(x), food }); break; }
@@ -584,7 +608,7 @@ function aquaAction(op, id) {
     case "hatch": cmd("hatch", {}); break;
     case "incubate": cmd("incubate", {}); break;
     case "boss": battleCmd("boss", { id: Number(id) }); return;
-    case "tower": if (ask(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`)) cmd("tower", { floors: Number(id) }); break;
+    case "tower": ask(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`, "🗼").then((ok) => ok && cmd("tower", { floors: Number(id) })); break;
     case "train": aqUi.train = { lv: Number(val("#aq-train-lv")) || 1, area: Number(val("#aq-train-area")) || 0 }; battleCmd("train", aqUi.train); return;
     case "calc": {
       const genes = [...document.querySelectorAll(".calc-gene")].map((x) => Math.max(1, Math.min(31, Math.floor(Number(x.value) || 1))));
@@ -611,8 +635,8 @@ function aquaAction(op, id) {
     case "unlock": cmd("unlock", { uid: id }); break;
     case "refine": cmd("refine", { uid: x, stat: Number(y) }); break;
     case "relic": { const k = Object.keys(state.aqua?.items || {}).find((r) => /^rel\d+$/.test(r) && state.aqua.items[r] > 0); if (k) cmd("refine", { uid: x, stat: Number(y), relic: k }); break; }
-    case "sell": if (ask("Vender este companheiro por ouro?")) cmd("sell", { uid: id }); break;
-    case "release": if (ask("Soltar este companheiro? Ele some do aquário.")) cmd("release", { uid: id }); break;
+    case "sell": ask("Vender este companheiro por ouro?", fishThumb(state.aqua?.list?.find((c) => c.uid === id)?.id ?? 0)).then((ok) => ok && cmd("sell", { uid: id })); break;
+    case "release": ask("Soltar este companheiro? Ele some do aquário.", fishThumb(state.aqua?.list?.find((c) => c.uid === id)?.id ?? 0)).then((ok) => ok && cmd("release", { uid: id })); break;
     case "tankcraft": cmd("tank-craft", {}); break;
     case "tankmerge": cmd("tank-merge", { r: Number(id) }); break;
     case "tankuse": cmd("tank-use", { n: Number(id) }); break;
@@ -667,6 +691,7 @@ function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
   if (["quest", "login", "weekly", "wchest", "track"].includes(a)) sound.play("reward");
   if (a === "travel") voyage({ img: `assets/art/chegada/porto-${regionOf(state.area)}.webp`, spot: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
+  else if (a === "aqua" && id === "starter") party({ img: "assets/art/janela/inicial.webp", html: fishThumb(AQ_STARTERS[args?.idx]?.id ?? 0), title: "🎉 Novo parceiro!", sub: AQ_STARTERS[args?.idx]?.title || "", bits: "🫧✨🐟" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
   else if (["sell", "sell-all", "sell-grade", "sell-species", "item-sell"].includes(a) || ((a === "bulk" || a === "aqua") && id === "sell")) coinBurst(res.msg);
@@ -1195,7 +1220,7 @@ document.addEventListener("click", (e) => {
   if (a === "pocket") return act(() => { pockets.open = pockets.open === id ? "" : id; });
   if (a === "bank-send") {
     const to = document.querySelector("#bank-to")?.value.trim(), amount = Number(document.querySelector("#bank-amount")?.value);
-    if (to && ask(`Enviar ${amount} de ouro para ${to}? Não dá para desfazer.`)) socPost("bank", { to, amount }, [], "Ouro enviado.");
+    if (to) ask(`Enviar ${amount} de ouro para ${to}? Não dá para desfazer.`, "🪙").then((ok) => ok && socPost("bank", { to, amount }, [], "Ouro enviado."));
     return;
   }
   if (a.startsWith("soc-")) return socialAction(a.slice(4), id ? decodeURIComponent(id) : "");
@@ -1631,7 +1656,7 @@ $("settings").onclick = () => {
   if ($("online-leave")) $("online-leave").onclick = leaveOnline;
   if ($("cloud-delete"))
     $("cloud-delete").onclick = async () => {
-      if (!ask("Excluir a conta para sempre? Isso não pode ser desfeito.")) return;
+      if (!(await ask("Excluir a conta para sempre? Isso não pode ser desfeito.", "⚠️"))) return;
       const r = await cloudDeleteAccount($("del-pass").value);
       if (r.status !== 200) return cs(r.json.error || "Falha ao excluir.");
       cs("Conta excluída.");
@@ -1968,7 +1993,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-rmtdep") {
       const v = Number($("dep-usdt")?.value);
-      if (!ask(`Depositar ${v} USDT (rede Solana)? Você será levado à página de pagamento.`)) return;
+      if (!(await ask(`Depositar ${v} USDT (rede Solana)? Você será levado à página de pagamento.`, "💎"))) return;
       const r = await cloudRmtDeposit(v);
       if (r.status === 200 && /^https:\/\/(www\.)?nowpayments\.io\//.test(r.json.url)) location.assign(r.json.url);
       else toast(r.json.error || "Depósito indisponível agora.");
@@ -1982,7 +2007,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-withdraw") {
       const d = Number($("wd-amount")?.value), addr = String($("wd-address")?.value || "").trim();
-      if (!ask(`Pedir saque de ${d} diamantes para ${addr}? Confira o endereço: envio para endereço errado não tem volta.`)) return;
+      if (!(await ask(`Pedir saque de ${d} diamantes para ${addr}? Confira o endereço: envio para endereço errado não tem volta.`, "⚠️"))) return;
       const r = await cloudWithdraw(d, addr);
       toast(r.status === 200 ? "Pedido de saque enviado para análise." : r.json.error || "Saque não enviado.");
       if (r.status === 200) refreshMarket();
@@ -1990,7 +2015,7 @@ async function premiumAction(a, id, el) {
     }
     if (a === "dia-buy") {
       const item = shopItems.find((i) => i.id === id);
-      if (!item || !ask(`Ativar ${item.name} por ${item.price} diamantes?`)) return;
+      if (!item || !(await ask(`Ativar ${item.name} por ${item.price} diamantes?`, "💎"))) return;
       const key = globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2);
       const r = await cloudBuy(id, key);
       if (r.status === 200) {

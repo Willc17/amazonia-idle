@@ -3786,3 +3786,10 @@ body:has(> .tour:not([hidden])) main, body:has(.tour:not([hidden])) footer { scr
 
 /* Lote 35: entrada sem quadro solto */
 #modal.gate .shop-hero.gate { display: none; }
+
+/* Lote 36: pergunta com a cara do jogo + escolha do inicial lado a lado no celular */
+dialog.ask { max-width: 380px; padding: 18px; border: 2px solid #f3c55a; border-radius: 18px; background: linear-gradient(#1d4f47, #0d2724); text-align: center; box-shadow: 0 16px 44px #000c, 0 0 30px #f3c55a33; animation: askPop .22s ease-out; } @keyframes askPop { from { transform: scale(.88); opacity: 0; } }
+.ask-pic { display: grid; place-items: center; min-height: 84px; font-size: 56px; line-height: 1; } .ask-pic .fish-thumb { width: 150px; height: 75px; } dialog.ask p { margin: 8px 0 16px; font-size: 18px; font-weight: 700; line-height: 1.3; color: #f2e7bf; overflow-wrap: anywhere; } .ask-act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ask-act button { min-height: 48px; font-size: 16px; font-weight: 700; }
+@media (max-width: 760px) { .starter-pick { padding: 8px; gap: 10px; } .starter-pick .sp-pool { min-height: 130px; } .starter-pick .sp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .starter-pick .sp-card { padding: 10px 4px; gap: 6px; align-content: space-between; } .starter-pick .sp-card p, .starter-pick .sp-line { display: none; } .starter-pick .sp-hero { width: 100%; height: 64px; --sz: 96px; } .starter-pick .sp-hero .evo-art { --sz: 96px !important; } .starter-pick .sp-hero .fish-thumb { width: 96px; height: 52px; } .starter-pick .sp-name { font-size: 15px; } .starter-pick .sp-role { font-size: 12px; } .starter-pick .sp-notes { display: none; } .starter-pick .sp-card button { padding: 8px 2px; min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { dialog.ask { animation: none; } }
+@media (max-width: 760px) { .starter-pick .sp-float { display: none; } }
