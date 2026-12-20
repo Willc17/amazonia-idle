@@ -85,11 +85,18 @@ function gearTable(state) {
 export const shopUi = { tab: "vender" };
 export const SHOP_TABS = [["vender", "coin", "Vender"], ["suprimentos", "bait", "Suprimentos"], ["perolas", "pearl", "Pérolas"], ["diamantes", "gem", "Diamantes"], ["fundador", "crown", "Fundador"]];
 const marketTabs = () => `<nav class="aq-tabs shop-tabs" role="tablist" aria-label="Lojas">${SHOP_TABS.map(([id, ic, n]) => `<button role="tab" aria-selected="${shopUi.tab === id}" data-action="shop-tab:${id}" class="${shopUi.tab === id ? "active" : ""}">${gi(ic, 26)}<span>${n}</span></button>`).join("")}</nav>`;
+// Tarefas e Troféus também em abas. O conteúdo vem inteiro e o CSS mostra só a parte escolhida (data-on).
+export const SEC_TABS = {
+  activities: [["tarefas", "target", "Encomendas"], ["chefes", "sword", "Chefes"], ["copa", "trophy", "Copa"], ["varas", "hook", "Varas"]],
+  achievements: [["campanha", "wave", "Campanha"], ["defesa", "guild", "Defesa"], ["cruzar", "egg", "Viveiro"], ["oficio", "backpack", "Trabalho"], ["medalhas", "medal", "Medalhas"]],
+};
+export const secUi = { activities: "tarefas", achievements: "campanha" };
+const sections = (tab, html) => `<nav class="aq-tabs shop-tabs sec-tabs" role="tablist" aria-label="Seções">${SEC_TABS[tab].map(([id, ic, n]) => `<button role="tab" aria-selected="${secUi[tab] === id}" data-action="sec-tab:${tab}:${id}" class="${secUi[tab] === id ? "active" : ""}">${gi(ic, 26)}<span>${n}</span></button>`).join("")}</nav><div class="secs" data-on="${secUi[tab]}">${html}</div>`;
 const PORT_PIC = { market: "loja/banca.webp", workshop: "oficina/bancada.webp", guild: "guilda/sede-2.webp", research: "janela/ciencia.webp", shipyard: "interiors/shipyard.jpg", home: "obra/casa.webp" };
 export function screenContent(ctx) {
   const { state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt } = ctx;
   const feature = featureView(tab, state);
-  if (tab === "activities") return bossesView(state) + feature;
+  if (tab === "activities") return sections(tab, bossesView(state) + feature);
   if (feature !== null) return feature;
   switch (tab) {
     case "town":
@@ -105,7 +112,7 @@ export function screenContent(ctx) {
         .join("")}</div></div>`;
     }
     case "achievements":
-      return achievementsView(state);
+      return sections(tab, achievementsView(state));
     case "map": {
       const target = analysisArea ?? state.area;
       return worldMapView(state, target, level(state), analyzeArea(state, target, Math.max(Date.now(), state.last)));

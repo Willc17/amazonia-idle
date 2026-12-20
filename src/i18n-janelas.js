@@ -35,6 +35,10 @@ export const janelas = {
   "AO VIVO": "LIVE", "● AO VIVO": "● LIVE", "Troféus": "Trophies", "Tarefas": "Tasks", "Mochila": "Bag", "Vila": "Village", "Tudo": "All", "protegidas": "protected", "Melhor nota": "Best grade", "Vender tudo": "Sell all", "Vender notas D": "Sell grade D", "Vender até C": "Sell up to C", "Vender até B": "Sell up to B", "Espécies só com peixes protegidos: gerencie na Mochila": "Species with only protected fish: manage in the Bag", "Mochila vazia": "Empty bag", "🌍 MAPA": "🌍 MAP",
   "celular e PC": "phone and PC", "Mercado e trocas": "Market and trades", "Arena, guilda e chat": "Arena, guild and chat", "Não perca seus peixes": "Don't lose your fish", "Criar nova senha": "Create a new password", "Bem-vindo, pescador!": "Welcome, fisher!", "▶ Começar": "▶ Start", "Pular": "Skip", "Vá pescar": "Go fishing", "Ligue o automático": "Turn on auto", "Toque em": "Tap", "Fisgou? PUXE!": "Hooked? PULL!", "Missões = prêmios": "Quests = rewards", "👍 Entendi": "👍 Got it", "Monte sua equipe": "Build your team", "Abra": "Open", "Recrute um peixe": "Recruit a fish", "Depois": "Later", "Explore o mundo": "Explore the world", "⬆ nível = 🗺 novos rios": "⬆ level = 🗺 new rivers", "🚀 Bora pescar!": "🚀 Let's fish!", "🎣 Pescar": "🎣 Fishing",
   "👆 toque no destaque": "👆 tap the highlight",
+  "Encomendas": "Orders", "Chefes": "Bosses", "Copa": "Cup", "Varas": "Rods", "Campanha": "Campaign", "Defesa": "Defense", "Viveiro": "Nursery", "Trabalho": "Jobs", "Medalhas": "Medals", "Seções": "Sections",
+  "Voltar": "Back", "‹ Voltar": "‹ Back", "Conquistas": "Achievements", "O mundo": "The world", "Luta e captura": "Fighting and catching", "Economia e dinheiro": "Economy and money",
+  "voltar": "back", "mapa": "map", "conquistas": "achievements", "mochila": "bag", "catálogo": "catalog", "ciência": "science", "atividades": "activities", "automação": "automation", "relatório": "report", "mercado": "market", "guilda": "guild", "casa": "house", "estaleiro": "shipyard", "equipe": "team", "visual": "look",
+  "Pureza, Qualidade e Genes": "Purity, Quality and Genes",
   "Nasceu assim": "Born this way", "Genes": "Genes", "Pureza": "Purity", "Qualidade": "Quality", "🧬 Genes": "🧬 Genes", "✦ Qualidade": "✦ Quality", "💧 Pureza": "💧 Purity", "✨ Brilhante": "✨ Shiny", "★ Nota": "★ Grade", "A nota é definida no nascimento e compara só com a mesma espécie": "The grade is set at birth and only compares within the same species",
   "Vida": "Health", "Mordida": "Bite", "Escama": "Scale", "Instinto": "Instinct", "Fôlego": "Stamina", "Nado": "Swim", "Simples": "Simple", "Reforçado": "Reinforced", "Nobre": "Noble", "Lendário": "Legendary", "Bônus de captura dos 5 itens": "Catch bonus from all 5 items", "🎯 5 itens no máximo · +137,5%": "🎯 5 items maxed · +137.5%", "5 itens no máximo": "5 items maxed", "🎯 5 itens no máximo": "🎯 5 items maxed", "🗺 cai no mapa dela": "🗺 drops on its own map", "Ligar sons": "Turn sounds on", "Desligar sons": "Turn sounds off", "Nível": "Level",
   // captura, VIP e selos
@@ -60,6 +64,7 @@ export const janelas = {
   "Pagamentos liberados em breve. A loja já está pronta e abre assim que Pix e cartão forem aprovados.": "Payments open soon. The shop is ready and opens as soon as Pix and cards are approved.", "Beta: loja em modo de teste.": "Beta: shop in test mode.", "Histórico": "History", "Todos os mapas abertos!": "All maps open!",
 };
 export const janelasPadrao = [
+  [/^(.+) escapou\.?$/, (m, tr) => `${tr ? tr(m[1]) : m[1]} got away`],
   [/^Estágio (\d+)$/, (m) => `Stage ${m[1]}`],
   [/^([\d.]+) tentativas$/, (m) => `${m[1]} attempts`],
   [/^([\d.]+) fugas$/, (m) => `${m[1]} escaped`],

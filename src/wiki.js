@@ -16,6 +16,18 @@ import * as CU from "./cup.js";
 import * as BO from "./bosses.js";
 import * as MK from "./market.js";
 
+import { gi } from "./gameicons.js";
+// [ícone, capa] de cada capítulo; capítulo novo sem entrada usa o livro e a capa geral.
+const LOOK = {
+  passos: ["hook", "cena/pescar"], niveis: ["xp", "cena/premios"], boosts: ["potion", "loja/boosts"], atrasados: ["wave", "evento/cheia"],
+  nascimento: ["egg", "aquario/chocar"], nota: ["calc", "cena/epico"], pureza: ["scale", "cena/encantado"], especial: ["pearl", "cena/albino"], raridade: ["gem", "wiki/lendario"],
+  catalogo: ["book", "janela/museu"], fases: ["scale", "aquario/evoluir"], troca: ["fragment", "loja/mochila"], sacrificio: ["fish", "rio/ato-2"], config: ["target", "janela/plano"], chat: ["chat", "social/chat"],
+  combate: ["sword", "batalha/duelo"], elementos: ["wave", "rio/ato-4"], eventos: ["pass", "evento/lua"], captura: ["hook", "cena/fisgada"], plano: ["bait", "janela/plano"], recordes: ["trophy", "obra/trofeus"], curar: ["potion", "aquario/loja"], auto: ["hook", "cena/puxar"],
+  mapa: ["wave", "rio/ato-3"], santuario: ["leaf", "lendas/santuario"], guildas: ["guild", "social/guilda"], aquarios: ["fish", "aquario/casa"], barcos: ["wave", "obra/barco"], viveiro: ["nursery", "aquario/viveiros"], ovoesp: ["egg", "aquario/chocar"], varas: ["hook", "lendas/caixa"],
+  chefes: ["crown", "batalha/duelo"], torre: ["tower", "aquario/torre"], expedicoes: ["backpack", "aquario/expedicao"], ancestral: ["crown", "aquario/trono"], arena: ["arena", "aquario/arena"], torneios: ["ticket", "social/torneio"], treino: ["target", "aquario/treino"], copa: ["trophy", "lendas/taca"], ginasios: ["arena", "rio/ato-5"], ranking: ["ranking", "social/podio"],
+  loja: ["shop", "loja/suprimentos"], mercado: ["coin", "lendas/mercado"], diamantes: ["gem", "loja/pacote-5"], ganhe: ["chest", "janela/bau"], passe: ["pass", "loja/passe"], saque: ["gem", "loja/pacote-1"], taxas: ["bank", "loja/banca"],
+};
+const look = (id) => LOOK[id] || ["book", "wiki/capa"];
 export const wikiUi = { ch: "passos", q: "" };
 const pct = (x, d = 2) => (x * 100).toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: x < 0.1 ? d : 0 }) + "%";
 const n = (x) => Math.round(x).toLocaleString("pt-BR");
@@ -139,7 +151,7 @@ export function wikiScreen() {
   const cur = all.find((c) => c[0] === wikiUi.ch) || all[0];
   const side = CH.map(([g, list]) => {
     const items = list.filter((c) => !q || c[1].toLowerCase().includes(q));
-    return items.length ? `<small class="wk-g">${g}</small>${items.map((c) => `<button class="wk-ch${c === cur ? " on" : ""}" data-action="wiki:${c[0]}">${c[1]}</button>`).join("")}` : "";
+    return items.length ? `<small class="wk-g">${g}</small>${items.map((c) => `<button class="wk-ch${c === cur ? " on" : ""}" data-action="wiki:${c[0]}">${gi(look(c[0])[0], 22) || gi("book", 22)}<span>${c[1]}</span></button>`).join("")}` : "";
   }).join("");
-  return `<section class="wiki"><div class="wk-top"><h2>🐟 FISHPEDIA</h2></div><div class="wk-body"><nav class="wk-side"><input id="wiki-q" class="wk-q" placeholder="buscar capítulo..." value="${wikiUi.q.replace(/"/g, "&quot;")}">${side}</nav><article class="wk-main"><h3>${cur[1].toUpperCase()}</h3>${(() => { try { return cur[2](); } catch (e) { return note("Capítulo indisponível: " + e.message); } })()}</article></div></section>`;
+  return `<section class="wiki"><div class="wk-body"><nav class="wk-side"><input id="wiki-q" class="wk-q" placeholder="buscar capítulo..." value="${wikiUi.q.replace(/"/g, "&quot;")}">${side}</nav><article class="wk-main"><div class="shop-hero painted" style="background-image:url('assets/art/${look(cur[0])[1]}.webp')"><h3>${cur[1]}</h3></div>${(() => { try { return cur[2](); } catch (e) { return note("Capítulo indisponível: " + e.message); } })()}</article></div></section>`;
 }

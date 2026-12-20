@@ -90,7 +90,7 @@ import { setWalletView, walletView, shopItems } from "./premium.js";
 import { setServerConfig } from "./premium.js";
 import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js";
 import { bagUi, filteredBag } from "./bagview.js";
-import { screenContent, shopUi } from "./screens.js";
+import { screenContent, shopUi, secUi } from "./screens.js";
 import { eventAt, clock } from "./events.js";
 import { openBox, equipRod, buySanctuary } from "./relics.js";
 import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
@@ -978,7 +978,7 @@ function render() {
   const oldStage = !keep && sameWindow ? document.querySelector?.("#content .aq-stage") : null;
   if (!keep) $("content").innerHTML =
     (win
-      ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ ${WIN_SHORT[winHistory.at(-1)] || "voltar"}</button>` : ""}<b>${windowTitles[tab] || "Menu"}${WIN_HINT[tab] ? `<small class="win-hint">${WIN_HINT[tab]}</small>` : ""}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
+      ? `<div class="win-head">${winHistory.length ? `<button class="win-back" data-action="win-back" aria-label="Voltar para ${windowTitles[winHistory.at(-1)] || "anterior"}" title="Voltar">‹ <span>${WIN_SHORT[winHistory.at(-1)] || "voltar"}</span></button>` : ""}<b>${windowTitles[tab] || "Menu"}${WIN_HINT[tab] ? `<small class="win-hint">${WIN_HINT[tab]}</small>` : ""}</b>${winQuick(tab)}<button data-action="close-window" aria-label="Fechar janela">✕</button></div>`
       : "") + `<div class="win-body">${interiorScene(tab, pix)}${content()}</div>`;
   if (oldStage) {
     // Mantém o palco animado da caça vivo entre atualizações (a animação não reinicia).
@@ -1165,6 +1165,12 @@ document.addEventListener("click", (e) => {
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
+  if (a === "sec-tab") {
+    const [, page, sec] = String(el.dataset.action).split(":");
+    if (tab !== page) navigate(page);
+    secUi[page] = sec; contentDirty = true; render();
+    return;
+  }
   if (a === "shop-tab") { shopUi.tab = id; contentDirty = true; render(); const n = document.querySelector(".shop-tabs"); if (n && n.getBoundingClientRect().top > innerHeight * 0.45) n.scrollIntoView({ block: "start", behavior: visualPreferences.reduced ? "auto" : "smooth" }); return; }
   if (a === "vip-shop") { $("modal").close?.(); navigate("market"); shopUi.tab = "diamantes"; contentDirty = true; render(); setTimeout(() => document.querySelector(".vip-tile")?.scrollIntoView({ block: "center" }), 300); return; }
   if (a === "wiki") { wikiUi.ch = id; contentDirty = true; render(); document.querySelector(".wk-main")?.scrollTo?.(0, 0); return; }
