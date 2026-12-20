@@ -41,3 +41,5 @@ export const LEGEND_MULT = 2;
 export const legendWeek = (now = Date.now()) => Math.floor((Math.floor(now / 864e5) + 3) / 7);
 export const legendOfWeek = (now = Date.now()) => LEGENDS.length ? LEGENDS[(legendWeek(now) * 7919) % LEGENDS.length] : null;
 export const legendEnds = (now = Date.now()) => (legendWeek(now) + 1) * 7 * 864e5 - 3 * 864e5;
+// Selo do álbum: bronze = registrada, prata = nota 60+, ouro = nota 90+.
+export const medalOf = (id, r) => { if (!r) return null; const n = scoreOf(id, r.weight); return n >= 90 ? { id: "ouro", icon: "🥇" } : n >= 60 ? { id: "prata", icon: "🥈" } : { id: "bronze", icon: "🥉" }; };

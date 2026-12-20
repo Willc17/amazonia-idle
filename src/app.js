@@ -85,6 +85,7 @@ import { voyage } from "./voyage.js";
 import { mountTapTips } from "./taptip.js";
 import { finishedSpots } from "./album.js";
 import { gi, menuPic, mountIconDefs } from "./gameicons.js";
+import { speciesCard } from "./speciescard.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, walletView, shopItems } from "./premium.js";
 import { setServerConfig } from "./premium.js";
@@ -1165,6 +1166,14 @@ document.addEventListener("click", (e) => {
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
+  if (a === "species") {
+    const open = $("modal").open && document.querySelector("#modal-content .spc");
+    if (!open) return modal(speciesCard(state, +id));
+    $("modal-content").innerHTML = speciesCard(state, +id); // já aberta: troca de peixe sem reabrir a janela
+    translateTree($("modal-content"));
+    return document.querySelector("#modal-content .spc-nav." + (el.classList.contains("prev") ? "prev" : "next"))?.focus?.();
+  }
+  if (a === "species-go") { $("modal").close(); a = "prep-species"; }
   if (a === "open-account") {
     if (isGuest()) return openClaim();
     $("settings").onclick();

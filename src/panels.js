@@ -151,7 +151,7 @@ export function worldMapView(s, selected, lv, an) {
 <small class="auto-group-title">🐟 ${pool.length}</small><div class="map-fish">${pool
     .map((f) => {
       const pct = an.species.find((x) => x.id === f.id)?.pct || 0;
-      return `<div class="${s.records[f.id] ? "" : "unknown"}">${fishThumb(f.id, "small")}<span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · ⚖ ${f.max}</small></span><span class="mf-pct"><i style="width:${Math.min(100, pct * 4)}%"></i><b>${pct.toFixed(0)}%</b></span></div>`;
+      return `<div class="${s.records[f.id] ? "" : "unknown"}"><button class="sp-open" data-action="species:${f.id}" aria-label="${s.records[f.id] ? f.name : "???"}">${fishThumb(f.id, "small")}</button><span>${s.records[f.id] ? f.name : "???"}<small>${"◆".repeat(f.rarity)} · ⚖ ${f.max}</small></span><span class="mf-pct"><i style="width:${Math.min(100, pct * 4)}%"></i><b>${pct.toFixed(0)}%</b></span></div>`;
     })
     .join("")}</div>
 ${actionHtml()}
