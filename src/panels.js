@@ -9,7 +9,7 @@ const G = (ic, t) => `<small class="ico-lbl" title="${t}">${gi(ic, 16)} <span cl
 import { countryBadge } from "./hud.js";
 import { areas, fish, regions, regionOf, continents, geo, continentOf } from "./data.js";
 import { techniques, baitTypes, modes } from "./content.js";
-import { availableTechnique, baitCount, offlineLimit } from "./journey.js";
+import { availableTechnique, baitCount } from "./journey.js";
 import { capacity, cycleSeconds, level, power } from "./engine.js";
 import { fishThumb } from "./art.js";
 import { gradeBadge } from "./quality.js";
@@ -78,8 +78,8 @@ export function capturesPanel(s, recent, notes = []) {
               : `<div class="cap ${c.grade === "S" ? "s" : ""} ${highlight(c) ? "hl" : ""}">${fishThumb(c.id, "small")}<span>${highlight(c) ? `<em class="cap-tag">${highlight(c)}</em> ` : ""}${fish[c.id].name}<small>${c.weight} kg · ${{ keep: "guardado", sell: "vendido", release: "solto" }[c.route] || ""}${c.why && routeReasons[c.why] && c.why !== "plan" ? ` <span class="why" title="${routeReasons[c.why]}">· ${routeReasons[c.why]}</span>` : ""}${c.fragment ? " · ◆ fragmento" : ""}</small></span>${gradeBadge(c.id, c.weight)}</div>`,
           )
           .join("")
-      : `<p class="muted">${r.captures ? "As próximas capturas aparecem aqui." : "Nenhuma captura ainda. Entre num mapa: a pesca começa sozinha."}</p>`
-  }</div>${notes.map((n) => `<div class="log">${n}</div>`).join("")}<p class="muted tiny">Ausência: até ${offlineLimit(s)}h calculadas ao voltar.</p></section>`;
+      : `<div class="cap-empty" title="As próximas capturas aparecem aqui."><span>🎣</span></div>`
+  }</div>${notes.map((n) => `<div class="log">${n}</div>`).join("")}</section>`;
 }
 
 export function fieldPanel(s, an) {
@@ -176,6 +176,7 @@ ${groups.some((g) => !g.gold) ? `<p class="muted tiny"><span class="chip" title=
 
 // Quadro de missões do dia (coluna direita): objetivo curto, barra e coleta com um clique.
 import { syncQuests, questView, achievements, metrics, tierNames, tierGems, tierGold } from "./progress.js";
+const QUEST_PIC = {"caught":"cena/pescar","sold":"loja/banca","topGrade":"lendas/taca","released":"evento/piracema","gold":"cena/premios","species":"janela/diario"};
 export function questBoard(s, now = Date.now()) {
   const q = syncQuests(s, now),
     left = 86400000 - (now % 86400000),
@@ -184,7 +185,7 @@ export function questBoard(s, now = Date.now()) {
   return `<section class="quest-board"><div class="panel-head">${H("pass","Missões do dia")}<small title="Renova">⟳<span class="sr">renova em</span> ${h}h${String(m).padStart(2, "0")}</small></div>${q.items
     .map((it, i) => {
       const v = questView(s, it);
-      return `<div class="quest ${v.done ? "done" : ""} ${it.claimed ? "claimed" : ""}">${pix(v.icon)}<div class="q-body"><b>${v.text}</b><div class="q-bar"><i style="width:${(v.progress / v.goal) * 100}%"></i><span>${fmt(v.progress)}/${fmt(v.goal)}</span></div></div>${it.claimed ? '<span class="q-ok">✓</span>' : `<button class="q-claim" data-action="quest:${i}" ${v.done ? "" : "disabled"} title="+${v.reward.coins} ouro · +${v.reward.gems} pérola">${v.done ? "Coletar" : `${pix("coin")}${fmt(v.reward.coins)}`}</button>`}</div>`;
+      return `<div class="quest pic ${v.done ? "done" : ""} ${it.claimed ? "claimed" : ""}" style="background-image:linear-gradient(90deg, #07181bf2 30%, #07181b99 70%, #07181b66), url('assets/art/${QUEST_PIC[it.kind] || "cena/pescar"}.webp')">${pix(v.icon)}<div class="q-body"><b>${v.text}</b><div class="q-bar"><i style="width:${(v.progress / v.goal) * 100}%"></i><span>${fmt(v.progress)}/${fmt(v.goal)}</span></div></div>${it.claimed ? '<span class="q-ok">✓</span>' : `<button class="q-claim" data-action="quest:${i}" ${v.done ? "" : "disabled"} title="+${v.reward.coins} ouro · +${v.reward.gems} pérola">${v.done ? "Coletar" : `${pix("coin")}${fmt(v.reward.coins)}`}</button>`}</div>`;
     })
     .join("")}</section>`;
 }
