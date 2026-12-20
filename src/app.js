@@ -1307,6 +1307,12 @@ document.addEventListener("change", (e) => {
     if (res && !res.ok) toast("Opção indisponível agora.");
   });
 });
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "aq-train-lv" && e.target.id !== "aq-train-area") return;
+  aqUi.train = { lv: Math.max(1, Math.min(500, Number($("aq-train-lv").value) || 1)), area: Number($("aq-train-area").value) || 0 };
+  contentDirty = true;
+  render();
+});
 document.addEventListener("submit", (e) => {
   if (e.target.classList?.contains("acct")) return e.preventDefault();
   if (e.target.id !== "plan-form") return;

@@ -3,7 +3,7 @@
 import { pix } from "./icons.js";
 import { gi, menuPic } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
-const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 20)}<span class="sr">${t.toUpperCase()}</span></span>`;
+const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 22)}<b>${t}</b></span>`;
 const M = (ic, t) => `<small title="${t}">${gi(ic, 16)}<span class="sr">${t}</span></small>`;
 const G = (ic, t) => `<small class="ico-lbl" title="${t}">${gi(ic, 16)} <span class="sr">${t}</span></small>`;
 import { countryBadge } from "./hud.js";

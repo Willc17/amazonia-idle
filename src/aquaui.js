@@ -1,5 +1,5 @@
 // Tela dos peixes companheiros (aquário, time, caça, viveiros, loja, evolução/refino, arena). Só desenha: nada muda o estado aqui.
-import { fish, areas, regionOf } from "./data.js";
+import { fish, areas } from "./data.js";
 import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { fishThumb } from "./art.js";
@@ -311,7 +311,7 @@ function towerTab(s, a) {
 }
 function trainTab(s, a) {
   const tr = aqUi.train;
-  return `<section class="aq-panel">${sceneBanner("treino", `<span title="Sem custo, sem XP, não perde vida">${gi("target", 18)} grátis</span>`)}<div class="train-card" style="background-image:url('assets/art/wiki/regiao-${regionOf(tr.area) || 0}.webp')"><span class="tc-five" title="5 peixes">🐟🐟🐟🐟🐟</span><label title="Nível dos adversários">⭐ <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label><label title="Ponto de pesca">🗺️ <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label><button class="primary" data-action="aq-train">⚔ <span>Lutar</span></button></div></section>`;
+  return `<section class="aq-panel">${sceneBanner("treino", `<span title="Sem custo, sem XP, não perde vida">${gi("target", 18)} grátis</span>`)}<div class="train-card" style="background-image:url('${plateFor(tr.area)}')"><div class="tc-foes" title="Adversários">${A.trainingFoes(tr.lv, tr.area).map((c, i) => `<span style="animation-delay:${i * -0.7}s">${fishThumb(c.id)}</span>`).join("")}</div><label title="Nível dos adversários">⭐ <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label><label title="Ponto de pesca">🗺️ <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label><button class="primary" data-action="aq-train">⚔ <span>Lutar</span></button></div></section>`;
 }
 // Calculadora (janela): escolhe espécie, genes, qualidade, pureza e brilhante; mostra nota, fase futura e combate.
 const ROMAN = ["I", "II", "III", "IV", "V"];

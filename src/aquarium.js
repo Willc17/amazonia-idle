@@ -907,11 +907,13 @@ export function hatchReady(s, now, rng) {
   a.egg = null;
   return hatch(s, now, rng);
 }
+// Adversários do treino: sempre os mesmos para o mesmo nível e lugar (a tela mostra antes da luta).
+export const trainingFoes = (lv, area) => enemyTeam("treino" + lv + "-" + area, lv, area, 5);
 // Treino: luta de teste sem custo nem recompensa.
 export function trainingFight(s, lv, area, rng) {
   const team = snapshot(s);
   if (!team.length) return { err: "Monte um time no aquário." };
-  const foe = enemyTeam("treino" + lv + "-" + area, lv, area, 5);
+  const foe = trainingFoes(lv, area);
   const r = battle(team, foe, rng);
   return { won: r.winner === "A", log: r.log, foe };
 }
