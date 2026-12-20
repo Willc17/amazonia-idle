@@ -3783,3 +3783,6 @@ body:has(> .tour:not([hidden])) main, body:has(.tour:not([hidden])) footer { scr
 #content :is(.pbar span,.act-bar span,.q-bar span,.aq-zone b,.aq-name,.aq-zonetag small,.ex-looking,.ex-looking b,.aq-grade,.tm-odds em,.bdrop b,.btags span,.bpen,.tank-top small,.tank-card .muted.small,.map-node span,.country-name small,.country-code,.map-village,.spot-n,.spot-biome,.rs-bonus,.msg small,.msg small b,.tc-r em,.tc-r small,.gear-tile small,.gear-tile small b,.gear-tile .lv,.rk-row span,.tourney em,.sell-cell small,.ex-look b,.server-market .muted,.aq-card.pocket em,.sp-odds i,.so-chat .muted small,.muted small,details small) { font-size: 12px !important; }
 .msg.me small, .msg.me small b { color: #f3e2b4 !important; opacity: .95; }
 @media (max-width: 480px) { #content nav[role=tablist]:has([data-action^="shop-tab"]) button { padding-inline: 1px; letter-spacing: -.03em; } }
+
+/* Lote 35: entrada sem quadro solto */
+#modal.gate .shop-hero.gate { display: none; }

@@ -1481,10 +1481,19 @@ function accountForms() {
   return `<div class="shop-hero painted gate" style="background-image:url('assets/art/janela/portal.webp')"><h3>☁️ <span>Sua conta</span></h3></div><div class="account-forms"><form class="acct"><h4>Entrar</h4><label>E-mail ou usuário <input id="login-id" maxlength="120" autocomplete="username"></label><label>Senha <input id="login-pass" type="password" maxlength="200" autocomplete="current-password"></label><button id="cloud-login" class="primary">Entrar</button> <button id="cloud-forgot" type="button" class="linkish">Esqueci a senha</button><p id="login-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form><form class="acct"><h4>Criar conta</h4><label>Nome de usuário <input id="reg-user" maxlength="20" autocomplete="username" placeholder="3 a 20: letras, números, _ ."></label><label>E-mail <input id="reg-email" type="email" maxlength="120" autocomplete="email"></label><label>Data de nascimento <input id="reg-birth" type="date"></label><label>Senha <input id="reg-pass" type="password" maxlength="200" autocomplete="new-password" placeholder="8+ com letras e números"></label><label>Confirmar senha <input id="reg-pass2" type="password" maxlength="200" autocomplete="new-password"></label><label class="check"><input id="reg-terms" type="checkbox"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>. Contas a partir de ${MIN_AGE} anos; compras só para maiores de 18.</label><button id="cloud-register">Criar conta</button><p id="reg-msg" class="acct-msg" role="alert" aria-live="assertive"></p></form></div>`;
 }
 // Mostra a resposta logo abaixo do botão, com "carregando" e aviso de servidor acordando (Render gratuito leva até ~1 min).
+// Servidor reiniciando (a cada atualização ele some por até 1 min): insiste sozinho em vez de mandar o jogador tentar de novo.
+async function whileWaking(fn, say, tries = 12, wait = 6000) {
+  for (let i = 0; ; i++) {
+    const r = await fn();
+    if (![0, 502, 503, 504].includes(r.status) || i >= tries) return r;
+    say("⏳ Abrindo o porto… já entra sozinho", "info");
+    await new Promise((ok) => setTimeout(ok, wait));
+  }
+}
 function withBusy(btn, msgId, fn) {
   return async () => {
     if (!btn || btn.disabled) return;
-    const msg = $(msgId), label = btn.textContent;
+    const msg = $(msgId), label = btn.innerHTML;
     const say = (t, kind = "") => {
       if (!msg) return;
       msg.textContent = t;
@@ -1495,14 +1504,14 @@ function withBusy(btn, msgId, fn) {
     btn.classList.add("loading");
     btn.textContent = "Aguarde…";
     say("Conectando ao servidor…", "info");
-    const slow = setTimeout(() => say("O servidor está acordando (pode levar até 1 minuto na primeira vez). Não feche a página…", "info"), 4000);
+    const slow = setTimeout(() => say("⏳ Abrindo o porto… já entra sozinho", "info"), 4000);
     try {
       await fn(say);
     } finally {
       clearTimeout(slow);
       btn.disabled = false;
       btn.classList.remove("loading");
-      btn.textContent = label;
+      btn.innerHTML = label;
     }
   };
 }
@@ -1515,7 +1524,7 @@ function bindAccountForms(cs) {
     $("cloud-login").onclick = withBusy($("cloud-login"), "login-msg", async (say) => {
       const id = $("login-id").value.trim(), pw = $("login-pass").value;
       if (!id || !pw) return say("Preencha o e-mail (ou usuário) e a senha.", "err");
-      const r = await cloudAuth("login", { login: id, password: pw });
+      const r = await whileWaking(() => cloudAuth("login", { login: id, password: pw }), say);
       if (r.status === 200) {
         say("Conectado! Entrando no jogo online…", "ok");
         cs("");
@@ -1897,7 +1906,7 @@ else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {
   bindAccountForms((m) => $("cloud-status") && ($("cloud-status").textContent = m));
   if ($("guest-play"))
     $("guest-play").onclick = withBusy($("guest-play"), "guest-msg", async (say) => {
-      const r = await cloudAuth("guest", {});
+      const r = await whileWaking(() => cloudAuth("guest", {}), say);
       if (r.status !== 200) return say(r.json.error || "Sem conexão. Tente de novo.", "err");
       markGuest(true);
       setOnlineMode(true);

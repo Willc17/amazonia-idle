@@ -82,7 +82,7 @@ function gearTable(state) {
 }
 // Mercado em abas: uma loja por vez, para não virar uma página sem fim.
 export const shopUi = { tab: "vender" };
-export const SHOP_TABS = [["vender", "coin", "Vender"], ["suprimentos", "bait", "Suprimentos"], ["perolas", "pearl", "Pérolas"], ["diamantes", "gem", "Diamantes"], ["fundador", "crown", "Fundador"]];
+export const SHOP_TABS = [["vender", "coin", "Vender"], ["suprimentos", "bait", "Itens"], ["perolas", "pearl", "Pérolas"], ["diamantes", "gem", "Diamantes"], ["fundador", "crown", "Fundador"]];
 const marketTabs = () => `<nav class="aq-tabs shop-tabs" role="tablist" aria-label="Lojas">${SHOP_TABS.map(([id, ic, n]) => `<button role="tab" aria-selected="${shopUi.tab === id}" data-action="shop-tab:${id}" class="${shopUi.tab === id ? "active" : ""}">${gi(ic, 26)}<span>${n}</span></button>`).join("")}</nav>`;
 // Tarefas e Troféus também em abas. O conteúdo vem inteiro e o CSS mostra só a parte escolhida (data-on).
 export const SEC_TABS = {
