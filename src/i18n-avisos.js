@@ -26,6 +26,7 @@ export const avisosPadrao = [
   [/^Enviar (.+) de ouro para (.+)\? Não dá para desfazer\.$/, (m) => `Send ${m[1]} gold to ${m[2]}? This cannot be undone.`],
   [/^Comprar por (\d+) 💠 RMT\?$/, (m) => `Buy for ${m[1]} 💠 RMT?`],
   [/^Ativar (.+) por (\d+) diamantes\?$/, (m, t) => `Activate ${t(m[1])} for ${m[2]} diamonds?`],
+  [/^⚠️ Sua equipe deve parar no andar (\d+)\. Gastar (\d+) 🎟️ mesmo assim\?$/, (m) => `⚠️ Your team will likely stop at floor ${m[1]}. Spend ${m[2]} 🎟️ anyway?`],
   [/^Subir até o andar (\d+)\? Custa (\d+) ficha\(s\)\.$/, (m) => `Climb to floor ${m[1]}? It costs ${m[2]} token(s).`],
   [/^Escolher (.+) como seu peixe inicial\? A escolha é única\.$/, (m, t) => `Choose ${t(m[1])} as your starter fish? You can only choose once.`],
   [/^Depositar (.+) USDT \(rede Solana\)\? Você será levado à página de pagamento\.$/, (m) => `Deposit ${m[1]} USDT (Solana network)? You will be taken to the payment page.`],

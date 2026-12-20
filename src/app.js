@@ -81,7 +81,7 @@ import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
-import { aquaScreen, aqUi, evoCls } from "./aquaui.js";
+import { aquaScreen, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js";
 import { battleLog, battleMs } from "./battleview.js";
 import { voyage } from "./voyage.js";
 import { mountTapTips } from "./taptip.js";
@@ -619,7 +619,7 @@ function aquaAction(op, id) {
     case "hatch": cmd("hatch", {}); break;
     case "incubate": cmd("incubate", {}); break;
     case "boss": battleCmd("boss", { id: Number(id) }); return;
-    case "tower": ask(`Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`, "🗼").then((ok) => ok && cmd("tower", { floors: Number(id) })); break;
+    case "tower": ask(Number(id) > Math.max(10, towerPick(state)) ? `⚠️ Sua equipe deve parar no andar ${towerGuess(state)}. Gastar ${Number(id) / 10} 🎟️ mesmo assim?` : `Subir até o andar ${id}? Custa ${Number(id) / 10} ficha(s).`, "🗼").then((ok) => ok && cmd("tower", { floors: Number(id) })); break;
     case "train": aqUi.train = { lv: Number(val("#aq-train-lv")) || 1, area: Number(val("#aq-train-area")) || 0 }; battleCmd("train", aqUi.train); return;
     case "calc": {
       const genes = [...document.querySelectorAll(".calc-gene")].map((x) => Math.max(1, Math.min(31, Math.floor(Number(x.value) || 1))));
@@ -703,7 +703,7 @@ function cheer(a, res, id = "", args = null) {
   if (["quest", "login", "weekly", "wchest", "track"].includes(a)) sound.play("reward");
   if (a === "travel") voyage({ img: `assets/art/chegada/porto-${regionOf(state.area)}.webp`, spot: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && id === "starter") party({ img: "assets/art/janela/inicial.webp", html: fishThumb(AQ_STARTERS[args?.idx]?.id ?? 0), title: "🎉 Novo parceiro!", sub: AQ_STARTERS[args?.idx]?.title || "", bits: "🫧✨🐟" });
-  else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
+  else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim", "tower"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
   else if (["sell", "sell-all", "sell-grade", "sell-species", "item-sell"].includes(a) || ((a === "bulk" || a === "aqua") && id === "sell")) coinBurst(res.msg);
   else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
@@ -712,6 +712,10 @@ function cheer(a, res, id = "", args = null) {
 // Cena própria ao evoluir, chocar, refinar e voltar de missão, com o peixe de verdade no centro.
 function cheerAqua(op, args, res) {
   const list = state.aqua?.list || [], c = op === "hatch" ? list.at(-1) : list.find((x) => x.uid === args?.uid);
+  if (op === "tower") {
+    const m = res.msg || "", sum = (re) => [...m.matchAll(re)].reduce((n, x) => n + Number(x[1].replace(/\./g, "")), 0), eggs = (m.match(/Ovo/g) || []).length, frags = (m.match(/Fragmento/g) || []).length;
+    return party({ img: "assets/art/aquario/torre.webp", title: `🗼 ${m.match(/andar (\d+)/)?.[1] || 0}º andar`, sub: [[sum(/([\d.]+) ouro/g), "🪙"], [sum(/(\d+) pérola/g), "⚪"], [eggs, "🥚"], [frags, "🦴"]].filter(([n]) => n).map(([n, i]) => `${i} ${fmt(n)}`).join("  ·  "), bits: "🪙⚪✨" });
+  }
   if (op === "mission-claim") return party({ img: `assets/art/batalha/${/falhou/.test(res.msg || "") ? "derrota" : "vitoria"}.webp`, title: /falhou/.test(res.msg || "") ? "Voltaram cansados" : "Missão cumprida!", sub: res.msg?.match(/\+.*/)?.[0] || "", bits: "🪙🐟✨" });
   if (!c || (op === "refine" && ![5, 10].includes(c.rf?.[Number(args?.stat)]))) return; // refino: só nos marcos +5 e +10
   const who = { html: fishThumb(c.id, evoCls(c)) };

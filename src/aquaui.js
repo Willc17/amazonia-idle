@@ -307,12 +307,29 @@ function bossTab(s, a) {
   return `<section class="aq-panel">${sceneBanner("chefes", `<span title="Fichas de chefe">${gi("ticket", 18)} ${fichas}</span><span title="Chefes vencidos">${gi("trophy", 18)} ${a.stats.bosses || 0}</span><button class="aq-help" title="${help}" aria-label="${help}">?</button>`)}
   <div class="aq-grid bgrid">${cards}</div></section>`;
 }
+// Ensaio da Torre numa cópia do time: até que andar a equipe costuma chegar hoje (os adversários do dia são fixos).
+let towerMemo = { key: "", floor: 0 };
+export function towerGuess(s, now = Date.now()) {
+  const a = s.aqua;
+  if (!a?.team?.length) return 0;
+  const key = new Date(now).toISOString().slice(0, 10) + a.team.join() + A.teamPower(s);
+  if (towerMemo.key === key) return towerMemo.floor;
+  const runs = [1, 2, 3].map((seed) => {
+    const t = { ...s, coins: 0, aqua: structuredClone(a) };
+    t.aqua.tower = { day: "", best: 0, weekBest: 0, floor: 0, week: "" }; t.aqua.items.ficha = 10;
+    let x = seed * 7919;
+    return A.climbTower(t, 100, now, () => (x = (x * 48271) % 2147483647) / 2147483647).floor || 0;
+  }).sort((x, y) => x - y);
+  towerMemo = { key, floor: runs[1] };
+  return runs[1];
+}
+export const towerPick = (s) => { const g = towerGuess(s); return g < 10 ? 0 : Math.floor(g / 10) * 10; };
 function towerTab(s, a) {
   const tw = a.tower || { day: "", best: 0, weekBest: 0, floor: 0 }, today = new Date().toISOString().slice(0, 10), done = tw.day === today;
   const floors = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
-  const here = done ? Math.floor(tw.floor / 10) * 10 : 0;
+  const here = done ? Math.floor(tw.floor / 10) * 10 : 0, pick = done ? 0 : towerPick(s);
   return `<section class="aq-panel">${sceneBanner("torre", `<span title="Hoje">${gi("tower", 18)} ${done ? tw.floor : "livre"}</span><span title="Recorde">${gi("trophy", 18)} ${tw.best}</span><span title="Melhor da semana">${gi("medal", 18)} ${tw.weekBest}</span><span title="Fichas: 1 a cada 10 andares. Poções não valem na Torre.">${gi("ticket", 18)} ${a.items.ficha}</span>`)}
-  <div class="tw-stack painted">${floors.map((f) => { const can = !done && a.items.ficha >= f / 10, beat = tw.best >= f; return `<div class="tw-floor ${beat ? "beat" : ""} ${done && tw.floor >= f ? "today" : ""}"><span class="tw-n">${f}</span>${here === f && a.team[0] ? `<span class="tw-me aq-body" title="Sua equipe">${fishArt(a.list.find((x) => x.uid === a.team[0]), null, 44)}</span>` : ""}<span class="tw-info">${gi("crown", 22)} <b>Nv ${A.towerLevel(f)}</b></span><span class="tw-rw">${gi("pearl", 18)} ${Math.ceil(f / 20)} ${gi("coin", 18)} ${(5000 * (f / 10) ** 2).toLocaleString("pt-BR")}</span><button class="${can ? "primary" : ""}" data-action="aq-tower:${f}" ${can ? `title="Subir até o andar ${f} (gasta ${f / 10} ficha${f > 10 ? "s" : ""})"` : `disabled title="${done ? "Você já subiu hoje — volte amanhã" : `Precisa de ${f / 10} ficha${f > 10 ? "s" : ""} de chefe (você tem ${a.items.ficha || 0})`}"`}>${gi("ticket", 16)} ×${f / 10}</button></div>`; }).join("")}</div></section>`;
+  <div class="tw-stack painted">${floors.map((f) => { const can = !done && a.items.ficha >= f / 10, beat = tw.best >= f; return `<div class="tw-floor ${beat ? "beat" : ""} ${done && tw.floor >= f ? "today" : ""} ${f === pick ? "pick" : ""}"><span class="tw-n">${f}</span>${here === f && a.team[0] ? `<span class="tw-me aq-body" title="Sua equipe">${fishArt(a.list.find((x) => x.uid === a.team[0]), null, 44)}</span>` : ""}<span class="tw-info">${gi("crown", 22)} <b>Nv ${A.towerLevel(f)}</b>${f === pick ? '<i class="tw-pick" title="Até onde sua equipe costuma chegar hoje">👍 ideal</i>' : ""}</span><span class="tw-rw">${gi("pearl", 18)} ${Math.ceil(f / 20)} ${gi("coin", 18)} ${(5000 * (f / 10) ** 2).toLocaleString("pt-BR")}</span><button class="${can && (!pick || f <= pick) ? "primary" : ""}" data-action="aq-tower:${f}" ${can ? `title="Subir até o andar ${f} (gasta ${f / 10} ficha${f > 10 ? "s" : ""})"` : `disabled title="${done ? "Você já subiu hoje — volte amanhã" : `Precisa de ${f / 10} ficha${f > 10 ? "s" : ""} de chefe (você tem ${a.items.ficha || 0})`}"`}>${gi("ticket", 16)} ×${f / 10}</button></div>`; }).join("")}</div></section>`;
 }
 function trainTab(s, a) {
   const tr = aqUi.train;
