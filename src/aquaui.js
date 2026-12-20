@@ -5,6 +5,8 @@ import * as A from "./aquarium.js";
 import { fishThumb } from "./art.js";
 import { gi } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
+import { arenaFor } from "./battleview.js";
+import { plateFor } from "./panels.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
@@ -112,7 +114,7 @@ function teamTab(s, a, accountDays) {
   const zoneCards = zones.map((z) => {
     const r = act ? A.huntRate(act, z.id) : null, E = C.ELEMENTS[z.element];
     const risk = !r ? "" : !r.kills ? "perigo" : act.lv >= z.rec ? "facil" : act.lv + 10 >= z.rec ? "medio" : "dificil";
-    return `<button class="aq-zone ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color}" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${r ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
+    return `<button class="aq-zone pic ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color};--pic:url('${plateFor(z.id)}')" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${r ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
   }).join("");
   const heal = [["pocao", "potion", "Poção"], ["pocao-forte", "potion2", "Poção forte"], ["reanimar", "revive", "Reanimar"]];
   const free = s.bag.filter((x) => !x.protected);
@@ -145,7 +147,7 @@ function huntTab(s, a) {
     const r = A.teamHuntRate(s, z.id, alive), E = C.ELEMENTS[z.element];
     const top = Math.max(0, ...alive.map((c) => c.lv));
     const risk = !alive.length ? "" : !r.kills ? "perigo" : top >= z.rec ? "facil" : top + 10 >= z.rec ? "medio" : "dificil";
-    return `<button class="aq-zone ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color}" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${alive.length ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
+    return `<button class="aq-zone pic ${pick === z.id ? "sel" : ""} ${risk}" style="--elc:${E.color};--pic:url('${plateFor(z.id)}')" data-action="aq-zone:${z.id}"><span>${gi("scale", 22, E.color)}</span><b>${esc(z.name)}</b><small>nv ${z.rec}${z.boss ? " · 👑" : ""}</small><small>${alive.length ? (r.kills ? "~" + fmt(r.kills) + "/h" : "perigoso") : ""}</small></button>`;
   }).join("");
   const firstZone = { perola: 3, fragmento: 4 };
   const dropOdds = (key, odds) => odds ? `1 em ${fmt(Math.round(odds / A.focusMult(s, key, alive)))}` : `só a partir de ${esc(C.huntZones[firstZone[key]]?.name || "zonas mais fundas")}`;
@@ -157,7 +159,7 @@ function huntTab(s, a) {
   }).join("") + Array.from({ length: A.TEAM_SIZE - crew.length }, (_, i) => `<button class="ex-mate empty" data-action="aq-pick:${crew.length + i}">${gi("team", 26)}<small>Vaga livre</small></button>`).join("");
   const heal = [["pocao", "potion", "Poção"], ["pocao-forte", "potion2", "Poção forte"], ["reanimar", "revive", "Reanimar"]];
   return `${a.mission ? '<p class="aq-hint">🧭 A equipe está em missão. A expedição volta quando ela retornar.</p>' : ""}
-  <section class="aq-panel"><div class="aq-head"><span>${gi("wave", 24)} EXPEDIÇÃO DA EQUIPE</span><small>a equipe toda viaja junta · avança com o jogo aberto</small></div>
+  <section class="aq-panel">${sceneBanner("caca", `<span title="A equipe toda viaja junta e avança com o jogo aberto">${gi("team", 18)} ${alive.length}/${A.TEAM_SIZE}</span><span title="Abates">${gi("trophy", 18)} ${fmt(a.stats.kills || 0)}</span>`)}
     <div class="ex-go"><small class="ex-step">1. Escolha o destino</small>
     <div class="aq-zones ex-zones">${zoneCards}</div><input type="hidden" id="aq-zone" value="${pick}">
 <small class="ex-step">2. Parta com a equipe</small>
@@ -194,7 +196,7 @@ function stage(s, a, act, z, crewN = 1) {
   const hit = act ? Math.max(1, Math.round(A.sheet(act).power / 40)) : 0;
   const key = [z.id, act?.uid || "-", on ? 1 : 0].join(":");
   const bubbles = Array.from({ length: 10 }, (_, i) => `<i class="bub" style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.73) % 5).toFixed(2)}s;animation-duration:${(4 + (i % 4)).toFixed(1)}s;--sz:${4 + (i % 4) * 3}px"></i>`).join("");
-  return `<div class="aq-stage ${on ? "on" : ""}" data-stage="${key}" style="--elc:${E.color};--cyc:${cyc.toFixed(2)}s">
+  return `<div class="aq-stage ${on ? "on" : ""}" data-stage="${key}" style="background-image:linear-gradient(#06182000 40%,#061820b0),url('${arenaFor(pool[0] ?? 0)}');--elc:${E.color};--cyc:${cyc.toFixed(2)}s">
     <div class="aq-rays"></div>${bubbles}<div class="aq-floor"></div>
     <div class="aq-zonetag">${E.icon} ${esc(z.name)} <small>nv ${z.rec}${z.boss ? " · 👑 chefe" : ""}</small></div>
     ${act ? `<div class="aq-hero"><span class="aq-name">${esc(fish[act.id].name)} <small>nv ${act.lv}</small></span><span class="aq-hp ${hpClass(act.hp)}"><i style="width:${pct(act.hp)}%"></i></span><div class="aq-body">${fishArt(act, null, 72)}</div></div>` : ""}
@@ -245,7 +247,7 @@ function nurseryTab(s, a) {
   const card = (t) => { const T = A.TANKS[t.r]; return `<div class="tank-card ${t.on ? "on" : ""}" style="--tc:${T.color}"><div class="tank-top"><b>Aquário ${T.name}</b><small>#${String(t.n).padStart(6, "0")}</small></div><div class="tank-share">${Math.round(T.share * 100)}%<small> do XP</small></div>${t.on ? t.slots.map((u, k) => { const c = u && a.list.find((x) => x.uid === u); return `<div class="tank-slot">${c ? `<span class="aq-sprite">${fishArt(c, null, 56)}</span>` : `<span class="aq-plus">＋</span>`}<select data-tank="${t.n}|${k}" aria-label="Peixe do posto ${k + 1}">${opts(u)}</select></div>`; }).join("") : `<p class="muted small">${gi("bank", 14)} guardado</p>`}<div class="tank-btns"><button class="linkish" data-action="aq-tankuse:${t.n}">${t.on ? "⏸" : "▶"}</button>${t.on ? "" : `<input class="qty tank-price" id="tp-${t.n}" type="number" min="1" max="100000" value="100" aria-label="Preço em diamantes"><button data-action="aq-tanklist:${t.n}" title="Anunciar no Mercado de diamantes">♦</button>`}</div></div>`; };
   const cnt = (r) => tanks.filter((t) => t.r === r).length;
   const fp = Math.min(100, (frags / A.TANK_FRAGS) * 100);
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("nursery", 24)} AQUÁRIOS <i class="tip" title="Só o líder vai à expedição e leva 100% do XP. Peixes em aquários em uso ganham uma fatia extra. O líder não entra em aquário.">ⓘ</i></span><span class="chip">${gi("team", 14)} ${inUse}/${A.TANK_IN_USE}</span></div>
+  return `<section class="aq-panel">${sceneBanner("viveiros")}<div class="aq-head"><span>${gi("nursery", 24)} AQUÁRIOS <i class="tip" title="Só o líder vai à expedição e leva 100% do XP. Peixes em aquários em uso ganham uma fatia extra. O líder não entra em aquário.">ⓘ</i></span><span class="chip">${gi("team", 14)} ${inUse}/${A.TANK_IN_USE}</span></div>
   <div class="tank-craft"><div class="frag-meter" title="Fragmentos de Aquário: caem na Fossa dos Troféus">${gi("chest", 22)}<div class="pbar gold"><i style="width:${fp}%"></i><span>${frags}/${A.TANK_FRAGS}</span></div></div><button class="primary" data-action="aq-tankcraft" ${frags >= A.TANK_FRAGS ? "" : "disabled"}>${gi("box", 16)} Fabricar</button>
   <button data-action="aq-tankmerge:0" title="5 Comum → 1 Incomum" ${cnt(0) >= A.TANK_MERGE ? "" : "disabled"}><b style="color:${A.TANKS[0].color}">5</b>→<b style="color:${A.TANKS[1].color}">1</b> <small>${cnt(0)}/5</small></button><button data-action="aq-tankmerge:1" title="5 Incomum → 1 Raro" ${cnt(1) >= A.TANK_MERGE ? "" : "disabled"}><b style="color:${A.TANKS[1].color}">5</b>→<b style="color:${A.TANKS[2].color}">1</b> <small>${cnt(1)}/5</small></button></div>
   <div class="tank-odds">${A.TANKS.map((T) => `<span style="--tc:${T.color}" title="${T.name}: ${Math.round(T.share * 100)}% do XP, ${T.slots} posto(s), chance ${(T.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%"><b>${T.name[0]}</b>${Math.round(T.share * 100)}%<small>${(T.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</small></span>`).join("")}</div>
@@ -253,7 +255,7 @@ function nurseryTab(s, a) {
 }
 
 function shopTab(s, a) {
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("shop", 24)} LOJA</span><small>${gi("coin", 16)} você tem <b>${fmt(s.coins)}</b> ouro</small></div><div class="aq-grid">${Object.entries(A.ITEM_PRICES).map(([k, p]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ITEM_IC[k] || "box", 40)}</span><b>${A.ITEM_NAMES[k]}</b><small>${gi("coin", 14)} ${fmt(p)} · tem <b>${a.items[k]}</b></small><span class="aq-buy"><button data-action="aq-buy:${k}|1">+1</button><button data-action="aq-buy:${k}|10">+10</button><button data-action="aq-buy:${k}|100">+100</button></span></div>`).join("")}</div></section>
+  return `<section class="aq-panel">${sceneBanner("loja", `<span title="Ouro">${gi("coin", 18)} ${fmt(s.coins)}</span>`)}<div class="aq-grid">${Object.entries(A.ITEM_PRICES).map(([k, p]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ITEM_IC[k] || "box", 40)}</span><b>${A.ITEM_NAMES[k]}</b><small>${gi("coin", 14)} ${fmt(p)} · tem <b>${a.items[k]}</b></small><span class="aq-buy"><button data-action="aq-buy:${k}|1">+1</button><button data-action="aq-buy:${k}|10">+10</button><button data-action="aq-buy:${k}|100">+100</button></span></div>`).join("")}</div></section>
   <section class="aq-panel"><div class="aq-head"><span>${gi("fragment", 24)} MATERIAIS RAROS</span><small>só caçando</small></div><div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${gi("scale", 36, e.color)}</span><b>${e.name}</b><small>${fmt(a.scales[i])} escamas</small></div>`).join("")}${[["perola", "pearl"], ["fragmento", "fragment"], ["ovo", "egg"]].map(([k, ic]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ic, 36)}</span><b>${A.ITEM_NAMES[k]}</b><small>${a.items[k]}</small></div>`).join("")}</div></section>`;
 }
 
@@ -263,7 +265,7 @@ function arenaTab(s, a) {
   if (ar.error) return `<section><p>${esc(ar.error)}</p><button data-action="aq-arena-load">Tentar de novo</button></section>`;
   const me = ar.me;
   const wr = me.fights ? Math.round((me.wins / me.fights) * 100) : 0;
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("arena", 24)} ARENA · ${esc(ar.season)}</span><span class="chip">${gi("crown", 14)} ${esc(me.tier.name)} ${esc(me.tier.div)}</span></div>
+  return `<section class="aq-panel">${sceneBanner("arena", `<span title="Temporada ${esc(ar.season)}">${gi("crown", 18)} ${esc(me.tier.name)} ${esc(me.tier.div)}</span>`)}
     <div class="arena-stats"><span class="chip big" title="Elo">${gi("ranking", 18)} <b>${me.elo}</b></span><span class="chip big" title="Lutas restantes hoje">${gi("sword", 18)} <b>${me.left}</b></span>${me.titles?.length ? `<span class="chip big" title="${me.titles.map(esc).join(", ")}">${gi("medal", 18)} <b>${me.titles.length}</b></span>` : ""}</div>
     <div class="pbar green" title="Vitórias"><i style="width:${wr}%"></i><span>${gi("trophy", 14)} ${me.wins}/${me.fights} · ${wr}%</span></div>
     ${me.reward ? `<button class="primary" data-action="aq-arena-claim">${gi("chest", 18)} ${me.reward.scales} · ${me.reward.perola} · ${fmt(me.reward.gold)}</button>` : ""}
@@ -290,14 +292,14 @@ function bossTab(s, a) {
     }).join("");
     const req = [["ticket", fichas, 1]];
     return `<div class="aq-card boss bcard ${under ? "" : "ready"}" style="--elc:${E.color}">
-      <span class="aq-lv">Nv ${b.lv}</span><button class="aq-sprite boss-sprite binfo-btn" data-action="aq-bossinfo:${b.id}" title="Ver prêmios completos">${sp ? fishThumb(sp.id) : ""}<i class="binfo-i">ⓘ</i></button>
+      <span class="aq-lv">Nv ${b.lv}</span><button class="aq-sprite boss-sprite binfo-btn lair" style="background-image:linear-gradient(#06182030,#061820b0),url('${plateFor(b.area)}')" data-action="aq-bossinfo:${b.id}" title="Ver prêmios completos">${sp ? fishThumb(sp.id) : ""}<i class="binfo-i">ⓘ</i></button>
       <b class="bname" title="${esc(b.name)}">👑 ${esc(b.name.replace(/^Chefe de /, ""))}</b>
       <div class="btags"><span title="Peixes do chefe">${gi("team", 13)} ${b.size}</span><span title="Fase">${C.PHASES[b.ph].name}</span><span title="Elemento" style="color:${E.color}">${E.icon || "●"}</span></div>
       ${aqUi.bossInfo === b.id ? `<div class="binfo">${b.rewards.map((r) => { const relic = r.item === b.relic, have = r.item === "escamas" ? a.scales[ex] || 0 : a.items[r.item] || 0, ic = r.item === "escamas" ? gi("scale", 24, E.color) : gi(relic ? "crown" : ITEM_IC[r.item] || "box", 24); return `<div class="${relic ? "relic" : ""}" title="${esc(r.item === "escamas" ? "Escamas " + E.name : A.ITEM_NAMES[r.item])}">${ic}<b>${r.qty > 1 ? r.qty + "× " : ""}${(100 / r.odds).toFixed(r.odds > 50 ? 2 : 0)}%</b><small>🎒 ${fmt(have)}</small></div>`; }).join("")}</div>` : `<div class="bdrops">${drops}</div>`}
       <span class="bpen ${under ? "bad" : "ok"}" title="${under ? under + " vaga(s) do time abaixo do nível " + b.lv : "Time todo no nível"}">${under ? "⚠ +" + under * 25 + "% dano" : "✔ sem penalidade"}</span>
       <button class="primary" data-action="aq-boss:${b.id}" ${fichas > 0 && team.length ? "" : "disabled"}>⚔ Lutar ${reqChips(req)}</button></div>`;
   }).join("");
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("crown", 24)} CHEFES</span><span class="bhead"><span title="Fichas de chefe">${gi("ticket", 18)} <b>${fichas}</b></span><span title="Chefes vencidos">🏆 <b>${a.stats.bosses || 0}</b></span><button class="aq-help" title="${help}" aria-label="${help}">?</button></span></div>
+  return `<section class="aq-panel">${sceneBanner("chefes", `<span title="Fichas de chefe">${gi("ticket", 18)} ${fichas}</span><span title="Chefes vencidos">${gi("trophy", 18)} ${a.stats.bosses || 0}</span><button class="aq-help" title="${help}" aria-label="${help}">?</button>`)}
   <div class="aq-grid bgrid">${cards}</div></section>`;
 }
 function towerTab(s, a) {
@@ -309,7 +311,7 @@ function towerTab(s, a) {
 }
 function trainTab(s, a) {
   const tr = aqUi.train;
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("target", 24)} TREINO</span><small>sem custo, sem XP, não perde vida</small></div><p>Teste seu time contra 5 peixes de <label>nível <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label> do <label>ponto <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label> <button data-action="aq-train">Lutar</button></p></section>`;
+  return `<section class="aq-panel">${sceneBanner("treino", `<span title="Sem custo, sem XP, não perde vida">${gi("target", 18)} grátis</span>`)}<p>5 peixes · <label>nível <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label> do <label>ponto <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label> <button class="primary" data-action="aq-train">⚔ Lutar</button></p></section>`;
 }
 // Calculadora (janela): escolhe espécie, genes, qualidade, pureza e brilhante; mostra nota, fase futura e combate.
 const ROMAN = ["I", "II", "III", "IV", "V"];

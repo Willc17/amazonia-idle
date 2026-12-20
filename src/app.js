@@ -6,7 +6,7 @@ import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet,
 import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
 import { countryCode, eventPresentation } from "./hud.js";
 import { BOAT, FLAGS } from "./style.js";
-import { celebrate as party } from "./celebrate.js";
+import { celebrate as party, coinBurst } from "./celebrate.js";
 import { JOBS, jobLevel } from "./jobs.js";
 import { ACTS } from "./campaign.js";
 import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js";
@@ -656,6 +656,7 @@ function cheer(a, res, id = "", args = null) {
   if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
+  else if (["sell", "sell-all", "sell-grade", "sell-species", "item-sell"].includes(a) || ((a === "bulk" || a === "aqua") && id === "sell")) coinBurst(res.msg);
   else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
   else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
 }

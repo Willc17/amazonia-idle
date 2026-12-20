@@ -3432,3 +3432,27 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 @media (prefers-reduced-motion: reduce) { .shop-hero.yard > .boat-img { animation: none; } }
 .region-tabs .rg-card b { color: #fff !important; font-size: 13px; }
 .album-tags { margin: 0; } .album-tags:empty { display: none; }
+
+/* Mochila, venda, expedição, chefes e duelo ilustrados */
+.aq-zone.pic { background: linear-gradient(#06182040, #061820e6 62%), var(--pic) center / cover; min-height: 96px; justify-content: flex-end; text-shadow: 0 1px 3px #000; }
+.aq-stage { background-size: cover; background-position: center; }
+.bcard .lair { width: 100%; min-height: 104px; display: grid; place-items: center; border-radius: 11px; background-size: cover; background-position: center; border: 1px solid color-mix(in srgb, var(--elc) 55%, #0000); }
+.bcard .lair .fish-thumb { filter: drop-shadow(0 4px 5px #000); }
+.shop-hero .aq-help { width: 34px; height: 34px; min-height: 34px; cursor: pointer; }
+.rar-line { font-size: 11px; letter-spacing: 1px; color: #a7b0b3; } .rar-line.r2 { color: #5fd58a; } .rar-line.r3 { color: #6fb2ff; } .rar-line.r4 { color: #c99bff; } .rar-line.r5 { color: #ffc24a; }
+.bag-cell.rr3 .fish-thumb { filter: drop-shadow(0 0 7px #3a8ee8); } .bag-cell.rr4 .fish-thumb { filter: drop-shadow(0 0 9px #b06cff); } .bag-cell.rr5 .fish-thumb { filter: drop-shadow(0 0 11px #ffb020); }
+.bt-intro { grid-area: 1 / 1; z-index: 2; display: flex; align-items: center; justify-content: space-around; border-radius: 14px; overflow: hidden; pointer-events: none; background: url("assets/art/batalha/duelo.webp") center / cover; animation: in-out 1.4s ease-in both; }
+.bt-intro span { width: min(170px, 34%); filter: drop-shadow(0 6px 8px #000); animation: in-left .5s cubic-bezier(.2, 1.4, .4, 1) both; } .bt-intro span:last-child { animation-name: in-right; }
+.bt-intro .fish-thumb { width: 100%; height: 86px; } .bt-intro span:last-child .fish-thumb { transform: scaleX(-1); }
+.bt-intro b { font: 900 44px Georgia, serif; color: #ffe08a; text-shadow: 0 0 14px #ff8a1a, 0 3px 6px #000; animation: in-vs .5s .35s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes in-left { from { transform: translateX(-130%); } } @keyframes in-right { from { transform: translateX(130%); } } @keyframes in-vs { from { transform: scale(0); } }
+@keyframes in-out { 80% { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.pf-coins { position: fixed; left: 50%; top: 52%; z-index: 99990; pointer-events: none; }
+.pf-coins b { position: absolute; transform: translate(-50%, -50%); font: 900 34px Georgia, serif; white-space: nowrap; color: #ffe08a; text-shadow: 0 0 10px #a35b00, 0 2px 5px #000; animation: coin-sum 1.6s ease-out both; }
+.pf-coins i { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f3b92e 55%, #a86a08); border: 1px solid #7a4a00; opacity: 0; animation: coin-fly .95s ease-in both; }
+@keyframes coin-fly { 0% { opacity: 0; transform: translate(var(--x), 60px) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) * .3), -44vh) rotateY(720deg); } }
+@keyframes coin-sum { 0% { opacity: 0; scale: .5; } 15% { opacity: 1; scale: 1.1; } 75% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -40px; } }
+@media (prefers-reduced-motion: reduce) { .bt-intro { display: none; } .pf-coins i { display: none; } .pf-coins b { animation: none; } }
+.def-row .aq-sprite { max-width: 110px; }
+@media (max-width: 760px) { .cat-cell .source, .cat-cell .prep { display: inline-grid; place-items: center; min-height: 32px; min-width: 44px; } .ex-seek button { width: 30px; } .ex-seek { flex-wrap: wrap; justify-content: center; } [data-action^="soc-profile"] { min-height: 32px; min-width: 40px; } .soc-show { width: 22px; height: 22px; } .wk-ch { min-width: 32px; } }
+@media (max-width: 640px) { .aq-root .bgrid { grid-template-columns: 1fr 1fr !important; } }

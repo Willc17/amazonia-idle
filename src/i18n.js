@@ -1,4 +1,5 @@
 import { extraTranslations } from "./i18n-extra.js";
+import { exact, patterns } from "./i18n-exact.js";
 // Inglês: tradução da interface por dicionário aplicado ao DOM renderizado (textos, títulos e rótulos).
 // Cobertura: interface principal, menus, painéis, avisos e nomes de peixes em inglês quando a base tem.
 const KEY = "amazonia-idle-lang";
@@ -112,11 +113,25 @@ const KEYS = Object.keys(D).sort((a, b) => b.length - a.length);
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const phrasePattern = new RegExp("(?<![\\p{L}\\p{N}_])(?:" + KEYS.map(escapeRegex).join("|") + ")(?![\\p{L}\\p{N}_])", "gu");
 const cache = new Map();
+// Frase inteira primeiro: igual, por padrão, ou por trechos separados por " · ".
+function whole(t) {
+  if (Object.hasOwn(exact, t)) return exact[t];
+  for (const [re, fn] of patterns) { const m = re.exec(t); if (m) return fn(m, tr); }
+  return null;
+}
+function full(t) {
+  const w = whole(t);
+  if (w !== null) return w;
+  if (D[t] !== undefined || !t.includes(" · ")) return null;
+  const parts = t.split(" · ");
+  return parts.some((p) => whole(p.trim()) !== null) ? parts.map((p) => whole(p.trim()) ?? tr(p)).join(" · ") : null;
+}
 function tr(text) {
   if (lang !== "en" || !text || !/[A-Za-zÀ-ú]/.test(text)) return text;
   if (cache.has(text)) return cache.get(text);
   const t = text.trim();
-  let out = D[t] !== undefined ? text.replace(t, D[t]) : text;
+  const f = full(t);
+  let out = f !== null ? text.replace(t, () => f) : D[t] !== undefined ? text.replace(t, D[t]) : text;
   if (out === text) out = text.replace(phrasePattern, match => D[match]);
   if (cache.size > 5000) cache.clear();
   cache.set(text, out);

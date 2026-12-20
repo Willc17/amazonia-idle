@@ -2,6 +2,7 @@
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
 import { pix } from "./icons.js";
 import { gi } from "./gameicons.js";
+import { sceneBanner } from "./scenes.js";
 const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 20)}<span class="sr">${t.toUpperCase()}</span></span>`;
 const M = (ic, t) => `<small title="${t}">${gi(ic, 16)}<span class="sr">${t}</span></small>`;
 const G = (ic, t) => `<small class="ico-lbl" title="${t}">${gi(ic, 16)} <span class="sr">${t}</span></small>`;
@@ -161,14 +162,13 @@ export function sellCounter(s) {
   const groups = bagSummary(s),
     total = groups.reduce((n, g) => n + g.gold, 0),
     dCount = s.bag.filter((c) => !c.protected && gradeRank(c) === 0).length;
-  return `<section class="panel sell-counter"><div class="view-heading"><div><span class="tag">BALCÃO DE VENDA</span><h2>Converter peixes em ouro</h2></div><b class="gold-total">${fmt(total)} ◉ à venda</b></div>
-<p class="muted">Peixes protegidos (novos, recordes, raros, encomendas) não entram nas vendas em lote. Nota maior = mais ouro.</p>
+  return `<section class="panel sell-counter">${sceneBanner("banca", `<span title="À venda. Nota maior = mais ouro.">${gi("coin", 18)} ${fmt(total)}</span><span title="Protegidos (novos, recordes, raros, encomendas) não entram nas vendas em lote.">🔒 ${s.bag.filter((c) => c.protected).length}</span>`)}
 <div class="preset-row"><button data-action="sell-grade:D" ${total ? "" : "disabled"}>Vender notas D</button><button data-action="sell-grade:C" ${total ? "" : "disabled"}>Vender até C</button><button data-action="sell-grade:B" ${total ? "" : "disabled"}>Vender até B</button><button class="primary" data-action="sell" ${total ? "" : "disabled"}>Vender tudo · ${fmt(total)} ◉</button><button data-action="trade-fragment" ${dCount >= TRADE_COST ? "" : "disabled"} title="10 peixes nota D viram 1 fragmento">Trocar ${TRADE_COST} nota D → 1 fragmento (${dCount}/${TRADE_COST})</button></div>
 ${groups.some((g) => !g.gold) ? `<p class="muted tiny">🔒 ${groups.filter((g) => !g.gold).length} espécies só com peixes protegidos (gerencie na Mochila).</p>` : ""}<div class="sell-grid">${
     groups
       .filter((g) => g.gold > 0)
       .map(
-        (g) => `<div class="sell-cell">${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} · melhor ${gradeLetter(g.best)}</small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
+        (g) => `<div class="sell-cell"><span class="rar-line r${fish[g.id].rarity}" title="Raridade">${"◆".repeat(fish[g.id].rarity)}</span>${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} · melhor ${gradeLetter(g.best)}</small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
       )
       .join("") || '<p class="muted">Mochila vazia. Pesque para ter o que vender.</p>'
   }</div></section>`;

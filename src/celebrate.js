@@ -29,3 +29,25 @@ function next() {
   document.body.append(el);
   setTimeout(() => { el.remove(); next(); }, 3000);
 }
+// Venda: moedas sobem da banca com o total ganho. Nunca bloqueia cliques.
+export const goldIn = (msg = "") => Number((/([\d.]+)\s*(?:◉|ouro)/.exec(msg) || [])[1]?.replace(/\./g, "") || 0);
+export function coinBurst(msg) {
+  const n = goldIn(msg);
+  if (!n || typeof document === "undefined") return;
+  document.querySelector?.(".pf-coins")?.remove();
+  const el = document.createElement("div");
+  el.className = "pf-coins";
+  el.setAttribute("aria-hidden", "true");
+  const total = document.createElement("b");
+  total.textContent = "+" + n.toLocaleString("pt-BR");
+  el.append(total);
+  const many = Math.min(16, 4 + Math.floor(Math.log10(n) * 3));
+  for (let i = 0; i < many; i++) {
+    const c = document.createElement("i");
+    c.style.setProperty("--x", Math.round(((i * 53) % 200) - 100) + "px");
+    c.style.animationDelay = i * 35 + "ms";
+    el.append(c);
+  }
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1700);
+}

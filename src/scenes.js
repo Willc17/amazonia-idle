@@ -40,6 +40,8 @@ const SCENES = {
   treino: { sky: ["#bfe6ff", "#f3dfb0"], layer: "dojo", p: "leaf", icon: "target", t: "Treino", s: "Teste o time sem gastar nada" },
   arena: { sky: ["#ffb36b", "#ffe1a8"], layer: "arena", p: "confetti", icon: "trophy", t: "Arena", s: "Suba no Elo e conquiste títulos" },
   calc: { sky: ["#163a4a", "#0b1d24"], layer: "lab", p: "bubble", icon: "calc", t: "Calculadora", s: "Descubra o potencial de cada peixe" },
+  bag: { t: "Mochila" },
+  banca: { t: "Banca da Rosa" },
   // Comunidade
   passe: { sky: ["#ff9a5a", "#ffd76a"], layer: "sunrise", p: "sparkle", icon: "pass", t: "Passe diário", s: "Volte todo dia e encha a mochila" },
   votar: { sky: ["#4a2a8a", "#8a5ad0"], layer: "plaza", p: "confetti", icon: "vote", t: "Vote & Ganhe", s: "Ajude o PlanetFish no IdleHub" },
@@ -55,7 +57,7 @@ const SCENES = {
   look: { sky: ["#6a3a8a", "#d08ab8"], layer: "wardrobe", p: "sparkle", icon: "hat", t: "Provador", s: "Deixe seu pescador com a sua cara" },
 };
 // Abas com ilustração própria (assets/art/social e assets/art/aquario); as outras seguem com o cenário em SVG.
-const PAINTED = { votar: "social/votar", ranking: "social/podio", guilda: "social/guilda", torneios: "social/torneio", time: "aquario/casa", torre: "aquario/torre" };
+const PAINTED = { votar: "social/votar", ranking: "social/podio", guilda: "social/guilda", torneios: "social/torneio", time: "aquario/casa", torre: "aquario/torre", caca: "aquario/expedicao", treino: "aquario/treino", loja: "aquario/loja", viveiros: "aquario/viveiros", chefes: "aquario/trono", arena: "aquario/arena", pockets: "loja/mochila", bag: "loja/mochila", banca: "loja/banca" };
 export function sceneBanner(key, extra = "") {
   const sc = SCENES[key];
   if (!sc) return "";

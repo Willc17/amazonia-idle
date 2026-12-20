@@ -133,3 +133,6 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - aquario/torre.webp: imagem única do Flow, torre de pedra no lago à noite.
 - obra/{barco,oficina,casa,trofeus}.webp: folha 2×2 do Flow (20/12/2026), sem pessoas nem barcos.
 - colecao/{medalha-0..2,completa,agua}.webp: folha 3×2 do Flow (medalhas bronze/prata/ouro, brasão e água ao entardecer).
+- aquario/{expedicao,treino,loja,viveiros}.webp: folha 2×2 do Flow (20/12/2026), sem pessoas nem peixes.
+- loja/{banca,mochila}.webp, aquario/arena.webp e batalha/duelo.webp: folha 2×2 do Flow (20/12/2026), sem pessoas.
+- aquario/trono.webp: imagem única do Flow (sala do trono submersa).
