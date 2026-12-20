@@ -168,6 +168,7 @@ export const janelas = {
   "Registre 5 espécies nos afluentes distantes. Requer 2 kits e lancha de pesquisa.": "Register 5 species in the distant tributaries. Needs 2 kits and a research launch.",
   "Só aparência": "Looks only",
   "Seja o primeiro!": "Be the first!", "Você": "You",
+  "Aquário Comum": "Common aquarium", "Aquário Incomum": "Uncommon aquarium", "Aquário Raro": "Rare aquarium", "Aquário Épico": "Epic aquarium", "Aquário Lendário": "Legendary aquarium", "Fatia extra de XP": "Extra share of XP", "Peixe do posto 1": "Fish in slot 1", "Peixe do posto 2": "Fish in slot 2", "Adversários": "Opponents", "Lenda do Rio": "River Legend", "Poder": "Power",
   "Nasceu assim": "Born this way", "Genes": "Genes", "Pureza": "Purity", "Qualidade": "Quality", "🧬 Genes": "🧬 Genes", "✦ Qualidade": "✦ Quality", "💧 Pureza": "💧 Purity", "✨ Brilhante": "✨ Shiny", "★ Nota": "★ Grade", "A nota é definida no nascimento e compara só com a mesma espécie": "The grade is set at birth and only compares within the same species",
   "Vida": "Health", "Mordida": "Bite", "Escama": "Scale", "Instinto": "Instinct", "Fôlego": "Stamina", "Nado": "Swim", "Simples": "Simple", "Reforçado": "Reinforced", "Nobre": "Noble", "Lendário": "Legendary", "Bônus de captura dos 5 itens": "Catch bonus from all 5 items", "🎯 5 itens no máximo · +137,5%": "🎯 5 items maxed · +137.5%", "5 itens no máximo": "5 items maxed", "🎯 5 itens no máximo": "🎯 5 items maxed", "🗺 cai no mapa dela": "🗺 drops on its own map", "Ligar sons": "Turn sounds on", "Desligar sons": "Turn sounds off", "Nível": "Level",
   // captura, VIP e selos
@@ -193,6 +194,10 @@ export const janelas = {
   "Pagamentos liberados em breve. A loja já está pronta e abre assim que Pix e cartão forem aprovados.": "Payments open soon. The shop is ready and opens as soon as Pix and cards are approved.", "Beta: loja em modo de teste.": "Beta: shop in test mode.", "Histórico": "History", "Todos os mapas abertos!": "All maps open!",
 };
 export const janelasPadrao = [
+  [/^Nota: (.+)$/, (m) => `Grade: ${janelas[m[1]] || m[1]}`],
+  [/^Tamanho ([SABCD])$/, (m) => `Size ${m[1]}`],
+  [/^(Chapéu|Óculos|Roupa|Aura|Mascote|Linha|Moldura): (.+)$/, (m) => `${({ Chapéu: "Hat", Óculos: "Glasses", Roupa: "Outfit", Aura: "Aura", Mascote: "Pet", Linha: "Line", Moldura: "Frame" })[m[1]]}: ${janelas[m[2]] || m[2]}`],
+  [/^Lenda do Rio · Elo (\d+)$/, (m) => `River Legend · Elo ${m[1]}`],
   [/^nv (\d+)( ·)?$/, (m) => `lv ${m[1]}${m[2] || ""}`],
   [/^Dia (\d): ([\d.]+) ouro, (\d+) pérolas(?:, (\d+) iscas)?$/, (m) => `Day ${m[1]}: ${m[2]} gold, ${m[3]} pearls${m[4] ? `, ${m[4]} baits` : ""}`],
   [/^\+(\d+) mochila · ciclo −1s\. Agora: (.+)$/, (m) => `+${m[1]} bag · cycle −1s. Now: ${m[2]}`],
