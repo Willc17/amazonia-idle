@@ -3712,3 +3712,16 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 @media (max-width: 640px) { .ar-ladder b { font-size: 11px; } .rk-row { padding: 6px 10px; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .ar-empty span { animation: none; } }
 .ar-ladder > div, .ar-ladder > div > span { grid-template-columns: minmax(0, 1fr); min-width: 0; } .ar-ladder > div > span { width: 100%; } .ar-ladder .fish-thumb { justify-self: center; } .ar-ladder b { overflow-wrap: anywhere; line-height: 1.15; }
+
+/* Lote 24: aquários de vidro e votação em destaque */
+.bowl { position: relative; display: inline-block; flex: none; width: var(--bw); height: calc(var(--bw) * .86); border-radius: 22% 22% 48% 48%/14% 14% 62% 62%; overflow: hidden; vertical-align: middle; border: max(1px, calc(var(--bw) * .025)) solid #dff6ffb0; background: linear-gradient(100deg, #ffffff55 4%, #ffffff10 22%, transparent 60%, #ffffff25 96%); box-shadow: 0 0 calc(var(--bw) * .16) color-mix(in srgb, var(--tc) 60%, transparent); }
+.bowl::before { content: ""; position: absolute; z-index: -0; left: 0; right: 0; top: 24%; bottom: 0; background: radial-gradient(circle at 50% 120%, #d9b777 0 34%, transparent 35%), linear-gradient(color-mix(in srgb, var(--tc) 70%, #fff) 0 4%, color-mix(in srgb, var(--tc) 62%, #0b4a5a) 5%, color-mix(in srgb, var(--tc) 40%, #07262e)); opacity: .88; }
+.bowl > em { position: absolute; left: 24%; bottom: 22%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: #fff; opacity: 0; animation: bowlBub 3.4s ease-in infinite; } @keyframes bowlBub { 20% { opacity: .8; } 100% { transform: translateY(calc(var(--bw) * -.46)); opacity: 0; } }
+.bowl-fish { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); animation: bowlSwim 5s ease-in-out infinite alternate; } .bowl-fish:nth-of-type(2) { top: 72%; animation-delay: -2.4s; } .bowl-fish .fish-thumb { width: calc(var(--bw) * .5) !important; height: calc(var(--bw) * .25) !important; } @keyframes bowlSwim { from { margin-left: -12%; } to { margin-left: 12%; } }
+.tank-view { display: flex; align-items: center; justify-content: center; gap: 10px; } .tank-card .tank-share { font-size: 18px; } .tank-odds span { gap: 3px; } .tank-odds em { font-style: normal; color: #f5d98f; } .tank-odds small { opacity: .85; } .tank-empty small { font-size: 16px; font-weight: 700; }
+.vote-steps ~ p { text-align: center; justify-content: center; } .vote-steps ~ p .btn.big { font-size: 20px; padding: 14px 28px; border-radius: 16px; box-shadow: 0 0 18px #f3c55a66; }
+@media (max-width: 640px) { .tank-odds { grid-template-columns: repeat(3, 1fr); } .ar-ladder b { font-size: 9.5px; } }
+@media (prefers-reduced-motion: reduce) { .bowl > em, .bowl-fish { animation: none; } }
+.bowl { border-radius: 38% 38% 50% 50%/26% 26% 70% 70%; } .bowl-fish:nth-of-type(1):not(:last-child) { top: 44%; left: 42%; } .bowl-fish:nth-of-type(2) { top: 68%; left: 58%; }
+.tank-btns .linkish { min-width: 44px; min-height: 40px; font-size: 18px; border-radius: 10px; border: 1px solid #ffffff33; background: #07181b99; text-decoration: none; }
+@media (max-width: 640px) { .tank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tank-card .tank-view { flex-direction: column; } .tank-card .tank-price { min-width: 0; width: 56px; } }
