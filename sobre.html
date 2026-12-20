@@ -5,24 +5,24 @@
 <title>Sobre · PlanetFish IO</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <style>
-body{margin:0;background:#0b2226;color:#dfe8df;font:16px/1.6 system-ui,sans-serif}
-main{max-width:720px;margin:0 auto;padding:32px 20px 60px}
-h1,h2{font-family:Georgia,serif;color:#f2e7bf}a{color:#e8c57f}
-.tag{display:inline-block;font-size:12px;letter-spacing:.08em;padding:3px 8px;border:1px solid #2c5552;border-radius:4px;color:#a9c3b8}
+*{box-sizing:border-box}body{margin:0;background:#07181b;color:#dfe8df;font:16px/1.5 system-ui,sans-serif}a{color:#e8c57f}
+header{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0d2a2df5;border-bottom:1px solid #365653}header a{padding:8px 10px;border-radius:999px;text-decoration:none;white-space:nowrap}header .cta{background:linear-gradient(#ffe08a,#e3a62e);color:#1b1207;font-weight:800}header .lang{margin-left:auto;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #2c5552;background:#0b2226;color:#f5d98f;font-size:15px;cursor:pointer;white-space:nowrap}
+main{max-width:1080px;margin:auto;padding:14px 16px 60px}h1,h2{font-family:Georgia,serif;color:#f5d98f;margin:0}h2{font-size:24px;margin:26px 0 10px}
+.hero{display:flex;align-items:flex-end;min-height:230px;padding:18px;border-radius:18px;border:1px solid #e8c57f66;background:linear-gradient(transparent 40%,#07181be0),url(assets/art/wiki/capa.webp) center/cover}.hero h1{font-size:34px;text-shadow:0 2px 8px #000}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.step{border-radius:16px;overflow:hidden;background:#0b2226;border:1px solid #2c5552}.step .pic{position:relative;aspect-ratio:16/9;background:center/cover}.step .n{position:absolute;left:8px;top:8px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f3c55a;color:#1b1207;font-weight:900}.step h3{margin:8px 12px 4px;font:700 18px Georgia,serif;color:#f5d98f}.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px;margin:0}.chips span{padding:4px 10px;border-radius:999px;background:#173a3a;border:1px solid #2c5552;font-size:14px}
+@media(max-width:640px){header{padding:6px;gap:0}header a{padding:10px 7px;font-size:14px}header .cta{position:fixed;left:16px;right:16px;bottom:12px;text-align:center;padding:12px;font-size:16px;box-shadow:0 6px 18px #000a}body{padding-bottom:70px}.hero{min-height:170px}.hero h1{font-size:26px}.tabs{gap:5px}.tabs button{font-size:12px;padding:8px 2px}.wheel{grid-template-columns:repeat(3,1fr);gap:10px}.evo{grid-template-columns:repeat(2,minmax(0,1fr))}.evo>div{min-height:220px}.rw{grid-template-columns:62px 1fr 128px;font-size:14px}.ladder>div{width:100%}.steps,.zones{grid-template-columns:1fr 1fr}.step h3,.zone h3{font-size:15px;margin:6px 8px 2px}.chips{padding:0 8px 8px}.chips span{font-size:12px;padding:3px 7px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.two{grid-template-columns:1fr 1fr;margin-top:14px}.more{margin:0;padding:0 12px 14px}.more a{display:inline-block;padding:10px 14px;border-radius:999px;border:1px solid #e8c57f88;text-decoration:none}
 </style>
 </head>
-<body><main>
-<span class="tag">VERSÃO OFICIAL</span>
-<h1>PlanetFish IO</h1>
-<p>Jogo idle de pesca pelo mundo, no navegador. Você prepara a pescaria, escolhe objetivos e deixa seu pescador trabalhar automaticamente, inclusive enquanto está fora.</p>
-<h2>Seu progresso</h2>
-<p>Com conta, o progresso fica no nosso servidor e acompanha você em qualquer aparelho. Também dá para jogar sem conta: nesse caso, o save fica só neste navegador. Use <b>Salvar e opções → Exportar</b> para guardar uma cópia.</p>
-<h2>Economia</h2>
-<p>Ouro e itens são do jogo. Diamantes são a moeda premium (boosts, VIP e mercado entre jogadores). As regras de compra, reembolso, mercado e saque estão nos <a href="termos.html">Termos de Uso</a>.</p>
-<h2>Privacidade</h2>
-<p>Veja quais dados coletamos e como pedir acesso ou exclusão na <a href="privacidade.html">Política de Privacidade</a>.</p>
-<h2>Arte e dados</h2>
-<p>Arte e sons autorais do projeto. Nomes científicos consultados no GBIF; pesos, tamanhos e habitats são aproximações de jogo, sem valor de orientação de pesca real.</p>
-<p><a href="guia.html">Guia: Fishdex, mapas, caça e evolução</a> · <a href="./">← Voltar ao jogo</a></p>
-</main></body>
+<body>
+<header><a href="/wiki/">📖 Espécies</a><a href="/wiki/lugares.html">🗺️ Lugares</a><a href="/wiki/guia.html">🧭 Guia</a><a class="cta" href="./">🎣 Jogar grátis</a></header>
+<main><div class="hero"><h1>PlanetFish IO</h1></div>
+<div class="steps two"><article class="step"><div class="pic" style="background-image:url(assets/art/casa/casa-2.webp)"></div><h3>Seu progresso</h3><p class="chips"><span>☁️ com conta: em qualquer aparelho</span><span>💾 sem conta: só neste navegador</span></p></article>
+<article class="step"><div class="pic" style="background-image:url(assets/art/aquario/loja.webp)"></div><h3>Economia</h3><p class="chips"><span>🪙 ouro do jogo</span><span>💎 diamantes: moeda premium</span></p><p class="more"><a href="termos.html">📜 Termos de Uso</a></p></article>
+<article class="step"><div class="pic" style="background-image:url(assets/art/wiki/regiao-0.webp)"></div><h3>Arte e dados</h3><p class="chips"><span>🎨 arte e sons autorais</span><span>🔬 nomes científicos: GBIF</span><span>⚠️ pesos e habitats são do jogo</span></p></article>
+<article class="step"><div class="pic" style="background-image:url(assets/art/aquario/viveiros.webp)"></div><h3>Privacidade</h3><p class="chips"><span>🔒 seus dados</span><span>🗑️ peça acesso ou exclusão</span></p><p class="more"><a href="privacidade.html">📄 Política de Privacidade</a></p></article></div>
+</main>
+<script type="module" src="src/wiki-lang.js"></script>
+</body>
 </html>
