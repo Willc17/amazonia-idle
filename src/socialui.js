@@ -1,4 +1,4 @@
-import { gi } from "./gameicons.js";
+import { gi, itemPic } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
@@ -35,8 +35,8 @@ export function rewardIcons(r) {
   if (r.gems) it.push(["pearl", r.gems]);
   if (r.mat) it.push(["wood", r.mat]);
   if (r.scales) it.push(["scale", r.scales]);
-  for (const [k, n] of Object.entries(r.items || {})) it.push([ITEM_IC[k] || "box", n]);
-  return `<span class="rw" title="${esc(describeReward(r))}" aria-label="${esc(describeReward(r))}">${it.map(([ic, n]) => `<i>${gi(ic, 22)}${short(n)}</i>`).join("")}</span>`;
+  for (const [k, n] of Object.entries(r.items || {})) it.push([ITEM_IC[k] || "box", n, k]);
+  return `<span class="rw" title="${esc(describeReward(r))}" aria-label="${esc(describeReward(r))}">${it.map(([ic, n, k]) => `<i>${k ? itemPic(k, 26, ic) : gi(ic, 22)}${short(n)}</i>`).join("")}</span>`;
 }
 function passTab(s, vip) {
   const st = passStatus(s, Date.now());
@@ -52,20 +52,21 @@ function voteTab(d, me) {
   return `<section><div class="vote-steps"><span>${gi("vote", 44)}<b>1 voto por dia</b></span><i>›</i><span class="${d?.toNext === 1 ? "on" : ""}">${gi("vote", 34)}${gi("vote", 34)}<b>2 votos</b></span><i>›</i><span>${gi("gem", 44)}<b>1 diamante</b></span></div>
     ${d ? (d.next > Date.now() ? `<p class="chips"><span class="chip" title="Próximo voto">⏳ ${left(d.next - Date.now())}</span></p>` : "") : "<p class='muted'>Entre na conta para ver seus votos.</p>"}
     ${IDLEHUB_URL ? `<p><a class="btn big" href="${esc(IDLEHUB_URL + (me ? "?jogador=" + encodeURIComponent(me) : ""))}" target="_blank" rel="noopener noreferrer">VOTAR NO IDLEHUB.IO</a></p>` : `<p><button class="big" disabled>Votação abre em breve</button></p>`}
-    <small class="muted">Confirme o voto no IdleHub: o diamante cai sozinho. Diamantes de voto não podem ser sacados.</small></section>`;
+    <p class="chips vote-notes"><span class="chip">✅ <span>confirme no IdleHub</span></span><span class="chip">💎 <span>cai sozinho</span></span><span class="chip">🔒 <span>sem saque</span></span></p></section>`;
 }
 const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["defense", "Defesa do rio", "ondas"], ["coins", "Ouro", "ouro"]];
+const RANK_IC = { level: "📈", species: "📖", power: "⚔", elo: "🏟️", kills: "🎯", biggest: "🐋", defense: "🛡️", coins: "🪙" };
 function rankTab(d) {
   if (!d) return "<p>Carregando ranking…</p>";
   const unit = RANKS.find((r) => r[0] === d.kind)?.[2] || "";
   const val = (r) => (d.kind === "biggest" ? (r.biggest || 0).toFixed(2) : fmt(r[d.kind]));
   const pod = d.top.slice(0, 3);
   const hl = [["level", "Maior nível"], ["power", "Mais forte"], ["species", "Mais espécies"], ["elo", "Maior Elo"], ["biggest", "Maior peixe"], ["kills", "Mais abates"]];
-  return `<section class="rank"><nav class="aq-tabs">${RANKS.map(([k, n]) => `<button data-action="soc-rank:${k}" class="${d.kind === k ? "active" : ""}">${n}</button>`).join("")}</nav>
+  return `<section class="rank"><nav class="aq-tabs">${RANKS.map(([k, n]) => `<button data-action="soc-rank:${k}" class="${d.kind === k ? "active" : ""}">${RANK_IC[k]} <span>${n}</span></button>`).join("")}</nav>
     <div class="podium steps" title="Prêmio do mês ${esc(d.month)}: títulos para o top 3">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
     ${d.me ? `<p class="rank-me">Sua posição: <b>${d.me.pos}º</b> · ${val(d.me)} ${unit}</p>` : ""}
     <div class="rank-wrap"><table class="aq-stats">${d.top.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" data-action="soc-profile:${esc(r.username)}">${esc(r.username)}</a>${r.online ? " <span class='dot-on'>●</span>" : ""}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</td><td>${val(r)} ${unit}</td></tr>`).join("")}</table>
-    <aside class="highlights"><b>DESTAQUES</b>${hl.map(([k, n]) => d.highlights[k] ? `<div><small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
+    <aside class="highlights"><b>🏅 <span>Destaques</span></b>${hl.map(([k, n]) => d.highlights[k] ? `<div>${RANK_IC[k]} <small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
 }
 // Cartão do peixe na vitrine: arte, elemento, nível e poder; o texto completo fica no título.
 const showCard = (c) => { const E = C.ELEMENTS[c.element]; return `<div class="sc-fish rr${fish[c.id]?.rarity || 1}${c.special ? " special" : ""}" style="--elc:${E.color}" title="${esc(c.name)} · ${esc(c.phase)} · ${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}"><span class="sc-lv">Nv ${c.lv}</span><span class="sc-el">${E.icon}</span>${fishThumb(c.id, "sc-pic")}<b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>★ ${c.nota.toFixed(1)} · ⚔ ${fmt(c.power)}</small></div>`; };

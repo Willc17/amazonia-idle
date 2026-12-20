@@ -1,4 +1,4 @@
-import { gi } from "./gameicons.js";
+import { gi, itemPic, scalePic } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 import { ITEM_IC } from "./aquaui.js";
 // Mochila com bolsos: visão geral de tudo o que o jogador carrega (peixes, consumíveis, raros, escamas, chocadeira, banco).
@@ -28,12 +28,12 @@ export function pocketsScreen(s, { online }) {
     ["look", "Visuais", "Chapéus, óculos, roupas, auras e mascotes.", "Provador", "look"],
   ];
   const open = pockets.open;
-  const list = (keys) => `<div class="aq-grid">${keys.map((k) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi(ITEM_IC[k] || "box", 36)}</span><b>${A.ITEM_NAMES[k] || k}</b><small>${fmt(a.items[k])}</small></div>`).join("")}</div>`;
+  const list = (keys) => `<div class="aq-grid">${keys.map((k) => `<div class="aq-card shop"><span class="aq-shop-ic">${itemPic(k, 56, ITEM_IC[k])}</span><b>${A.ITEM_NAMES[k] || k}</b><small>${fmt(a.items[k])}</small></div>`).join("")}</div>`;
   const detail =
     open === "equip" ? list(CONSUMABLES) + `<p><button data-action="aqua">Comprar na loja do Aquário</button></p>`
     : open === "rare" ? list(RARES)
     : open === "essence" ? (Object.entries(s.essences || {}).filter(([, v]) => v > 0).length ? `<div class="aq-grid">${Object.entries(s.essences).filter(([, v]) => v > 0).map(([k, v]) => `<div class="aq-card shop"><span class="aq-shop-ic">${gi("fragment", 36, "#b9a6ff")}</span><b>Essência de ${areas[k][0]}</b><small>${fmt(v)}</small></div>`).join("")}</div>` : '<p class="muted">Nenhuma essência ainda. Pesque num mapa para ter chance de achar a dele.</p>')
-    : open === "scales" ? `<div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${gi("scale", 36, e.color)}</span><b style="color:${e.color}">${e.name}</b><small>${fmt(a.scales[i])}</small></div>`).join("")}</div>`
+    : open === "scales" ? `<div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${scalePic(i, 56)}</span><b style="color:${e.color}">${e.name}</b><small>${fmt(a.scales[i])}</small></div>`).join("")}</div>`
     : open === "egg" ? `<p>${a.egg ? `Ovo chocando: ${Math.floor((100 * a.egg.prog) / a.egg.need)}% (avança só com o jogo aberto e logado).` : "Chocadeira vazia."} Ovos: ${a.items.ovo}.</p><p><button data-action="aq-incubate" ${!online || a.egg || !a.items.ovo ? "disabled" : ""}>Colocar ovo</button> <button data-action="aq-hatch" ${!online || !a.egg || a.egg.prog < a.egg.need ? "disabled" : ""}>Chocar</button></p>`
     : open === "materials" ? `<p>Madeira ${fmt(s.materials.madeira)} · Metal ${fmt(s.materials.metal)} · Fibra ${fmt(s.materials.fibra)}</p>`
     : open === "bank" ? (online ? `<p>Para: <input id="bank-to" maxlength="20" placeholder="nome do pescador"> Valor: <input id="bank-amount" type="number" min="100" value="1000" class="qty"> <button data-action="bank-send">Enviar</button></p><p class="muted"><small>Contas com 3+ dias. Taxa de 2% sai de circulação. Transferências entre contas do mesmo aparelho/rede são revisadas.</small></p>` : "<p>Entre na conta para usar o banco.</p>")

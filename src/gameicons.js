@@ -70,3 +70,15 @@ export function mountIconDefs() {
   if (typeof document === "undefined" || !document.body?.insertAdjacentHTML) return;
   document.body.insertAdjacentHTML("afterbegin", `<svg id="gi-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(ICONS).map((i) => i[0]).join("")}</defs></svg>`);
 }
+
+// Itens com pintura própria (folhas 4×3 em assets/art/loja); o que não tem pintura usa o ícone desenhado.
+const ITEM_PIC = ["anzol-ferro", "anzol-aco", "anzol-titanio", "anzol-abissal", "isca-porte", "isca-genetica", "isca-pura", "isca-crescimento", "isca-reluzente", "pocao", "pocao-forte", "reanimar"];
+const MAT_PIC = { perola: 8, fragmento: 9, ovo: 10, box: 11 };
+const cellPic = (sheet, n, size) => `<i class="itp ${sheet}" style="width:${size}px;height:${size}px;background-position:${((n % 4) * 100) / 3}% ${Math.floor(n / 4) * 50}%" aria-hidden="true"></i>`;
+export function itemPic(key, size = 28, fallback = "box") {
+  const n = ITEM_PIC.indexOf(key);
+  if (n >= 0) return cellPic("ite", n, size);
+  return key in MAT_PIC ? cellPic("mat", MAT_PIC[key], size) : gi(fallback, size);
+}
+// Escama do elemento (0 a 5).
+export const scalePic = (element, size = 28) => cellPic("mat", element, size);

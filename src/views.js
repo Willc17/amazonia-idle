@@ -207,7 +207,7 @@ export function researchView(s) {
 export function guidanceView(s) {
   const steps = tutorialSteps(s),
     next = steps.find((x) => !x[1]);
-  return `<section class="panel guidance"><div><span class="section-title">PRÓXIMO PASSO</span><h3>${next ? next[0] : "Sua jornada está aberta"}</h3><small>${steps.filter((x) => x[1]).length}/${steps.length} etapas de iniciação</small></div>${next ? button("Continuar", next[2]) : button("Ver atividades", "activities")}</section>`;
+  return `<section class="panel guidance pic"><div><span class="section-title">PRÓXIMO PASSO</span><h3>${next ? next[0] : "Sua jornada está aberta"}</h3><span class="g-dots" title="${steps.filter((x) => x[1]).length}/${steps.length} etapas de iniciação">${steps.map((x) => `<i class="${x[1] ? "on" : x === next ? "now" : ""}"></i>`).join("")}</span></div>${next ? button("Continuar", next[2]) : button("Ver atividades", "activities")}</section>`;
 }
 export function sessionSidebar(s) {
   const r = s.run.report;

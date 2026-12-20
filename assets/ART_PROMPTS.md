@@ -153,3 +153,4 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - `lendas/varas.webp`: seis varas lendárias em grade 3×2, fundo magenta recortado.
 - `lendas/{caixa,santuario,taca,mercado,mundial,ninho-pet}.webp`: cenas de cabeçalho e cartões.
 - `pets.{webp,png}`: boto, ariranha e tucano redesenhados, fundo verde recortado.
+- `loja/itens.webp` (4×3: anzóis, iscas, poções) e `loja/materiais.webp` (4×3: escamas por elemento, pérola, fragmento, ovo, baú): Google Flow, fundo magenta recortado. As escamas 7 e 8 (sol, tempestade) são reserva.
