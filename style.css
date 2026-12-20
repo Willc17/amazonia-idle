@@ -3804,3 +3804,13 @@ dialog.ask { max-width: 380px; padding: 18px; border: 2px solid #f3c55a; border-
 @media (max-width: 760px) { .soc-tabs ~ .p-chat { min-height: 0 !important; height: 64px; } }
 /* Lote 39 */
 .aq-focusbar { scroll-margin-top: 130px; }
+/* Lote 40: ficha, calculadora e comparador nunca passam da largura da tela */
+.pc-overlay { grid-template-columns: minmax(0, 1fr) !important; } .pc-modal { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; justify-self: center; } .pc-hero { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+@media (max-width: 760px) { .pc-grid { grid-template-columns: minmax(0, 1fr) !important; } .pc-overlay { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; } }
+.pc-grid > *, .pc-modal > *, .pc-cols > *, .pc-row2 > * { min-width: 0; } .pc-species > *, .pc-genes > *, .pc-genes input, .pc-pur > * { min-width: 0; max-width: 100%; } .pc-species { min-width: 0; } .pc-species select { flex: 1 1 0; width: 0; }
+.fh-modal .fh-chips { flex-wrap: wrap !important; overflow: visible !important; } .fh-modal .fh-chips .chip { flex: none; }
+/* Cores da casa: dourado para agir, verde para o resto, vermelho para fechar (saiu o roxo) */
+.pc-x { width: 44px; height: 44px; border: 1px solid #ffb0a0; background: linear-gradient(#b3483a, #7d2a22); }
+.pc-tabs button.on, .pc-pur button.on, .pc-btns .pc-calc, .pc-btns .pc-evo { background: linear-gradient(#f7d57a, #c9912c); border-color: #ffe7a6; color: #2a1a06; } .pc-tabs button.on { border-bottom-color: #8a5f17; }
+.pc-pur button { background: linear-gradient(#24565a, #163a3e); border-color: #e8c57f66; color: #ffe9b8; } .pc-btns button { min-height: 44px; border-color: #e8c57f66; background: linear-gradient(#2a6468, #17403f); color: #f2fbf6; }
+.pc-phs button.on { background: #c9912c; border-color: #ffe7a6; color: #2a1a06; } body:has(.pc-overlay) .chat-dock:not(.open) { display: none; }
