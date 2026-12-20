@@ -3844,3 +3844,14 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 @media (max-width: 760px) { .win-body:has(> .interior) .shop-hero.painted { min-height: 84px !important; height: auto; } .win-body:has(> .interior) .ev-hero.bench { min-height: 0; height: 96px; } }
 .act-card.ord.on { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } .act-card.ord.on > * { grid-column: 1 / -1; } .act-card.ord.on > [data-action^="prepare-contract"] { grid-column: 1; } .act-card.ord.on > [data-action="abandon-contract"] { grid-column: 2; }
 [data-action^="soc-guild-kick"] { min-width: 40px; flex: none; } #content a.source { display: inline-grid; place-items: center; width: 36px !important; max-width: none !important; min-height: 36px; }
+
+/* Loja de diamantes: título, saldo e atualizar cabem numa linha */
+.diamond-shop > h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.diamond-shop > h2 .dia-have { margin-left: auto; font-family: inherit; white-space: nowrap }
+.diamond-shop > h2 button.mini { flex: none; min-width: 40px; margin: 0 }
+@media (max-width: 640px) { .diamond-shop > h2 { font-size: 18px; flex-wrap: nowrap } .diamond-shop > h2 > :first-child { width: 32px; height: 32px; flex: none; background-size: contain } }
+
+/* Abas internas do Provador e do chat: nunca herdam o menu fixo do rodapé */
+.look-list > nav.aq-tabs, nav.chat-chs { position: static !important; width: auto !important; height: auto; z-index: auto; display: flex; border-radius: 12px }
+@media (max-width: 640px) { .look-list > nav.aq-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none } .look-list > nav.aq-tabs button { flex: none } }
+@media (max-width: 700px) { .look-wrap { grid-template-columns: minmax(0, 1fr) } .look-stage .look-canvas { width: auto; height: min(34vh, 270px) } .look-worn { display: none } }

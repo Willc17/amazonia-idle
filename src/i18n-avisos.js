@@ -44,6 +44,7 @@ export const avisosPadrao = [
   [/^Torre: chegou ao andar (\d+)\.$/, (m) => `Tower: reached floor ${m[1]}.`],
   [/^Equipe partiu: (.+)\.$/, (m, t) => `Team left: ${t(m[1])}.`],
   [/^(.+): (sucesso|voltaram cansados) · \+([\d.]+) ouro(?: · (.+))?\.$/, (m, t) => `${t(m[1])}: ${m[2] === "sucesso" ? "success" : "came back tired"} · +${m[3]} gold${m[4] ? " · " + m[4].split(", ").map(t).join(", ") : ""}.`],
+  [/^\+([\d.]+) pts p\/ próxima$/, (m) => `+${m[1]} pts to next`],
   [/^Subir até o andar (\d+)\? Custa (\d+) ficha\(s\)\.$/, (m) => `Climb to floor ${m[1]}? It costs ${m[2]} token(s).`],
   [/^Escolher (.+) como seu peixe inicial\? A escolha é única\.$/, (m, t) => `Choose ${t(m[1])} as your starter fish? You can only choose once.`],
   [/^Depositar (.+) USDT \(rede Solana\)\? Você será levado à página de pagamento\.$/, (m) => `Deposit ${m[1]} USDT (Solana network)? You will be taken to the payment page.`],
