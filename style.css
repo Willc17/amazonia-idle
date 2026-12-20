@@ -3675,9 +3675,11 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 /* Telas médias: lateral respira; toque: sem dica de teclado; tutorial compacto no celular */
 @media (min-width: 761px) and (max-width: 1200px) { main { grid-template-columns: 212px minmax(0, 1fr); } .cta-row { grid-template-columns: 1fr 1fr; } .cta-row > * { min-width: 0; padding: 8px 6px !important; } .cta-row small { display: none; } .cta-row b { white-space: nowrap; font-size: 14px; } }
 @media (pointer: coarse), (max-width: 760px) { .walk-hint { display: none; } }
-@media (max-width: 640px) {
+@media (max-width: 1200px) {
   .tour { display: grid !important; grid-template-columns: 78px minmax(0, 1fr); gap: 4px 10px !important; padding: 8px 10px !important; align-items: center; }
   .tour-art { width: 78px; height: 78px; aspect-ratio: auto; } .tour-art img { width: 34px !important; height: 34px !important; bottom: -6px; left: -2px; } .tour-art .tour-ic { width: 30px; height: 30px; right: 3px; top: 3px; } .tour-art .tour-ic svg { width: 20px; height: 20px; }
   .tour-body { padding: 0; } .tour-body > b { font-size: 16px; } .tour-body p { font-size: 15px !important; margin-bottom: 4px; } .tour-body > small { position: absolute; right: 12px; top: 8px; } .tour-dots { margin-bottom: 4px; } .tour-act button { min-height: 44px; padding: 6px 14px; }
 }
-@media (min-width: 761px) and (max-width: 1200px) { #nav { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } #nav > * { min-width: 0; width: auto; } #nav span { overflow: visible; text-overflow: clip; } }
+@media (min-width: 761px) and (max-width: 1200px) { #nav { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; grid-auto-flow: row !important; gap: 5px !important; } #nav > * { min-width: 0; width: auto; } #nav span { overflow: visible; text-overflow: clip; } }
+@media (min-width: 761px) and (max-width: 860px) { .brand small { display: none; } .brand { min-width: 0; flex: 0 1 auto; } header { gap: 6px !important; } .top-links { gap: 4px; } }
+@media (min-width: 761px) and (max-width: 1200px) { .rail { gap: 4px !important; } .rail > * { min-width: 0 !important; padding: 2px !important; overflow: hidden; } .rail svg, .rail .mic, .rail i { max-width: 100%; } }
