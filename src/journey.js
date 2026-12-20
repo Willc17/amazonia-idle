@@ -772,7 +772,6 @@ export function speciesRoute(s, id) {
   if (!f || !areas[f.area]) return { ok: false, reasons: ["Espécie sem ponto de pesca conhecido no jogo."] };
   const a = areas[f.area],
     reasons = [];
-  if (s.auto) reasons.push("Pause a pesca automática para editar o plano.");
   if (!s.unlocked.includes(f.area)) {
     const need = [];
     if (rank(s) < a[1]) need.push("nível " + a[1]);

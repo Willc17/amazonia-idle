@@ -63,7 +63,7 @@ const handlers = {
   tournament: (s, id, a, now) => r(claimTournament(s, id, Math.max(now, s.last)), "Prêmio recebido"),
   "home-up": (s) => r(improveHome(s) !== false),
   "dock-up": (s) => r(improveDock(s)),
-  "boat-up": (s) => (upgradeBoat(s) ? r(true, "Barco evoluído.") : r(false, "Pause e confira todos os requisitos.")),
+  "boat-up": (s) => (upgradeBoat(s) ? r(true, "Barco evoluído.") : r(false, "Confira todos os requisitos do barco.")),
   boat: (s) => r(buildBoat(s) !== false),
   specialize: (s, id) => r(specialize(s, id) !== false),
   spot: (s, id) => (setSpot(s, id) ? r(true, "Ponto de pesca escolhido.") : r(false, "Ponto inválido.")),
@@ -96,7 +96,7 @@ const handlers = {
     const b = openBox(s, rng);
     return !b ? r(false, "Fragmentos insuficientes.") : r(true, b.duplicate ? b.rod.name + " repetida: +1 peça." : "Nova vara: " + b.rod.name + "!");
   },
-  "equip-rod": (s, id) => (equipRod(s, id) ? r(true, "Vara equipada.") : r(false, "Pause a pesca para trocar de vara.")),
+  "equip-rod": (s, id) => (equipRod(s, id) ? r(true, "Vara equipada.") : r(false, "Vara indisponível.")),
   "buy-sanctuary": (s) => (buySanctuary(s, level(s)) ? r(true, "Ingresso comprado. Prepare o santuário.") : r(false, "Requisitos do santuário não atendidos.")),
   "prepare-sanctuary": (s) => (configurePlan(s, { mode: "sanctuary", target: -1, action: "keep" }) ? r(true, "Plano do santuário pronto. Revise e inicie a pesca.", "afk") : r(false, "Pause a rotina antes de preparar.")),
   "buy-bait": (s, id) => (buyBait(s, id) ? r(true, "Isca comprada.") : r(false, "Ouro insuficiente.")),
@@ -149,8 +149,13 @@ const handlers = {
     return c && configurePlan(s, { area: c.area, target: c.fish, mode: "contracts", action: "sell" }) ? r(true, "", "afk") : r(false, "Pause a rotina antes de preparar.");
   },
   expedition: (s, id) => (startExpedition(s, id) ? r(true, "", "fish") : r(false, "Confira nível, ambiente, kit e atividade pendente.")),
-  "claim-expedition": (s) => (claimExpedition(s) ? r(true, "Recompensa da expedição recebida.") : r(false, "Recompensa indisponível.")),
-  "abandon-expedition": (s) => r(abandonExpedition(s) !== false),
+  "claim-expedition": (s, id, a, now) => (claimExpedition(s) ? (autoStart(s, now), r(true, "Recompensa da expedição recebida.")) : r(false, "Recompensa indisponível.")),
+  "abandon-expedition"(s, id, a, now) {
+    const was = s.auto;
+    if (abandonExpedition(s) === false) return r(false);
+    if (was) autoStart(s, now); // volta à pesca livre no mesmo lugar
+    return r(true);
+  },
   preset(s, id) {
     const p = presets[id] || presets.collection;
     return configurePlan(s, { ...p, area: s.area, target: -1, autoObjectives: true }) ? r(true, "Plano preparado. Revise e inicie a rotina.", "afk") : r(false, "Pause ou encerre a expedição para alterar o plano.");
@@ -246,5 +251,24 @@ export const COMMANDS = new Set(Object.keys(handlers));
 export function applyCommand(s, name, id = "", args = null, now = Date.now(), rng = Math.random, ctx = null) {
   const h = Object.prototype.hasOwnProperty.call(handlers, name) ? handlers[name] : null;
   if (!h || typeof id !== "string" || id.length > 200) return r(false, "Comando desconhecido.");
+  if (s.auto && (PREPARES.has(name) || SWAPS.has(name))) return whileFishing(s, now, name, () => h(s, id, args, now, rng, ctx));
   return h(s, id, args, now, rng, ctx);
+}
+// Com a pesca ligada ninguém precisa pausar antes: o comando pausa sozinho e a pesca volta em seguida.
+const PREPARES = new Set(["expedition", "prepare-cup", "prepare-contract", "prepare-sanctuary", "preset"]); // começa a atividade nova
+const SWAPS = new Set(["equip-rod", "boat-up", "bait-toggle", "buy-sanctuary", "plan"]); // segue a mesma rotina
+function whileFishing(s, now, name, run) {
+  const before = structuredClone(s.run);
+  s.auto = false;
+  const out = run();
+  if (!out.ok) {
+    s.auto = true; // recusado: a rotina continua como estava
+    s.run = before;
+    return out;
+  }
+  if (SWAPS.has(name)) s.run = before;
+  if (s.auto) return out;
+  if (startRun(s, now, PREPARES.has(name))) return PREPARES.has(name) ? { ...out, msg: "", go: "fish" } : name === "plan" ? { ...out, msg: "Plano salvo. A pesca já segue com ele." } : out;
+  s.run.status = "paused";
+  return out;
 }

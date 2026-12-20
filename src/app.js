@@ -738,12 +738,16 @@ function runCommand(a, id = "", args = null) {
 // Comemora o que o jogador acabou de conquistar.
 function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
-  if (["quest", "login", "weekly", "wchest", "track"].includes(a)) sound.play("reward");
+  if (["quest", "login", "weekly", "wchest", "track", "milestone", "cup-claim", "deliver-contract", "claim-expedition", "project"].includes(a)) sound.play("reward");
   if (a === "travel") voyage({ img: `assets/art/chegada/porto-${regionOf(state.area)}.webp`, spot: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && id === "starter") party({ img: "assets/art/janela/inicial.webp", html: fishThumb(AQ_STARTERS[args?.idx]?.id ?? 0), title: "🎉 Novo parceiro!", sub: AQ_STARTERS[args?.idx]?.title || "", bits: "🫧✨🐟" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim", "tower"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
   else if (["sell", "sell-all", "sell-grade", "sell-species", "item-sell"].includes(a) || ((a === "bulk" || a === "aqua") && id === "sell")) coinBurst(res.msg);
+  else if (a === "claim-expedition") { const x = expeditions.find((e) => e.id === state.activities.expedition?.id); if (x) party({ img: `assets/art/chegada/porto-${regionOf(x.area)}.webp`, title: "🧭 Expedição cumprida!", sub: `+${fmt(x.reward)} 🪙 · +${x.research} 📖 · +1 ⚙️`, bits: "🧭🪙✨" }); }
+  else if (a === "deliver-contract") party({ img: "assets/art/janela/mural.webp", title: "📦 Encomenda entregue!", bits: "📦🪙✨" });
+  else if (a === "project") party({ img: "assets/art/janela/ciencia.webp", title: "🔬 Pesquisa concluída!", sub: areas[+id]?.[0] || "", bits: "🔬📖✨" });
+  else if (a === "cup-claim") party({ img: "assets/art/social/podio.webp", title: "🏆 Prêmio da copa!", bits: "🏆🪙✨" });
   else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
   else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
 }
@@ -1259,6 +1263,7 @@ document.addEventListener("click", (e) => {
   if (a.startsWith("rmt-")) { const k = a.slice(4); if (k === "pick" && id !== "1") setMarketFocus(null); if (k === "view" || k === "reset") setMarketFocus(null); rmtSet(k, id); contentDirty = true; return render(); }
   if (a === "trade-refresh") return refreshMarket();
   if (a.startsWith("trade-")) return tradeAction(a, id || "");
+  if (a === "abandon-expedition") return void ask("Desistir da expedição? O kit usado não volta.", "🧭").then((ok) => ok && act(() => runCommand(a)));
   if (a === "legend") return legendDuel(Number(id));
   if (a === "vip-info") return vipInfo();
   if (a === "species") {
