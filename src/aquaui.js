@@ -386,14 +386,14 @@ export function starterPick(s) {
   const a = s.aqua || A.freshAqua();
   if (a.starter) return "";
   const stage = (id, ph) => `<span class="aq-sprite">${fishArt({ id, ph }, null, 46)}<small>${C.PHASES[ph].name}</small></span>`;
-  return `<section class="starter-pick"><div class="sp-head"><span class="tag">ESCOLHA ÚNICA</span><h2>Escolha seu peixe inicial</h2><p>Ele começa no nível ${A.STARTER_LV}, pronto para as primeiras expedições. Com XP e itens ele evolui até a forma Mega. Há 1 chance em ${A.STARTER_SHINY_ODDS} de vir <b>brilhante</b> ✨.</p></div>
+  return `<section class="starter-pick"><div class="ev-hero sp-pool" style="background-image:url('assets/art/janela/inicial.webp')"><small>ESCOLHA ÚNICA</small><h2>Escolha seu peixe inicial</h2><div class="sp-float" aria-hidden="true">${A.STARTERS.map((st) => `<span>${fishArt({ id: st.id, ph: 0 }, null, 96)}</span>`).join("")}</div></div><p class="chips sp-chips"><span>⭐ Nv ${A.STARTER_LV}</span><span>🌱 até Mega</span><span title="Chance de vir brilhante">✨ 1/${A.STARTER_SHINY_ODDS}</span></p>
   <div class="sp-cards">${A.STARTERS.map((st, i) => { const E = C.ELEMENTS[C.fishElement(st.id)]; return `<div class="sp-card" style="--elc:${E.color}">
     <div class="sp-hero">${fishArt({ id: st.id, ph: 0 }, null, 130)}</div>
-    <b class="sp-name">${esc(st.title)}</b><span class="sp-role">${E.icon} ${E.name} · ${st.role}</span><p>${esc(st.text)}</p>
+    <b class="sp-name">${esc(st.title)}</b><span class="sp-role">${E.icon} <span>${E.name}</span> · <span>${st.role}</span></span><p>${esc(st.text)}</p>
     <div class="sp-line">${C.PHASES.map((_, ph) => stage(st.id, ph)).join('<i class="sp-arrow">›</i>')}</div>
     <div class="sp-notes">${A.STARTER_NOTA.map((n, ph) => `<span style="--nc:${C.notaTier(n).color}" title="${C.PHASES[ph].name}">${n.toFixed(1)}</span>`).join("")}</div>
-    <button class="primary wide" data-action="aq-starter:${i}">Escolher ${esc(st.title)}</button></div>`; }).join("")}</div>
-  <small class="muted">Evoluir pede nível + itens: Juvenil nv ${C.PHASES[1].level} · Adulto nv ${C.PHASES[2].level} · Ancestral nv ${C.PHASES[3].level} · Mega nv ${C.PHASES[4].level} + Cristal Mega (chefões lendários). O inicial não pode ser vendido nem solto.</small></section>`;
+    <button class="primary wide" data-action="aq-starter:${i}">Escolher</button></div>`; }).join("")}</div>
+  <p class="chips sp-chips">${C.PHASES.slice(1).map((p) => `<span>${p.name} · ${p.level}</span>`).join("")}<span title="O inicial não pode ser vendido nem solto">🔒 É seu para sempre</span></p></section>`;
 }
 
 export function aquaScreen(s, { online, accountDays = 0 }) {

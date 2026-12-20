@@ -69,6 +69,7 @@ import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, c
 import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
+import { nextStep, nextStepHtml } from "./nextstep.js";
 import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
 import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
 import { socialScreen, soc, NEEDS } from "./socialui.js";
@@ -314,6 +315,7 @@ function modal(html) {
     heading.id = "modal-title";
     $("modal").setAttribute("aria-labelledby", "modal-title");
   }
+  translateTree($("close")?.parentElement ? $("close") : $("modal-content"));
   $("modal").showModal();
 }
 function log(s) {
@@ -343,7 +345,7 @@ function starterNudge() {
   starterNudged = true;
   setTimeout(() => {
     if ($("modal")?.open) return;
-    modal(`<span class="tag">🎁 PRESENTE</span><h2>Escolha seu primeiro parceiro</h2><ul class="gate-perks"><li>⭐<span>Nível 15</span></li><li>🌱<span>Evolui até Mega</span></li><li>✨<span>Pode ser brilhante</span></li></ul><button class="primary big" data-tab="aqua" onclick="document.getElementById('modal').close()">🐟 Escolher agora</button>`);
+    modal(`<div class="ev-hero" style="background-image:url('assets/art/janela/inicial.webp')"><small>🎁 PRESENTE</small><h2>Escolha seu primeiro parceiro</h2></div><ul class="gate-perks"><li>⭐<span>Nível 15</span></li><li>🌱<span>Evolui até Mega</span></li><li>✨<span>Pode ser brilhante</span></li></ul><button class="primary big" data-tab="aqua" onclick="document.getElementById('modal').close()">🐟 Escolher agora</button>`);
   }, 1200);
 }
 let nearbyAt = 0;
@@ -1014,7 +1016,7 @@ function updateWorldLog() {
     .slice(0, 3)
     .map((c, i) =>
       c.escaped
-        ? `<div class="miss" style="--o:${1 - i * 0.28}">↩ ${escape(c.name)} escapou${c.xpGain ? " · +" + c.xpGain + " XP" : ""}</div>`
+        ? `<div class="miss" style="--o:${1 - i * 0.28}">↩ <span>${escape(c.name)}</span> <span>escapou</span>${c.xpGain ? " · +" + c.xpGain + " XP" : ""}</div>`
         : `<div class="${c.grade === "S" || c.golden ? "s" : ""}" style="--o:${1 - i * 0.28}">${c.golden ? "✦ " : "🐟 "}${escape(fish[c.id].name)} · ${c.weight} kg${c.grade ? " · " + c.grade : ""} · +${c.xpGain || 0} XP${c.gems ? " · +" + c.gems + "💎" : ""}${c.fragment ? " · ◆" : ""}</div>`,
     )
     .reverse()
@@ -1042,16 +1044,49 @@ function updateLuck() {
   el.onclick = () => {
     const fav = fish.filter((f) => moonFavored(f.id, now) && state.records?.[f.id]).slice(0, 12);
     modal(`<div class="sky-hero" data-phase="${env.phase}" data-wx="${wx.id}"><i class="sky-fx"></i><b>${SKY[env.phase]}</b><span>${wx.icon} ${m.icon}</span></div><span class="tag">${wx.icon} CLIMA, LUA E SORTE</span><h2>${escape(wx.name)} · ${escape(m.name)}</h2>
-      <p>${wx.icon} <b>Clima agora:</b> ${escape(wx.text)} Igual para todos; muda em ${clock(wx.ends - now)}.</p>
-      <p>🌙 Hoje 1 em cada 8 espécies sobe com a lua e vale <b>+${Math.round((MOON_BONUS - 1) * 100)}%</b>. Muda à meia-noite (UTC).</p>
-      ${fav.length ? `<p class="muted">Das que você já conhece: ${fav.map((f) => escape(f.name)).join(", ")}.</p>` : ""}
-      <p>🍀 <b>Sorte do pescador:</b> ${luck} de ${LUCK_MAX}. Cada captura sem dourado enche a barra; cheia, o próximo peixe sai <b>dourado</b>.</p>
-      ${(() => { const L = legendOfWeek(now), top = (state.unlocked || []).map((ar) => { const sp = fish.filter((f) => f.area === ar); return { ar, n: sp.filter((f) => moonFavored(f.id, now)).length + (L && L.area === ar ? 3 : 0), leg: L && L.area === ar }; }).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, 3); return top.length ? `<p>🔮 <b>Previsão do pescador:</b> hoje rendem mais ${top.map((x) => `<b>${escape(areas[x.ar]?.[0] || "")}</b>${x.leg ? " 👑" : ""}`).join(", ")}.</p>` : ""; })()}
-      ${legendOfWeek(now) ? `<p>👑 <b>Lendário da semana:</b> ${escape(legendOfWeek(now).name)} (${escape(areas[legendOfWeek(now).area]?.[0] || "")}) vale o dobro. Troca em ${Math.floor((legendEnds(now) - now) / 864e5)}d ${Math.floor(((legendEnds(now) - now) % 864e5) / 36e5)}h.</p>` : ""}
-      <p>✨ <b>Acima do dourado:</b> 🤍 Albino (1 em ${fmt(Math.round(1 / ALBINO_CHANCE))}, vale ${VARIANTS.albino.mult}×) e 🔮 Encantado (1 em ${fmt(Math.round(1 / ENCANTADO_CHANCE))}, só à noite, vale ${VARIANTS.encantado.mult}×). Você tem ${state.variants?.albino?.length || 0} albinos e ${state.variants?.encantado?.length || 0} encantados.</p>`);
+      <div class="wx-grid">
+      <div class="wx-tile wide"><i>${wx.icon}</i><b>${escape(wx.text)}</b><small>⏳ ${clock(wx.ends - now)}</small></div>
+      <div class="wx-tile" title="Cada captura enche a barra; cheia, o próximo peixe sai dourado"><i>🍀</i><b>${luck}/${LUCK_MAX}</b><span class="luck-bar"><i style="width:${Math.min(100, (luck / LUCK_MAX) * 100)}%"></i></span><small>→ 🐟 dourado</small></div>
+      <div class="wx-tile" title="Peixes favorecidos pela lua de hoje"><i>🌙</i><b>+${Math.round((MOON_BONUS - 1) * 100)}%</b><small>1 em 8 espécies</small></div>
+      <div class="wx-tile" title="Albino"><i>🤍</i><b>${VARIANTS.albino.mult}×</b><small>1 em ${fmt(Math.round(1 / ALBINO_CHANCE))}</small><em>${state.variants?.albino?.length || 0}</em></div>
+      <div class="wx-tile" title="Encantado"><i>🔮</i><b>${VARIANTS.encantado.mult}×</b><small>🌙 1 em ${fmt(Math.round(1 / ENCANTADO_CHANCE))}</small><em>${state.variants?.encantado?.length || 0}</em></div>
+      </div>
+      ${fav.length ? `<h3>🌙 Em alta hoje</h3><div class="wx-fish">${fav.slice(0, 6).map((f) => `<span title="${escape(f.name)}">${fishThumb(f.id)}<small>${escape(f.name)}</small></span>`).join("")}</div>` : ""}
+      ${(() => { const L = legendOfWeek(now), top = (state.unlocked || []).map((ar) => { const sp = fish.filter((f) => f.area === ar); return { ar, n: sp.filter((f) => moonFavored(f.id, now)).length + (L && L.area === ar ? 3 : 0), leg: L && L.area === ar }; }).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, 3); return top.length ? `<h3>🗺 Melhores rios hoje</h3><p class="chips">${top.map((x, i) => `<span>${["🥇", "🥈", "🥉"][i]} ${escape(areas[x.ar]?.[0] || "")}${x.leg ? " 👑" : ""}</span>`).join("")}</p>` : ""; })()}
+      ${(() => { const L = legendOfWeek(now); return L ? `<h3>👑 Lendário da semana</h3><div class="wx-legend">${fishThumb(L.id)}<div><b>${escape(L.name)}</b><small>📍 ${escape(areas[L.area]?.[0] || "")}</small></div><strong>2×</strong><small>⏳ ${Math.floor((legendEnds(now) - now) / 864e5)}d${Math.floor(((legendEnds(now) - now) % 864e5) / 36e5)}h</small></div>` : ""; })()}`);
   };
 }
+const EV_IC = { piracema: "xp", cheia: "scale", lua: "fragment", cardume: "fish", dourado: "crown", noite: "pearl" };
+// Evento que começa com o jogo aberto ganha uma cena curta (uma vez por evento, só para quem já pescou).
+let evLive = null;
+function cheerEvent(now) {
+  const e = eventAt(now), key = e.active ? e.id + e.endsAt : "";
+  if (evLive === null) { evLive = key; return; }
+  if (key === evLive || $("modal")?.open) return;
+  evLive = key;
+  if (key && online.on && state.caught >= 5) party({ img: `assets/art/evento/${e.id}.webp`, title: t(e.name), sub: t(e.text), bits: "🐟✨⭐" });
+}
+// Próxima ação do novato: uma barra só, logo abaixo da cena.
+let nextHtml = "";
+function updateNext() {
+  const el = $("next-step");
+  if (!el) return;
+  const tour = document.querySelector?.("#tour"), n = loginGate || (tour && !tour.hidden) ? null : nextStep(state, Math.max(Date.now(), state.last), online.on);
+  const hide = !n || (n.tab && n.tab === tab);
+  el.hidden = hide;
+  if (hide) return;
+  const html = nextStepHtml(n);
+  if (html === nextHtml) return;
+  nextHtml = html;
+  el.innerHTML = html;
+  el.removeAttribute?.("data-tab"); el.removeAttribute?.("data-action");
+  el.setAttribute(n.tab ? "data-tab" : "data-action", n.tab || n.action);
+  el.setAttribute("class", "next-step" + (n.ready || !n.place ? " ready" : ""));
+  translateTree(el);
+}
 function updateEvent() {
+  cheerEvent(Date.now());
+  updateNext();
   updateBossBar();
   updateLuck();
   const el = $("event-banner");
@@ -1062,17 +1097,18 @@ function updateEvent() {
   el.setAttribute("title", [info.title, ...info.details].join("\n"));
   el.setAttribute("aria-label", `${info.title}. ${info.details.join(". ")}. ${t("Ver detalhes do evento")}`);
   el.onclick = () => {
-    const now = Math.max(Date.now(), state.last), ic = { piracema: "xp", cheia: "scale", lua: "fragment", cardume: "fish", dourado: "crown", noite: "pearl" };
-    modal(`<span class="tag">${gi("target", 16)} CALENDÁRIO DE EVENTOS</span><h2>${escape(info.title)}</h2>${info.details.map(d => `<p class="muted">${escape(d)}</p>`).join("")}
-      <p class="muted tiny">Um evento por 1h a cada 3h, igual para todos. Sábado e domingo: +25% XP extra em todo evento.</p>
-      <div class="ev-cal">${upcoming(now, 8).map(e => `<div class="ev-row ${e.live ? "live" : ""}">${gi(ic[e.id] || "wave", 30)}<div><b>${escape(t(e.name))}${e.weekend ? ' <i class="ev-wk">FIM DE SEMANA</i>' : ""}</b><small>${escape(t(e.text))}</small></div><span>${e.live ? "AGORA · termina em " + clock(e.end - now) : new Date(e.start).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " · em " + clock(e.start - now)}</span></div>`).join("")}</div>`);
+    const now = Math.max(Date.now(), state.last);
+    const list = upcoming(now, 7), top = list[0], sea = seasonAt(now);
+    modal(`<div class="ev-hero" style="background-image:url('assets/art/evento/${top.id}.webp')"><small>${top.live ? "✦ AGORA" : "PRÓXIMO"}</small><h2>${escape(t(top.name))}</h2><span>${gi(EV_IC[top.id], 22)} ${escape(t(top.text))}</span><b>⏳ ${clock((top.live ? top.end : top.start) - now)}</b></div>
+      ${sea ? `<div class="ev-season" style="background-image:url('assets/art/evento/s-${sea.id}.webp')"><small>🎉 TEMPORADA</small><b>${escape(t(sea.name))}</b><span>${escape(t(sea.text))}</span></div>` : ""}
+      <div class="ev-grid">${list.slice(1).map((e) => `<div class="ev-card" style="background-image:url('assets/art/evento/${e.id}.webp')" title="${escape(t(e.text))}"><b>${escape(t(e.name))}</b><span>${new Date(e.start).toLocaleString(lang === "en" ? "en-US" : "pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span>${e.weekend ? '<i class="ev-wk">+25% XP</i>' : ""}</div>`).join("")}</div>`);
   };
 }
 function updateProgress() {
   updateEvent();
   $("cycle-status").textContent = t(phases[phase]);
   $("cycle-bar").style.width = (tick / cycleSeconds(state)) * 100 + "%";
-  if (worldMode !== "town") $("scene-label").textContent = phases[phase];
+  if (worldMode !== "town") $("scene-label").textContent = t(phases[phase]);
 }
 function content() {
   if (tab === "aqua") return aquaScreen(state, { online: online.on });
@@ -1458,7 +1494,7 @@ function bindAccountForms(cs) {
 $("settings").onclick = () => {
   save();
   modal(
-    `<h2>Seu diário de viagem</h2>${online.on ? '<p class="notice ok-save">☁ <b>Seu progresso fica salvo no servidor</b>, automaticamente e a cada ação. Não precisa exportar nada: entre com a sua conta em qualquer aparelho e continue de onde parou.</p>' : `<p>Salvamento automático ${storageOK ? "ativo" : "indisponível"} neste navegador. Para nunca perder o progresso, crie uma conta: o servidor guarda tudo.</p>`}<label>Nome <input id="name" maxlength="30" value="${escape(state.name)}"></label><p><button id="rename">Alterar nome</button><span ${online.on ? "hidden" : ""}> <button id="export">Exportar save</button> <button id="backup" ${online.on ? "disabled" : ""}>Restaurar backup</button></span></p><label ${online.on ? "hidden" : ""}>Importar save <input id="import" type="file" accept=".json" ${online.on ? "disabled" : ""}></label><h3>☁ Conta na nuvem</h3>${
+    `<div class="ev-hero" style="background-image:url('assets/art/janela/diario.webp')"><h2>Seu diário de viagem</h2></div>${online.on ? '<p class="chips"><span>☁ Progresso salvo</span><span>📱 Qualquer aparelho</span></p>' : `<p class="chips"><span>${storageOK ? "💾 Salvo só neste navegador" : "⚠ Sem espaço para salvar"}</span><span>☁ Crie uma conta para não perder</span></p>`}<label>Nome <input id="name" maxlength="30" value="${escape(state.name)}"></label><p><button id="rename">Alterar nome</button><span ${online.on ? "hidden" : ""}> <button id="export">Exportar save</button> <button id="backup" ${online.on ? "disabled" : ""}>Restaurar backup</button></span></p><label ${online.on ? "hidden" : ""}>Importar save <input id="import" type="file" accept=".json" ${online.on ? "disabled" : ""}></label><h3>☁ Conta na nuvem</h3>${
       !cloudReady()
         ? '<p class="muted">Em breve: salvar o progresso numa conta e jogar em vários aparelhos. O servidor ainda não está no ar.</p>'
         : cloudToken()
@@ -1466,7 +1502,7 @@ $("settings").onclick = () => {
             ? '<p><button id="cloud-logout">Sair da conta</button><button id="online-leave" hidden></button></p><details><summary>Excluir conta</summary><p class="muted">Apaga conta, progresso online e diamantes (sem reembolso, salvo o direito de 7 dias dos Termos). Registros de pagamento ficam guardados anonimizados pelo prazo legal.</p><p><label>Senha <input id="del-pass" type="password" maxlength="200" autocomplete="current-password"></label> <button id="cloud-delete">Excluir definitivamente</button></p></details>'
             : '<p><button id="online-enter" class="primary">Jogar online</button> <small class="muted">Começa um progresso novo no servidor (necessário para mercado e trocas). Seu jogo local continua salvo aqui.</small></p><p><button id="cloud-push">Enviar save local para a nuvem</button> <button id="cloud-pull">Baixar save local da nuvem</button> <button id="cloud-logout">Sair</button></p>')
           : accountForms()
-    }<p id="cloud-status" class="muted"></p><details class="prefs"><summary>Preferências (som, desempenho)</summary>${[["sndCatch", "Som de captura"], ["sndSpecial", "Som de peixe dourado/especial"], ["sndBoss", "Som dos chefes"], ["sndSell", "Som de venda"], ["sndMsg", "Som de mensagem privada"], ["lowFx", "Modo leve (menos efeitos)"]].map(([k, n]) => `<label class="check"><input type="checkbox" class="pref-box" data-pref="${k}" ${(state.prefs?.[k] ?? !k.startsWith("low")) ? "checked" : ""}> ${n}</label>`).join("")}</details><p>Arte própria do projeto. Dados biológicos e equilíbrio são provisórios.</p>`,
+    }<p id="cloud-status" class="muted"></p><details class="prefs"><summary>Preferências (som, desempenho)</summary>${[["sndCatch", "Som de captura"], ["sndSpecial", "Som de peixe dourado/especial"], ["sndBoss", "Som dos chefes"], ["sndSell", "Som de venda"], ["sndMsg", "Som de mensagem privada"], ["lowFx", "Modo leve (menos efeitos)"]].map(([k, n]) => `<label class="check"><input type="checkbox" class="pref-box" data-pref="${k}" ${(state.prefs?.[k] ?? !k.startsWith("low")) ? "checked" : ""}> ${n}</label>`).join("")}</details>`,
   );
   document.querySelectorAll?.(".pref-box").forEach((b) => (b.onchange = () => runCommand("prefs", b.dataset.pref, { on: b.checked })));
   $("rename").onclick = () => {
@@ -1615,7 +1651,7 @@ const scene = startScene(
 );
 $("visual-settings").onclick = () => {
   modal(
-    `<h2>O ritmo do seu mundo</h2><p>Ajuste os efeitos sem alterar capturas, recompensas ou progressão.</p><label class="visual-option"><input id="reduce-motion" type="checkbox" ${visualPreferences.reduced ? "checked" : ""}> Reduzir movimento: sem tremor, aves e canoas em trânsito</label><label class="visual-option"><input id="scene-effects" type="checkbox" ${visualPreferences.effects ? "checked" : ""}> Partículas, fumaça e aves</label><label class="visual-option"><input id="scene-atmosphere" type="checkbox" ${visualPreferences.atmosphere !== false ? "checked" : ""}> Ciclo de luz e clima visuais</label><label class="visual-option"><input id="sound-enabled" type="checkbox" ${sound.settings.enabled ? "checked" : ""}> Sons suaves da jornada</label><label class="visual-option">Volume<input id="sound-volume" type="range" min="0" max="1" step="0.05" value="${sound.settings.volume}"></label><label class="visual-option">Desempenho <select id="scene-quality"><option value="balanced" ${visualPreferences.quality === "balanced" ? "selected" : ""}>Equilibrado · 30 quadros/s</option><option value="high" ${visualPreferences.quality === "high" ? "selected" : ""}>Fluido · 60 quadros/s</option></select></label><button id="apply-visuals" class="primary">Aplicar ambiente</button><p><small>Prefere menos movimento no sistema? Essa preferência é respeitada na primeira abertura. Caminhada e fases da pesca permanecem legíveis.</small></p>`,
+    `<div class="ev-hero" data-art style="background-image:url('assets/art/clima/dawn.webp')"><h2>O ritmo do seu mundo</h2></div><label class="visual-option"><input id="reduce-motion" type="checkbox" ${visualPreferences.reduced ? "checked" : ""}> <span>🧘 Menos movimento</span></label><label class="visual-option"><input id="scene-effects" type="checkbox" ${visualPreferences.effects ? "checked" : ""}> <span>✨ Partículas, fumaça e aves</span></label><label class="visual-option"><input id="scene-atmosphere" type="checkbox" ${visualPreferences.atmosphere !== false ? "checked" : ""}> <span>🌦 Luz e clima</span></label><label class="visual-option"><input id="sound-enabled" type="checkbox" ${sound.settings.enabled ? "checked" : ""}> <span>🔊 Sons</span></label><label class="visual-option">🎚 Volume<input id="sound-volume" type="range" min="0" max="1" step="0.05" value="${sound.settings.volume}"></label><label class="visual-option">⚡ Desempenho <select id="scene-quality"><option value="balanced" ${visualPreferences.quality === "balanced" ? "selected" : ""}>Equilibrado · 30 quadros/s</option><option value="high" ${visualPreferences.quality === "high" ? "selected" : ""}>Fluido · 60 quadros/s</option></select></label><button id="apply-visuals" class="primary">Aplicar ambiente</button>`,
   );
   $("apply-visuals").onclick = () => {
     visualPreferences.reduced = $("reduce-motion").checked;
@@ -1750,9 +1786,7 @@ addEventListener("pagehide", () => {
 });
 if (report.attempts)
   modal(
-    "<h2>O rio seguiu seu plano</h2><p>" +
-      report.attempts +
-      " tentativas durante sua ausência. Confira destinos, consumos e recompensas abaixo.</p>" +
+    `<div class="ev-hero" style="background-image:url('assets/art/janela/volta.webp')"><h2>O rio seguiu seu plano</h2><span>🎣 ${report.attempts}</span></div>` +
       reportView(state.run.report),
   );
 else if (cloudReady() && /^[0-9a-f]{64}$/.test(resetToken())) {

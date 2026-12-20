@@ -139,3 +139,5 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - clima/{dawn,day,dusk,night}.webp: folha 2×2 do Flow (20/12/2026), a mesma curva de rio em quatro horas do dia.
 - social/{perfil,amigos,chat}.webp e cena/fisgada.webp: folha 2×2 do Flow (20/12/2026), sem pessoas nem peixes.
 - figurinha/{rindo,amei,bravo,triste,top,uau,oi,festa}.webp: folha 4×2 do Flow em fundo branco, recortada em Python.
+- evento/{piracema,cheia,lua,cardume,dourado,noite}.webp: folha 3×2 do Flow (20/12/2026), sem pessoas.
+- evento/s-{carnaval,parintins,junina,piracema}.webp e janela/{inicial,diario,volta,bau}.webp: duas folhas 2×2 do Flow (20/12/2026), sem pessoas.

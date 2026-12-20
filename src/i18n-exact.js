@@ -1,10 +1,12 @@
 // Inglês por frase inteira: só vale quando o texto todo (ou um trecho entre " · ") é igual à chave.
 // Evita a troca palavra por palavra, que deixava frases misturadas. Padrões cuidam dos textos com números.
 import { wiki } from "./i18n-wiki.js";
+import { janelas, janelasPadrao } from "./i18n-janelas.js";
 import { avisos, avisosPadrao } from "./i18n-avisos.js";
 export const exact = {
   ...wiki,
   ...avisos,
+  ...janelas,
   "Igapó do Rio Negro": "Rio Negro Flooded Forest",
   "Enviar": "Send", "nome do pescador": "fisher name", "mensagem": "message", "Ficha": "Sheet", "ficha": "sheet", "remover": "remove", "Aceitar": "Accept", "Recusar": "Decline", "Lenda da Piracema": "Spawning Run Legend", "Guardião da Piracema": "Spawning Run Guardian", "Mestre da Cheia": "Flood Master",
   "Amigos": "Friends", "Oi": "Hi", "Rindo": "Laughing", "Amei": "Love it", "Top": "Cool", "Uau": "Wow", "Festa": "Party", "Triste": "Sad", "Bravo": "Angry", "Figurinhas": "Stickers",
@@ -104,6 +106,7 @@ const ITEMS = { "Anzol de ferro": "Iron Hook", "Anzol de aço": "Steel Hook", "A
 const PART = "(?:[\\d.]+ (?:" + Object.keys(UNIT).join("|") + ")|\\d+× (?:" + Object.keys(ITEMS).join("|") + "))";
 export const patterns = [
   ...avisosPadrao,
+  ...janelasPadrao,
   [/^Nv (\d+)$/, (m) => `Lv ${m[1]}`],
   [/^(◆+) (Raro|Épico|Lendário)$/, (m, t) => `${m[1]} ${t(m[2])}`],
   [/^bônus ([\d,]+)$/, (m) => `bonus ${m[1].replace(",", ".")}`],
