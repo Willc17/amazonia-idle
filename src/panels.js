@@ -218,12 +218,12 @@ export function achievementsView(s) {
   const got = s.activities.ach || {},
     total = achievements.length * 3,
     have = Object.values(got).reduce((n, v) => n + v, 0);
-  return campaignPanel(s) + defensePanel(s) + breedPanel(s) + jobsPanel(s) + `<section class="panel"><div class="view-heading"><div><span class="tag">CONQUISTAS</span><h2>${have}/${total} medalhas</h2></div><div class="q-bar wide"><i style="width:${(have / total) * 100}%"></i></div></div><p class="muted ach-rewards">Prêmio de cada medalha: ${tierNames.map((n, i) => `<span class="m${i}">${gi("medal", 16)} ${n}: ${gi("coin", 14)} ${fmt(tierGold[i])} + ${gi("pearl", 14)} ${tierGems[i]}</span>`).join(" ")}</p><div class="ach-grid">${achievements
+  return campaignPanel(s) + defensePanel(s) + breedPanel(s) + jobsPanel(s) + `<section class="panel"><div class="shop-hero painted" style="background-image:url('assets/art/obra/trofeus.webp')"><h2>Conquistas</h2><span title="Medalhas">🏅 ${have}/${total}</span></div><div class="ach-prizes">${tierNames.map((n, i) => `<div title="Prêmio da medalha de ${n}"><span class="md-art" style="background-image:url('assets/art/colecao/medalha-${i}.webp')"></span><span class="rw"><i>${gi("coin", 18)}${fmt(tierGold[i])}</i><i>${gi("pearl", 18)}${tierGems[i]}</i></span></div>`).join("")}</div><div class="ach-grid">${achievements
     .map((a) => {
       const t = got[a.id] || 0,
         v = metrics[a.metric](s),
         next = a.goals[t];
-      return `<div class="ach tier-${t}">${pix(a.icon, "big")}<b>${a.name}</b><div class="medals">${[0, 1, 2].map((k) => `<span class="medal m${k} ${k < t ? "on" : ""}" title="${tierNames[k]}: ${fmt(a.goals[k])} ${a.unit}"></span>`).join("")}</div>${next ? `<div class="q-bar"><i style="width:${Math.min(100, (v / next) * 100)}%"></i><span>${fmt(v)}/${fmt(next)}</span></div>` : '<span class="tag">Completa</span>'}</div>`;
+      return `<div class="ach tier-${t}">${t ? `<span class="md-art sm" style="background-image:url('assets/art/colecao/medalha-${t - 1}.webp')"></span>` : pix(a.icon, "big")}<b>${a.name}</b><div class="medals">${[0, 1, 2].map((k) => `<span class="medal m${k} ${k < t ? "on" : ""}" title="${tierNames[k]}: ${fmt(a.goals[k])} ${a.unit}"></span>`).join("")}</div>${next ? `<div class="q-bar"><i style="width:${Math.min(100, (v / next) * 100)}%"></i><span>${fmt(v)}/${fmt(next)}</span></div>` : '<span class="tag">Completa</span>'}</div>`;
     })
     .join("")}</div></section>`;
 }

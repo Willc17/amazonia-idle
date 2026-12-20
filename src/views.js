@@ -250,12 +250,12 @@ export function boatStyle(level) {
 }
 export function boatView(s, boats) {
   const next = boats.find((b) => b.level === s.boat + 1);
-  return `<section class="panel boat-panel"><h2>${icon("shipyard")} Frota</h2><p class="muted">Cada barco acelera o ciclo em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras.</p><div class="fleet">${boats
+  return `<section class="panel boat-panel"><h2>${icon("shipyard")} Frota</h2><p class="chips" title="Cada barco acelera o ciclo de pesca em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras."><span class="chip">⚡ +2,5%</span><span class="chip">⏱ +1h</span><span class="chip">🧭 barco 3: cabeceiras</span></p><div class="fleet">${boats
     .map((b) => {
       const own = s.boat >= b.level,
         isNext = next?.level === b.level;
       const style = boatStyle(b.level);
-      return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-img" style="${style}"></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓ construído") : "Nível " + b.minLevel}</span>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
+      return `<div class="boat-card ${own ? "own" : ""} ${s.boat === b.level ? "current" : ""} ${isNext ? "next" : ""}"><span class="boat-bay"><span class="boat-img" style="${style}"></span></span><b>${b.name}</b><span class="lv">${own ? (s.boat === b.level ? "● seu barco" : "✓ construído") : "Nível " + b.minLevel}</span>${isNext && s.boat ? costChips({ coins: b.cost, parts: b.parts, madeira: b.wood, metal: b.metal, research: b.research }, s) + button("Construir", "boat-up", s.auto || level(s) < b.minLevel || s.coins < b.cost || s.supplies.parts < b.parts || s.materials.madeira < b.wood || s.materials.metal < b.metal || s.research.points < b.research) : ""}</div>`;
     })
     .join("")}</div>${!s.boat ? "<p>Construa primeiro a canoa acima.</p>" : ""}</section>`;
 }

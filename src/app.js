@@ -80,6 +80,8 @@ import { cosmetic } from "./cosmetics.js";
 import { aquaScreen, aqUi, evoCls } from "./aquaui.js";
 import { battleLog, battleMs } from "./battleview.js";
 import { voyage } from "./voyage.js";
+import { mountTapTips } from "./taptip.js";
+import { finishedSpots } from "./album.js";
 import { gi, mountIconDefs } from "./gameicons.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
 import { setWalletView, walletView, shopItems } from "./premium.js";
@@ -653,6 +655,7 @@ function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
   if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
+  else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
   else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
   else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
 }
@@ -665,6 +668,22 @@ function cheerAqua(op, args, res) {
   if (op === "evolve") party({ img: "assets/art/aquario/evoluir.webp", ...who, title: "🌟 Evoluiu!", sub: fish[c.id].name, bits: "🌟✨💫" });
   else if (op === "hatch") party({ img: "assets/art/aquario/chocar.webp", ...who, title: "🥚 Nasceu!", sub: fish[c.id].name, bits: "🥚✨🐟" });
   else party({ img: "assets/art/aquario/refinar.webp", ...who, title: `🔨 +${c.rf?.[Number(args?.stat)] || 1}`, sub: fish[c.id].name, bits: "🔨✨💎" });
+}
+// Obras e melhorias: o barco novo entra na água, a casa cresce, a vara brilha a cada marco.
+function cheerBuild(a, id) {
+  if (a === "boat" || a === "boat-up") party({ img: "assets/art/obra/barco.webp", html: `<span class="boat-img" style="${boatStyle(state.boat).replace(/"/g, "&quot;")}"></span>`, title: "⛵ Barco novo!", sub: boats.find((b) => b.level === state.boat)?.name || "Canoa", bits: "🎉⛵✨" });
+  else if (a === "home-up" || a === "dock-up") party({ img: "assets/art/obra/casa.webp", title: a === "home-up" ? "🏠 Casa ampliada!" : "🪵 Cais ampliado!", sub: "★".repeat(a === "home-up" ? state.home : state.dock), bits: "🔨🏠✨" });
+  else if (a === "facility") party({ img: "assets/art/obra/oficina.webp", title: "🔧 Melhoria pronta!", sub: "★".repeat(state.improvements?.[id] || 1), bits: "🔨⚙️✨" });
+  else if (a === "craft" && state.gear[id] % 10 === 0) party({ img: "assets/art/obra/oficina.webp", title: `🎣 ${recipes.find((r) => r.id === id)?.name || "Equipamento"}`, sub: `Nv ${state.gear[id]}`, bits: "🔨🎣✨" });
+}
+// Coleção de um ponto de pesca completa (só comemora o que foi completado com o jogo aberto).
+let albumSeen = null;
+function cheerAlbum() {
+  const n = Object.keys(state.records).length;
+  if (albumSeen?.n === n) return;
+  const done = finishedSpots(state);
+  if (albumSeen && n > albumSeen.n && n - albumSeen.n < 50) for (const i of done) if (!albumSeen.done.includes(i)) party({ img: "assets/art/colecao/completa.webp", title: "📖 Coleção completa!", sub: areas[i][0], bits: "🐟⭐🏅" });
+  albumSeen = { n, done };
 }
 let jobSeen = null;
 function cheerJob() {
@@ -844,7 +863,7 @@ function announceAchievements() {
     try { globalThis.localStorage?.setItem(seenKey, JSON.stringify([...seen].slice(-300))); } catch { /* sem storage */ }
     const prize = `+${fmt(reward.gold)} ouro · +${reward.gems} pérolas`;
     toast(`🏅 ${a.name} (${tierNames[tier]}): ${fmt(goal)} ${a.unit} · ${prize}`);
-    achQueue.push(`<small>CONQUISTA ${tierNames[tier].toUpperCase()}</small><b class="ach-medal m${tier}">🏅</b><span>${a.name}</span><em>${fmt(goal)} ${a.unit}</em><i class="ach-prize">${gi("coin", 18)} +${fmt(reward.gold)} ${gi("pearl", 18)} +${reward.gems}</i>`);
+    achQueue.push(`<small>CONQUISTA ${tierNames[tier].toUpperCase()}</small><b class="ach-medal m${tier}"><img src="assets/art/colecao/medalha-${tier}.webp" alt="" width="110" height="92"></b><span>${a.name}</span><em>${fmt(goal)} ${a.unit}</em><i class="ach-prize">${gi("coin", 18)} +${fmt(reward.gold)} ${gi("pearl", 18)} +${reward.gems}</i>`);
     sound.play(tier === 2 ? "legendary" : "complete");
   }
   if (achQueue.length && !achBusy) showNextAch();
@@ -866,6 +885,7 @@ function showNextAch() {
 const openHints = new Set();
 const HINT_SEL = "p.aq-hint, p.muted, p.notice, p.pc-intro, p.pc-foot, p.shop-note, p.auto-where, p.prot-note, p.small, .section-intro, .hint, .explain, p:not([class])";
 function compactText(root) {
+  root?.querySelectorAll?.(".tip:not([tabindex])").forEach((t) => { t.tabIndex = 0; t.setAttribute("role", "button"); });
   root?.querySelectorAll?.(HINT_SEL).forEach((p) => {
     if (p.classList.contains("hint-c") || p.closest(".hint-keep, dialog, .wd-warn, ul, ol, [class*=wiki], [class*=wk-]") || p.querySelector("button, input, select, a, textarea")) return;
     const t = (p.textContent || "").trim();
@@ -1004,6 +1024,7 @@ function updateBossBar() {
 }
 function updateLuck() {
   cheerJob();
+  cheerAlbum();
   const el = $("luck-strip");
   if (!el) return;
   const now = Math.max(Date.now(), state.last), m = moonPhase(now), luck = state.luck | 0, wx = weatherAt(now);
@@ -1060,6 +1081,7 @@ function vipBadge() {
   return `<button class="vip-badge on${d <= 3 ? " low" : ""}" data-action="vip-info" title="VIP até ${new Date(exp).toLocaleDateString("pt-BR")}">👑 <b>VIP ativo</b><small>faltam ${d} dia${d > 1 ? "s" : ""}</small></button>`;
 }
 mountIconDefs();
+mountTapTips();
 const perkIcons = () => `<ul class="perk-icons">${[["hook", "Puxa sozinho"], ["xp", "+20% XP"], ["coin", "+20% ouro"], ["scale", "Peixes +5%"], ["medal", "Selo VIP"]].map(([i, t]) => `<li>${gi(i, 30)}<b>${t}</b></li>`).join("")}</ul>`;
 function vipInfo() {
   const exp = entitlements().vip || 0, on = exp > Date.now();

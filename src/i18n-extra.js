@@ -162,5 +162,16 @@ export const extraTranslations = {
   "Confirme o voto no IdleHub: o diamante cai sozinho. Diamantes de voto não podem ser sacados.":"Confirm the vote on IdleHub: the diamond arrives on its own. Vote diamonds cannot be withdrawn.",
   "🔥 Guerra aberta!":"🔥 War is open!",
   "🗓️ Sábado":"🗓️ Saturday",
-  "🐟 1 = 1 ponto":"🐟 1 = 1 point"
+  "🐟 1 = 1 ponto":"🐟 1 = 1 point",
+  "Barco novo!": "New boat!",
+  "Casa ampliada!": "House upgraded!",
+  "Cais ampliado!": "Dock upgraded!",
+  "Melhoria pronta!": "Upgrade complete!",
+  "Coleção completa!": "Collection complete!",
+  "Sua casa": "Your house",
+  "barco 3: cabeceiras": "boat 3: headwaters",
+  "Prêmio da medalha de Bronze": "Bronze medal prize",
+  "Prêmio da medalha de Prata": "Silver medal prize",
+  "Prêmio da medalha de Ouro": "Gold medal prize",
+  "Cada barco acelera o ciclo de pesca em 2,5% e soma 1h de ausência (até 10h). A lancha (nível 3) libera a expedição das cabeceiras.": "Each boat makes the fishing cycle 2.5% faster and adds 1h of away time (up to 10h). The motorboat (level 3) unlocks the headwaters expedition.",
 };

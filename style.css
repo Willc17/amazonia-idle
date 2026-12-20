@@ -3400,3 +3400,35 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 @media (max-width: 640px) { .tw-floor { grid-template-columns: 36px auto 1fr auto; } .shop-hero.painted { min-height: 160px; } .vote-steps { gap: 5px; } .vote-steps > span { padding: 8px; } .hero-swim .evo-art { zoom: .75; } }
 @media (prefers-reduced-motion: reduce) { .cel-fish, .tw-me, .hero-swim .aq-body { animation: none; } }
 .aq-root .aq-grid:has(> .tourney) { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+
+/* Explicação no toque */
+.tap-tip { position: fixed; z-index: 100000; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 10px 13px; border-radius: 12px; background: #0b2226f7; border: 1px solid #ffd86b; color: #f5edcf; font-size: 14px; line-height: 1.4; box-shadow: 0 8px 24px #000a; pointer-events: none; animation: tip-in .16s ease-out; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(6px); } }
+.tip { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; cursor: pointer; }
+/* Casa, estaleiro, Fishpedia e conquistas ilustrados */
+.boat-bay { display: grid; align-items: end; width: 100%; aspect-ratio: 1.7; border-radius: 9px; overflow: hidden; background: url("assets/art/colecao/agua.webp") center / cover; }
+.boat-card:not(.own):not(.next) .boat-bay { filter: grayscale(.8) brightness(.6); }
+.boat-card.current .boat-img { animation: bay-float 3.4s ease-in-out infinite; }
+@keyframes bay-float { 50% { transform: translateY(-5px) rotate(-1deg); } }
+.cel-fish .boat-img { display: block; }
+.region-tabs .rg-card { position: relative; flex: 1 1 130px; min-height: 74px; align-content: end; justify-items: start; text-align: left; overflow: hidden; border-radius: 11px; border: 2px solid #2c5552; background: center / cover; box-shadow: inset 0 -44px 26px -10px #061416; color: #fff; text-shadow: 0 1px 4px #000; }
+.region-tabs .rg-card small { color: #ffe9a8; font-size: 12px; }
+.region-tabs .rg-card.on { border-color: #ffd86b; box-shadow: inset 0 -44px 26px -10px #061416, 0 0 12px #ffd86b88; }
+.region-tabs .rg-card.on small { color: #ffe9a8; }
+.region-tabs .rg-card.full { border-color: #7fe0a0; }
+.region-tabs .rg-card i { position: absolute; left: 0; bottom: 0; height: 4px; background: #7fe0a0; }
+.ach-prizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.ach-prizes > div { display: grid; justify-items: center; gap: 5px; padding: 8px 4px; border-radius: 12px; background: #0b2226; border: 1px solid #2c5552; }
+.ach-prizes .rw { justify-content: center; }
+.md-art { display: block; width: 110px; aspect-ratio: 1.2; border-radius: 12px; background: center / cover; }
+.md-art.sm { width: 76px; }
+#levelup.ach-pop .ach-medal img { display: block; border-radius: 12px; }
+@media (max-width: 640px) { .ach-prizes .md-art { width: 84px; } .region-tabs .rg-card { flex-basis: 30%; min-height: 64px; } }
+@media (prefers-reduced-motion: reduce) { .tap-tip, .boat-card.current .boat-img { animation: none; } }
+.shop-hero.yard { min-height: 240px; }
+.shop-hero.yard > .boat-img { position: absolute; left: 50%; top: 44px; width: min(230px, 56%); margin-left: max(-115px, -28%); padding: 0; border-radius: 0; background-color: transparent; filter: hue-rotate(var(--boat-hue)) drop-shadow(0 10px 8px #0008); animation: bay-float 3.4s ease-in-out infinite; }
+.shop-hero.yard h2 { margin-right: auto; position: relative; }
+.boat-card { align-content: start; }
+@media (prefers-reduced-motion: reduce) { .shop-hero.yard > .boat-img { animation: none; } }
+.region-tabs .rg-card b { color: #fff !important; font-size: 13px; }
+.album-tags { margin: 0; } .album-tags:empty { display: none; }

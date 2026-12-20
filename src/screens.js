@@ -2,7 +2,7 @@
 import { areas, fish, recipes, buildings, regions, regionOf, gearCost, gearCatchPct, GEAR_MAX, ESSENCE_EVERY, ESSENCE_DROP } from "./data.js";
 import { boats } from "./content.js";
 import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js";
-import { featureView, workshopExtras, guidanceView, boatView } from "./views.js";
+import { featureView, workshopExtras, guidanceView, boatView, boatStyle } from "./views.js";
 import { speciesRoute } from "./journey.js";
 import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js";
 import { icon, pix, costChips } from "./icons.js";
@@ -14,7 +14,7 @@ const medalOf = (id, r) => { if (!r) return null; const n = scoreOf(id, r.weight
 import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js";
 import { furniture, plaqueSlots } from "./decor.js";
 import { trophySlots, isRecordTrophy } from "./trophies.js";
-import { worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js";
+import { regionCover, worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js";
 import { gemShop } from "./market.js";
 import { founderTiers, supportTerms, supportUrl } from "./support.js";
 import { diamondPacks, shopItems, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js";
@@ -111,13 +111,13 @@ export function screenContent(ctx) {
       const reg = catalogRegion ?? regionOf(state.area),
         list = fish.filter((f) => regionOf(f.area) === reg),
         got = list.filter((f) => state.records[f.id]).length;
-      return `<div class="panel"><h2>Atlas das águas · ${Object.keys(state.records).length}/${fish.length} <span class="tag gold-tag">✦ ${state.activities.golden?.length || 0} dourados</span>${state.variants?.albino?.length ? ` <span class="tag gold-tag">🤍 ${state.variants.albino.length} albinos</span>` : ""}${state.variants?.encantado?.length ? ` <span class="tag gold-tag">🔮 ${state.variants.encantado.length} encantados</span>` : ""}</h2><span class="tip" title="Espécies reais (chaves GBIF). Pesos, raridade e ponto são aproximações de jogo. ${fish.filter((f) => f.nameLang === "en").length} nomes estão em inglês por falta de nome em português.">ⓘ</span><div class="pbar green" style="margin-top:6px"><i style="width:${(Object.keys(state.records).length / fish.length) * 100}%"></i><span>📖 ${Object.keys(state.records).length}/${fish.length}</span></div><div class="region-tabs">${regions
+      return `<div class="panel"><div class="shop-hero painted album" style="background-image:url('${regionCover(reg * 5)}')"><h2>${regions[reg].name}</h2><span>📖 ${got}/${list.length}</span></div><h2 class="album-tags">${state.activities.golden?.length ? `<span class="tag gold-tag">✦ ${state.activities.golden.length} dourados</span>` : ""}${state.variants?.albino?.length ? ` <span class="tag gold-tag">🤍 ${state.variants.albino.length} albinos</span>` : ""}${state.variants?.encantado?.length ? ` <span class="tag gold-tag">🔮 ${state.variants.encantado.length} encantados</span>` : ""}</h2><span class="tip" title="Espécies reais (chaves GBIF). Pesos, raridade e ponto são aproximações de jogo. ${fish.filter((f) => f.nameLang === "en").length} nomes estão em inglês por falta de nome em português.">ⓘ</span><div class="pbar green" style="margin-top:6px"><i style="width:${(Object.keys(state.records).length / fish.length) * 100}%"></i><span>📖 ${Object.keys(state.records).length}/${fish.length}</span></div><div class="region-tabs">${regions
         .map((r, ri) => {
           const all = fish.filter((f) => regionOf(f.area) === ri),
             n = all.filter((f) => state.records[f.id]).length;
-          return `<button data-action="catalog-region:${ri}" class="${ri === reg ? "on" : ""}">${r.name}<small>${n}/${all.length}</small></button>`;
+          return `<button data-action="catalog-region:${ri}" class="rg-card ${ri === reg ? "on" : ""} ${n === all.length ? "full" : ""}" style="background-image:url('${regionCover(ri * 5)}')"><b>${r.name}</b><small>${n === all.length ? "🏅 " : ""}${n}/${all.length}</small><i style="width:${(100 * n) / all.length}%"></i></button>`;
         })
-        .join("")}</div></div><h3 class="region-title">${regions[reg].name} · ${got}/${list.length} ${(() => { const m = list.reduce((a, f) => { const k = medalOf(f.id, state.records[f.id]); if (k) a[k.id]++; return a; }, { bronze: 0, prata: 0, ouro: 0 }); return `<span class="medals" title="Selos do álbum: bronze = registrada, prata = nota 60+, ouro = nota 90+">🥉 ${m.bronze} · 🥈 ${m.prata} · 🥇 ${m.ouro}</span>`; })()}</h3><div class="catalog-grid">${list
+        .join("")}</div></div><h3 class="region-title">${(() => { const m = list.reduce((a, f) => { const k = medalOf(f.id, state.records[f.id]); if (k) a[k.id]++; return a; }, { bronze: 0, prata: 0, ouro: 0 }); return `<span class="medals" title="Selos do álbum: bronze = registrada, prata = nota 60+, ouro = nota 90+">🥉 ${m.bronze} · 🥈 ${m.prata} · 🥇 ${m.ouro}</span>`; })()}</h3><div class="catalog-grid">${list
         .map((f) => {
           const r = state.records[f.id], md = medalOf(f.id, r);
           return `<div class="cat-cell ${r ? "" : "unknown"} ${md ? "medal-" + md.id : ""}"${md ? ` data-medal="${md.icon}"` : ""} title="${r ? f.name + " · " + f.scientific : "Ainda não registrada · " + areas[f.area][0]}">${fishThumb(f.id)}<b>${r ? f.name : "???"}</b><small>${r ? `<i>${f.scientific}</i><br>${r.count}× · recorde ${r.weight} kg` : areas[f.area][0] + " · " + "◆".repeat(f.rarity)}</small>${r ? `<a class="source" href="${f.source}" target="_blank" rel="noreferrer">GBIF</a>` : ""}${(() => { const rt = speciesRoute(state, f.id); return rt.ok ? `<button class="link prep" data-action="prep-species:${f.id}" aria-label="Preparar plano para ${r ? f.name : "espécie desconhecida de " + areas[f.area][0]}">Preparar →</button>` : `<small class="lock-hint" title="${rt.reasons.join(" · ")}">${rt.reasons[0].startsWith("Pause") ? "⏸" : "🔒 " + rt.reasons[0]}</small>`; })()}</div>`;
@@ -166,7 +166,7 @@ export function screenContent(ctx) {
       const decor = state.activities.decor,
         shown = furniture.filter((f) => decor.owned.includes(f.id) && !decor.hidden.includes(f.id)),
         fidx = (id) => furniture.findIndex((f) => f.id === id);
-      return `<section class="panel house-panel">${pickerHtml(state, "roof", ROOF, "Cor da casa")}<div class="house-room" style="--roof:${ROOF[styleOf(state).roof][1]}">${shown
+      return `<section class="panel house-panel"><div class="shop-hero painted" style="background-image:url('assets/art/obra/casa.webp')"><h2>Sua casa</h2><span title="Casa">🏠 ${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><span title="Cais">🪵 ${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span></div>${pickerHtml(state, "roof", ROOF, "Cor da casa")}<div class="house-room" style="--roof:${ROOF[styleOf(state).roof][1]}">${shown
         .filter((f) => f.floor)
         .map((f) => `<span class="furn floor" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%"></span>`)
         .join("")}${state.activities.trophies
@@ -199,7 +199,7 @@ export function screenContent(ctx) {
     case "shipyard":
       return (
         (state.boat
-          ? `<section class="panel boat-style" style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg"><h2>${FLAGS[styleOf(state).flag]} Seu barco</h2>${pickerHtml(state, "boat", BOAT, "Cor do barco")}${pickerHtml(state, "flag", FLAGS, "Bandeira")}</section>`
+          ? `<section class="panel boat-style" style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg"><div class="shop-hero painted yard" style="background-image:url('assets/art/obra/barco.webp')"><span class="boat-img" style="${boatStyle(state.boat)}"></span><h2>${FLAGS[styleOf(state).flag]} ${boats.find((b) => b.level === state.boat)?.name || "Seu barco"}</h2><span>${"★".repeat(state.boat)}${"☆".repeat(Math.max(0, boats.length - state.boat))}</span></div>${pickerHtml(state, "boat", BOAT, "Cor do barco")}${pickerHtml(state, "flag", FLAGS, "Bandeira")}</section>`
           : `<section class="panel boat-panel"><h2>${icon("shipyard")} Estaleiro</h2><div class="tile-grid"><div class="tile">${pix("canoe", "huge")}<h4>Canoa ribeirinha</h4><p>Abre a floresta inundada, canais e expedições.</p>${costChips({ coins: 400, madeira: 12, fibra: 6 }, state)}${button("Construir", "boat", state.coins < 400 || state.materials.madeira < 12 || state.materials.fibra < 6)}</div></div></section>`) +
         `<div style="--boat-hue:${BOAT[styleOf(state).boat][1]}deg" class="boat-tint">${boatView(state, boats)}</div>`
       );
