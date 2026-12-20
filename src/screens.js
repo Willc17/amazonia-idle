@@ -1,4 +1,5 @@
 // Telas das janelas (extraídas do app.js na 1.5). Recebem o estado e helpers por `ctx`.
+import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js";
 import { areas, fish, recipes, buildings, regions, regionOf, gearCost, gearCatchPct, GEAR_MAX, ESSENCE_EVERY, ESSENCE_DROP } from "./data.js";
 import { boats } from "./content.js";
 import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js";
@@ -76,9 +77,9 @@ function gearTable(state) {
   const L = [1, 2, 3, 5, 10, 11, 15, 20, 30, 50, 100, 200, 300, 500, 750, 1000];
   const ess = Object.entries(state.essences || {}).filter(([, v]) => v > 0);
   return `<details class="gear-scale"><summary>📈 Ver como cada nível escala (1 a ${GEAR_MAX})</summary>
-  <p class="muted"><b>Por que melhorar:</b> vara, molinete, linha, anzol e isca valem igual na fórmula. Cada nível de cada item soma <b>+0,0275%</b> na chance de captura, do 1 ao ${GEAR_MAX}: um item no Nv ${GEAR_MAX} dá <b>+27,5%</b>, e os 5 itens no máximo dão <b>+137,5%</b> (sempre limitado pelo teto de cada raridade). O custo cresce rápido. A cada ${ESSENCE_EVERY} níveis há um <b>marco</b> que pede <b>Essências</b> de um mapa específico (10 → ${areas[0][0]}, 20 → ${areas[1][0]}, ... em ordem): 1 até o Nv 100, +1 a cada 100 níveis (até 10). Essências caem só no próprio mapa, em ${(ESSENCE_DROP * 100).toFixed(1).replace(".", ",")}% das brigas (~1 a cada 2 h pescando lá).</p>
+  <div class="gear-how"><span class="gear-ess" aria-hidden="true"></span><p class="chips"><span>⬆ 1 → 🎯 +0,0275%</span><span>🎯 5 itens no máximo · +137,5%</span><span>🔮 1 essência a cada ${ESSENCE_EVERY} níveis</span><span>🗺 cai no mapa dela</span></p></div>
   <div class="wk-tablewrap"><table class="wk-table"><thead><tr><th>Nível</th><th>Captura (este item)</th><th>Custo da Vara p/ subir</th><th>Item de marco</th></tr></thead><tbody>${L.map((n) => { const c = gearCost(recipes[0], n); return `<tr><td>${n}</td><td>+${gearCatchPct(n).toFixed(2).replace(".", ",")}%</td><td>${n >= GEAR_MAX ? "máximo" : fmt(c.coins) + " ouro + " + fmt(c.mat) + " madeira"}</td><td>${c.essence !== null && n < GEAR_MAX ? c.essQty + "× Essência de " + areas[c.essence][0] : "—"}</td></tr>`; }).join("")}</tbody></table></div>
-  ${unlocksInfo(state)}<p class="muted">Os outros itens seguem a mesma curva com o custo base deles. Suas essências: ${ess.length ? ess.map(([k, v]) => `${areas[k][0]} ×${v}`).join(" · ") : "nenhuma ainda"}.</p></details>`;
+  ${unlocksInfo(state)}<p class="muted">🔮 ${ess.length ? ess.map(([k, v]) => `${areas[k][0]} ×${v}`).join(" · ") : "nenhuma ainda"}.</p></details>`;
 }
 export function screenContent(ctx) {
   const { state, tab, analysisArea, catalogRegion, bagFilter, button, escape, fmt } = ctx;
@@ -126,14 +127,14 @@ export function screenContent(ctx) {
     }
     case "workshop":
       return (
-        `<div class="mat-bar" title="Seus materiais"><span title="Ouro">🪙 <b>${state.coins.toLocaleString("pt-BR")}</b></span><span title="Madeira">🪵 <b>${state.materials.madeira}</b></span><span title="Metal">⛓ <b>${state.materials.metal}</b></span><span title="Fibra">🧵 <b>${state.materials.fibra}</b></span><span title="Peças">⚙ <b>${state.supplies?.parts || 0}</b></span><span title="Pontos de pesquisa">📖 <b>${state.research.points}</b></span></div><section class="panel gear-panel"><h2>${icon("rod")} Equipamento</h2><div class="tile-grid">${recipes
+        `<div class="mat-bar" title="Seus materiais"><span title="Ouro">🪙 <b>${state.coins.toLocaleString("pt-BR")}</b></span><span title="Madeira">🪵 <b>${state.materials.madeira}</b></span><span title="Metal">⛓ <b>${state.materials.metal}</b></span><span title="Fibra">🧵 <b>${state.materials.fibra}</b></span><span title="Peças">⚙ <b>${state.supplies?.parts || 0}</b></span><span title="Pontos de pesquisa">📖 <b>${state.research.points}</b></span></div><section class="panel gear-panel"><div class="ev-hero bench" style="background-image:url('assets/art/oficina/bancada.webp')"><h2>Oficina</h2><span title="Bônus de captura dos 5 itens">🎯 +${recipes.reduce((x, r) => x + gearCatchPct(state.gear[r.id]), 0).toFixed(2).replace(".", ",")}%</span></div><div class="tile-grid">${recipes
           .map((r) => {
             const n = state.gear[r.id], g = gearCost(r, n),
               cost = { coins: g.coins, [r.mat]: g.mat },
               ess = g.essence, haveE = ess === null ? 0 : state.essences?.[ess] || 0,
               ok = n < GEAR_MAX && state.coins >= cost.coins && state.materials[r.mat] >= cost[r.mat] && (ess === null || haveE >= g.essQty),
               next = Math.ceil((n + 1) / ESSENCE_EVERY) * ESSENCE_EVERY;
-            return `<div class="tile">${pix(r.id, "big")}<span class="lv">Nv ${n}</span><h4>${r.name}</h4><small title="Chance de captura">🎯 <b>+${gearCatchPct(n).toFixed(2).replace(".", ",")}%</b> → <b class="good">+${gearCatchPct(n + 1).toFixed(2).replace(".", ",")}%</b></small><div class="gear-bar"><i style="width:${((n % ESSENCE_EVERY) / ESSENCE_EVERY) * 100}%"></i></div><small class="muted">${ess !== null ? `⚠ Marco: precisa de <b>${g.essQty} Essência${g.essQty > 1 ? "s" : ""} de ${areas[ess][0]}</b> (você tem ${haveE})` : `próximo marco no Nv ${next}`}</small>${n >= GEAR_MAX ? '<span class="tag">Máximo</span>' : costChips(cost, state) + button("Melhorar", "craft:" + r.id, !ok)}</div>`;
+            return `<div class="tile gear-tile t${gearTier(n)}">${gearArt(r.id, n)}<span class="lv">Nv ${n}</span><h4>${r.name}</h4><span class="gear-tiers" title="Próxima forma: nível ${GEAR_TIERS[gearTier(n) + 1]?.min || GEAR_MAX}">${GEAR_TIERS.map((t, i) => `<i class="${i <= gearTier(n) ? "on" : ""}" title="${t.name} · ${t.min}">★</i>`).join("")}</span><small title="Chance de captura">🎯 <b>+${gearCatchPct(n).toFixed(2).replace(".", ",")}%</b> → <b class="good">+${gearCatchPct(n + 1).toFixed(2).replace(".", ",")}%</b></small><div class="gear-bar"><i style="width:${((n % ESSENCE_EVERY) / ESSENCE_EVERY) * 100}%"></i></div><small class="muted">${ess !== null ? `<span class="ess ${haveE >= g.essQty ? "ok" : ""}" title="Essência de ${areas[ess][0]}"><i></i><b>${haveE}/${g.essQty}</b> <span>${areas[ess][0]}</span></span>` : `🔮 Nv ${next}`}</small>${n >= GEAR_MAX ? '<span class="tag">Máximo</span>' : costChips(cost, state) + button("Melhorar", "craft:" + r.id, !ok)}</div>`;
           })
           .join("")}</div>${gearTable(state)}</section>` + workshopExtras(state)
       );

@@ -34,6 +34,12 @@ export function createSound({ enabled = false, volume = 0.35 } = {}) {
     // Vitória em chefe/arena.
     victory: [[392, 0, 0.12, "square", 0.6], [392, 0.13, 0.12, "square", 0.6], [392, 0.26, 0.12, "square", 0.6], [523, 0.4, 0.5, "square", 0.7], [659, 0.4, 0.5, "triangle", 0.6], [784, 0.4, 0.5, "triangle", 0.6]],
     defeat: [[392, 0, 0.2], [330, 0.2, 0.2], [262, 0.4, 0.45]],
+    // Interface: virar página, janela, prêmio, bigorna e começo de evento.
+    page: [[520, 0, 0.05, "sine", 0.35], [700, 0.04, 0.07, "sine", 0.3]],
+    open: [[440, 0, 0.06, "sine", 0.4], [660, 0.05, 0.1, "sine", 0.4]],
+    reward: [[784, 0, 0.08, "sine"], [988, 0.07, 0.08, "sine"], [1319, 0.14, 0.12, "sine"], [1760, 0.22, 0.3, "sine", 0.6]],
+    forge: [[1480, 0, 0.09, "square", 0.45], [2220, 0, 0.16, "sine", 0.5], [1480, 0.2, 0.09, "square", 0.45], [2490, 0.2, 0.26, "sine", 0.6]],
+    event: [[392, 0, 0.2, "triangle"], [587, 0.16, 0.2, "triangle"], [784, 0.32, 0.2, "triangle"], [1175, 0.48, 0.6, "sine", 0.8]],
     message: [[880, 0, 0.08, "sine"], [1175, 0.09, 0.14, "sine"]],
   };
   function sparkle(start, len) {

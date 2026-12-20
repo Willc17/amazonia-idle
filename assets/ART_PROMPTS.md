@@ -141,3 +141,5 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - figurinha/{rindo,amei,bravo,triste,top,uau,oi,festa}.webp: folha 4×2 do Flow em fundo branco, recortada em Python.
 - evento/{piracema,cheia,lua,cardume,dourado,noite}.webp: folha 3×2 do Flow (20/12/2026), sem pessoas.
 - evento/s-{carnaval,parintins,junina,piracema}.webp e janela/{inicial,diario,volta,bau}.webp: duas folhas 2×2 do Flow (20/12/2026), sem pessoas.
+- ficha/{correnteza,lama,coral,abissal,gelo,tropical}.webp: folha 3×2 do Flow (20/12/2026), palcos subaquáticos vazios por elemento.
+- oficina/{bancada,forja,essencia}.webp e ficha/ninho.webp: folha 2×2 do Flow, sem pessoas. oficina/pecas.webp: folha 5×4 do Flow (vara, molinete, linha, anzol, isca × 4 faixas), fundo removido em Python.

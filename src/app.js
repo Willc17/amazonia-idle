@@ -69,6 +69,7 @@ import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, c
 import { mountChatDock } from "./chatdock.js";
 import { mountTutorial } from "./tutorial.js";
 import { upcoming } from "./events.js";
+import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js";
 import { nextStep, nextStepHtml } from "./nextstep.js";
 import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
 import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
@@ -147,6 +148,7 @@ try {
     audioPreferences = raw;
 } catch {}
 const sound = createSound(audioPreferences);
+let paintSound = () => {};
 // Modo online: o save local (amazonia-v1) fica intocado; o estado do jogo vem do servidor.
 const startOnline = onlineMode();
 const initial = load(storage, Date.now(), Math.random, {
@@ -317,6 +319,7 @@ function modal(html) {
   }
   translateTree($("close")?.parentElement ? $("close") : $("modal-content"));
   $("modal").showModal();
+  sound.play("open");
 }
 function log(s) {
   logs.unshift(s);
@@ -659,6 +662,7 @@ function runCommand(a, id = "", args = null) {
 // Comemora o que o jogador acabou de conquistar.
 function cheer(a, res, id = "", args = null) {
   if (!res?.ok) return;
+  if (["quest", "login", "weekly", "wchest", "track"].includes(a)) sound.play("reward");
   if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
   else if (a === "aqua" && ["evolve", "hatch", "refine", "mission-claim"].includes(id)) cheerAqua(id, args, res);
   else if (["boat", "boat-up", "home-up", "dock-up", "facility", "craft"].includes(a)) cheerBuild(a, id);
@@ -678,10 +682,11 @@ function cheerAqua(op, args, res) {
 }
 // Obras e melhorias: o barco novo entra na água, a casa cresce, a vara brilha a cada marco.
 function cheerBuild(a, id) {
+  sound.play("forge");
   if (a === "boat" || a === "boat-up") party({ img: "assets/art/obra/barco.webp", html: `<span class="boat-img" style="${boatStyle(state.boat).replace(/"/g, "&quot;")}"></span>`, title: "⛵ Barco novo!", sub: boats.find((b) => b.level === state.boat)?.name || "Canoa", bits: "🎉⛵✨" });
   else if (a === "home-up" || a === "dock-up") party({ img: "assets/art/obra/casa.webp", title: a === "home-up" ? "🏠 Casa ampliada!" : "🪵 Cais ampliado!", sub: "★".repeat(a === "home-up" ? state.home : state.dock), bits: "🔨🏠✨" });
   else if (a === "facility") party({ img: "assets/art/obra/oficina.webp", title: "🔧 Melhoria pronta!", sub: "★".repeat(state.improvements?.[id] || 1), bits: "🔨⚙️✨" });
-  else if (a === "craft" && state.gear[id] % 10 === 0) party({ img: "assets/art/obra/oficina.webp", title: `🎣 ${recipes.find((r) => r.id === id)?.name || "Equipamento"}`, sub: `Nv ${state.gear[id]}`, bits: "🔨🎣✨" });
+  else if (a === "craft" && state.gear[id] % 10 === 0) { const n = state.gear[id], up = gearTier(n) > gearTier(n - 1); party({ img: "assets/art/oficina/forja.webp", html: gearArt(id, n, "big"), title: t(recipes.find((r) => r.id === id)?.name || "Equipamento") + (up ? " · " + t(GEAR_TIERS[gearTier(n)].name) : ""), sub: `${t("Nível")} ${n}`, bits: up ? "🌟✨💎" : "🔨🎣✨" }); }
 }
 // Coleção de um ponto de pesca completa (só comemora o que foi completado com o jogo aberto).
 let albumSeen = null;
@@ -842,9 +847,15 @@ function navigate(to) {
   slideIn();
 }
 // Troca de tela com entrada suave (o CSS desliga com "menos movimento").
+let lastNav = 0;
 function slideIn() {
   const el = $(tab === "town" || tab === "fish" ? "world" : "content") || $("content");
   if (!el?.classList) return;
+  // Entra pelo lado da aba escolhida, como virar uma página.
+  const at = [...(document.querySelectorAll?.("#nav [data-tab]") || [])].findIndex((b) => b.dataset.tab === tab);
+  el.style?.setProperty?.("--from", at < lastNav ? "-26px" : "26px");
+  if (at >= 0) lastNav = at;
+  sound.play("page");
   el.classList.remove("tab-in");
   void el.offsetWidth;
   el.classList.add("tab-in");
@@ -1064,6 +1075,7 @@ function cheerEvent(now) {
   if (evLive === null) { evLive = key; return; }
   if (key === evLive || $("modal")?.open) return;
   evLive = key;
+  if (key && online.on) sound.play("event");
   if (key && online.on && state.caught >= 5) party({ img: `assets/art/evento/${e.id}.webp`, title: t(e.name), sub: t(e.text), bits: "🐟✨⭐" });
 }
 // Próxima ação do novato: uma barra só, logo abaixo da cena.
@@ -1671,9 +1683,23 @@ $("visual-settings").onclick = () => {
       storage?.setItem("amazonia-visual-v1", JSON.stringify(visualPreferences));
     } catch {}
     $("modal").close();
+    paintSound();
     toast("Ambiente atualizado");
   };
 };
+// Liga e desliga o som com um toque, sem abrir janela.
+const soundBtn = $("sound-toggle");
+if (soundBtn) {
+  const paint = paintSound = () => { const on = sound.settings.enabled; soundBtn.textContent = on ? "🔊" : "🔇"; soundBtn.setAttribute("aria-pressed", String(on)); soundBtn.setAttribute("title", t(on ? "Desligar sons" : "Ligar sons")); soundBtn.setAttribute("aria-label", t(on ? "Desligar sons" : "Ligar sons")); };
+  paint();
+  soundBtn.onclick = () => {
+    sound.configure({ enabled: !sound.settings.enabled });
+    sound.unlock();
+    try { storage?.setItem("amazonia-audio-v1", JSON.stringify(sound.settings)); } catch { /* sem storage */ }
+    paint();
+    setTimeout(() => sound.play("reward"), 60);
+  };
+}
 const inviteBtn = $("invite");
 if (inviteBtn) inviteBtn.onclick = async () => {
   const url = "https://planetfishio.com.br/", text = "Vem pescar comigo no PlanetFish IO! Grátis, direto no navegador:";
@@ -1951,7 +1977,7 @@ if (typeof document !== "undefined" && document.body && /^https?:/.test(globalTh
   // Tutorial só depois do estado do servidor chegar (o save local de um visitante não é o da conta).
   { let tries = 0; const t = setInterval(() => { if (online.ready || QA_PAGE || ++tries > 40) { clearInterval(t); mountTutorial(() => ({ state, tab })); } }, 1500); }
   const tb = document.createElement("button");
-  tb.id = "tour-replay"; tb.type = "button"; tb.title = "Rever tutorial"; tb.innerHTML = "🧭<span>Tutorial</span>";
+  tb.id = "tour-replay"; tb.type = "button"; tb.title = t("Rever tutorial"); tb.innerHTML = "🧭<span>Tutorial</span>";
   tb.onclick = () => mountTutorial(() => ({ state, tab }), { force: true });
   const tl = document.querySelector(".top-links");
   // Celular: os atalhos saem do cabeçalho fixo e viram uma fileira própria logo abaixo dele.

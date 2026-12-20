@@ -21,6 +21,10 @@ export const janelas = {
   "Atalhos": "Shortcuts", "Votar no IdleHub e ganhar diamantes": "Vote on IdleHub and earn diamonds", "Wiki com todas as espécies": "Wiki with every species", "Rever tutorial": "Replay tutorial", "Fishpedia: seu catálogo": "Fishpedia: your catalog", "Mandar sugestão ou relatar problema": "Send a suggestion or report a problem", "Mudar visual": "Change look", "temporada": "season", "Seja VIP": "Go VIP", "VIP ativo": "VIP active",
   "Diamantes azuis: comprados ou recebidos (loja, VIP, boosts)": "Blue diamonds: bought or received (shop, VIP, boosts)", "Diamantes vermelhos: ganhos vendendo a outros jogadores": "Red diamonds: earned selling to other players",
   "Fechar": "Close", "escapou": "got away", "+20% XP/ouro": "+20% XP/gold", "FISGADA!": "HOOKED!", "cardume": "shoal",
+  // ficha e oficina
+  "ATRIBUTOS ATUAIS": "CURRENT STATS", "★ ATRIBUTOS (NV 1)": "★ STATS (LV 1)", "PODER": "POWER", "VIDA": "HEALTH", "⚔ PODER NV 1": "⚔ POWER LV 1", "Calcular peixe": "Calculate fish", "Recrutar para a equipe": "Recruit to team", "Similares": "Similar", "Pode ir ao mercado": "Can go to the market", "peixe inicial não pode ser anunciado": "starter fish can't be listed", "destravar o refino": "unlock the refining", "Soltar": "Release", "Rara": "Rare", "Épica": "Epic", "Lendária": "Legendary", "Comum": "Common", "Incomum": "Uncommon", "Fina": "Fine", "Mítica": "Mythic", "Topo da escada": "Top of the ladder", "PODER (AGORA)": "POWER (NOW)", "BRILHANTE": "SHINY", "QUALIDADE": "QUALITY", "PUREZA": "PURITY", "Tirar Exp. Share": "Remove Exp. Share",
+  "Nasceu assim": "Born this way", "Genes": "Genes", "Pureza": "Purity", "Qualidade": "Quality", "🧬 Genes": "🧬 Genes", "✦ Qualidade": "✦ Quality", "💧 Pureza": "💧 Purity", "✨ Brilhante": "✨ Shiny", "★ Nota": "★ Grade", "A nota é definida no nascimento e compara só com a mesma espécie": "The grade is set at birth and only compares within the same species",
+  "Vida": "Health", "Mordida": "Bite", "Escama": "Scale", "Instinto": "Instinct", "Fôlego": "Stamina", "Nado": "Swim", "Simples": "Simple", "Reforçado": "Reinforced", "Nobre": "Noble", "Lendário": "Legendary", "Bônus de captura dos 5 itens": "Catch bonus from all 5 items", "🎯 5 itens no máximo · +137,5%": "🎯 5 items maxed · +137.5%", "5 itens no máximo": "5 items maxed", "🎯 5 itens no máximo": "🎯 5 items maxed", "🗺 cai no mapa dela": "🗺 drops on its own map", "Ligar sons": "Turn sounds on", "Desligar sons": "Turn sounds off", "Nível": "Level",
   // captura, VIP e selos
   "LENDÁRIO DERROTADO": "LEGENDARY DEFEATED", "Nenhum bônus ativo agora": "No active bonus right now", "captura automática e +20% XP/ouro": "auto catch and +20% XP/gold", "Ver benefícios do VIP": "See VIP benefits", "Poder do conjunto": "Set power", "🏆 Piraíba derrotada!": "🏆 Giant catfish defeated!", "Pérolas: moeda grátis ganha jogando (decoração, melhorias)": "Pearls: free currency earned by playing (decor, upgrades)",
   // relatório
@@ -44,6 +48,15 @@ export const janelas = {
   "Pagamentos liberados em breve. A loja já está pronta e abre assim que Pix e cartão forem aprovados.": "Payments open soon. The shop is ready and opens as soon as Pix and cards are approved.", "Beta: loja em modo de teste.": "Beta: shop in test mode.", "Histórico": "History", "Todos os mapas abertos!": "All maps open!",
 };
 export const janelasPadrao = [
+  [/^Dar Exp\. Share \((\d+)\)$/, (m) => `Give Exp. Share (${m[1]})`],
+  [/^Vender por ([\d.]+) ouro$/, (m) => `Sell for ${m[1]} gold`],
+  [/^Destravar venda \(([\d.]+) escamas\)$/, (m) => `Unlock sale (${m[1]} scales)`],
+  [/^nota ([\d.]+)\+, Pureza .+\+ ou Especial$/, (m) => `grade ${m[1]}+, Rare+ purity or Special`],
+  [/^nível (\d+)\+$/, (m) => `level ${m[1]}+`],
+  [/^conta com (\d+)\+ dias$/, (m) => `account ${m[1]}+ days old`],
+  [/^🔮 1 essência a cada (\d+) níveis$/, (m) => `🔮 1 essence every ${m[1]} levels`],
+  [/^🔮 Nv (\d+)$/, (m) => `🔮 Lv ${m[1]}`],
+  [/^Próxima forma: nível (\d+)$/, (m) => `Next form: level ${m[1]}`],
   [/^⭐ Nv (\d+)$/, (m) => `⭐ Lv ${m[1]}`],
   [/^Termina em (.+)$/, (m) => `Ends in ${m[1]}`],
   [/^1 em ([\d.]+)$/, (m) => `1 in ${m[1].replace(/\./g, ",")}`],
