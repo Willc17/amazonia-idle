@@ -195,7 +195,7 @@ export function workshopExtras(s) {
     })
     .join("")}</div></section>`;
 }
-const spotArt = (i) => (i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`);
+const spotArt = (i) => (i >= 6 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`);
 export function researchView(s) {
   return `<section class="panel research-panel"><div class="shop-hero painted" style="background-image:url('assets/art/janela/ciencia.webp')"><h2>Conhecimento que volta ao rio <span class="tip" title="Estudar um espécime: +15 XP e 3 pontos. Modo Pesquisa: 1 ponto por soltura. 5 patamares por área (1, 5, 15, 40 e 100 estudos por espécie), cada um +2% XP e +0,5 de chance.">ⓘ</span></h2><span title="Pontos de pesquisa">🔬 ${number(s.research.points)}</span></div><div class="icon-row">${button("🎒 <span>Espécimes</span>", "bag")} ${button("📋 <span>Plano</span>", "preset:research", s.auto)} ${button("📖 <span>Catálogo</span>", "catalog")}</div><div class="grid rs-grid">${areas
     .map((a, area) => {

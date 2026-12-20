@@ -1489,7 +1489,7 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: #e8
 .spot-card b { font-size: 12px; line-height: 1.15; }
 .spot-card small { font-size: 9.5px; color: #cfe0d6; }
 .spot-lv { position: absolute !important; top: 5px; left: 5px; padding: 1px 6px; border-radius: 999px; background: #1b1206d9; color: #f5d98f; font-size: 10px; font-weight: 700; }
-.spot-card.locked { filter: grayscale(.85) brightness(.7); }
+.spot-card.locked { filter: saturate(.75) brightness(.78); }
 .spot-card.here { border-color: #7fe0a0; box-shadow: 0 0 12px #7fe0a088; }
 .spot-card.ready { border-color: #e8c57f; }
 .spot-card.sel { outline: 3px solid #fff3c4; }

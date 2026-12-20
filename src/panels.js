@@ -106,7 +106,7 @@ function seaRoute(from, to) {
   return `<svg class="sea-route" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><text class="sr-boat" style="offset-path:path('${d}')">⛵</text></svg>`;
 }
 export const plateFor = (i) =>
-  i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`;
+  i >= 6 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`;
 export function worldMapView(s, selected, lv, an) {
   const sel = selected ?? s.area,
     reg = regionOf(sel),

@@ -1433,7 +1433,8 @@ export function startScene(
         draw: () => actor(sim.player, 1.05, "walk", sim.player.face),
       });
     } else {
-      for (let i = 0; i < (art.ready ? 2 : 18); i++) {
+      // Árvores de moldura só nas placas antigas da Amazônia; os cenários próprios (6+) já trazem a sua mata.
+      for (let i = 0; i < (art.ready ? (s.area >= 6 ? 0 : 2) : 18); i++) {
         const x = art.ready ? (i ? 936 : 23) : i * 58 + 12,
           y = art.ready ? 130 + i * 35 : 85 + (i % 3) * 20;
         entities.push({ y, draw: () => tree(x, y, i) });
@@ -1549,7 +1550,11 @@ export function startScene(
       c.globalCompositeOperation = "lighter";
       for (let i = 0; i < 4; i++) {
         const x = 40 + i * 210 + Math.sin(t * 0.2 + i) * 24;
-        poly([[x, 0], [x + 70, 0], [x + 300, 560], [x + 150, 560]], phase === "dawn" ? "#ffdfa012" : "#ff9a5014");
+        // Feixe macio: camadas cada vez mais estreitas, sumindo em direção à água.
+        const g = c.createLinearGradient?.(0, 0, 0, 470), rgb = phase === "dawn" ? "255,223,160" : "255,154,80";
+        g?.addColorStop?.(0, `rgba(${rgb},.05)`);
+        g?.addColorStop?.(1, `rgba(${rgb},0)`);
+        for (let k = 0; k < 5; k++) poly([[x + k * 7, 0], [x + 70 - k * 7, 0], [x + 270 - k * 14, 470], [x + 130 + k * 14, 470]], g || `rgba(${rgb},.02)`);
       }
       c.restore();
       return;

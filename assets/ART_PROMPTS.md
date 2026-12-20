@@ -90,7 +90,8 @@ Ferramenta: ComfyUI local, SDXL base 1.0, img2img (denoise 0.62, 30 passos, CFG 
 
 ## 1.0 — cenários, peixes do mundo, globo e ícones
 
-- spots/spot-10..49.jpg: ComfyUI local, SDXL img2img (denoise 0.74, seeds 710–749) a partir das placas próprias (fishing/stream/flood/channel/expedition-ground) com prompt por região/ponto (tools: scratchpad spots.py, registrado no CHANGELOG); cais da placa original recolado com máscara suave para manter alinhamento do pescador.
+- spots/spot-6..49.jpg (20/12/2026): Google Flow, folhas 2×2 (margem no quarto superior, água livre, sem píer); píer do jogo encaixado por `tools/build-spots.py`.
+- (substituído) spots/spot-10..49.jpg: ComfyUI local, SDXL img2img (denoise 0.74, seeds 710–749) a partir das placas próprias (fishing/stream/flood/channel/expedition-ground) com prompt por região/ponto (tools: scratchpad spots.py, registrado no CHANGELOG); cais da placa original recolado com máscara suave para manter alinhamento do pescador.
 - fish/sheet-0..9.png: 950 espécies, ComfyUI SDXL img2img (denoise 0.68; 0.82 para raias; 22 passos; seeds 1000+id) a partir da família visual de fish-atlas; prompt com nome popular, científico e família. Fidelidade biológica NÃO validada; várias espécies de corpo semelhante ficaram parecidas.
 - world-globe.png: Grok Imagine (conta do usuário), capturado da tela 1086×1086 (originals/world-globe-grok.png).
 - icons.png: Grok Imagine, grade 6×6 de 36 ícones, recortados com alfa (originals/icons-grok.png).

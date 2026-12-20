@@ -17,7 +17,7 @@ export const areaArt = [
   "flood-ground",
   "channel-ground",
   "expedition-ground",
-  // 0.9: novos mapas reaproveitam placas existentes com tonalidade própria (sem arte exclusiva ainda).
+  // 6 a 9 têm cenário próprio (spots/); estas placas são só a reserva enquanto ele baixa.
   "flood-ground",
   "channel-ground",
   "stream-ground",
@@ -126,7 +126,7 @@ export function wantArt(name) {
   image.src = new URL("../assets/art/" + artUrl(name), import.meta.url).href;
   return undefined;
 }
-const groundOf = (area) => (area >= 10 ? "spot-" + area : areaArt[area]);
+const groundOf = (area) => (area >= 6 ? "spot-" + area : areaArt[area]);
 // true enquanto o cenário do ponto está baixando pela primeira vez; se falhar, a cena usa o fundo reserva.
 export function groundPending(town, area = 0) {
   if (town) return false;
@@ -187,7 +187,7 @@ export function terrain(ctx, town, area = 0) {
       if (!town && area > 0) {
         c.save();
         c.globalCompositeOperation = "soft-light";
-        c.globalAlpha = area >= 10 ? 0 : area >= 6 ? 0.42 : 0.19;
+        c.globalAlpha = area >= 6 ? 0 : 0.19;
         c.fillStyle = [
           "#255c57",
           "#548b70",
