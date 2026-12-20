@@ -1214,32 +1214,32 @@ export function startScene(
         -0.35 + Math.sin(time * 9) * 0.3,
       );
       if (prefs.effects && Math.sin(time * 18) > 0.92) burst(bx, by + 5, 4);
-      rect(25, 68, 215, 50, "#123138e8");
-      text("DISPUTA AUTOMÁTICA", 39, 87, 12, "#edcf8b", "left");
-      rect(39, 98, 182, 7, "#34545a");
-      rect(
-        39,
-        98,
-        182 * clamp(tension, 0.1, 1),
-        7,
-        tension > 0.7 ? "#df9971" : "#b8c78c",
-      );
+      // Cabo de guerra: peixe de um lado, vara do outro; a faixa mostra quem está puxando.
+      const pull = clamp(tension, 0.1, 1), hot = tension > 0.7;
+      pill(24, 82, 250, 34, "#0d2a30e6", hot ? "#df9971" : "#e8c57f88");
+      text("🎣", 44, 105, 16, "#ffffff");
+      pill(62, 94, 172, 10, "#34545a");
+      pill(62, 94, Math.max(10, 172 * pull), 10, hot ? "#ff8a5c" : "#7be3a2");
+      fishSprite(62 + 172 * pull, 99, 0.42, hooked(s), hot && !prefs.reduced ? Math.sin(time * 22) * 0.25 : 0);
     }
     if (stage === "reel") {
       fishSprite(bx, by - 5, 0.8, hooked(s), -0.6);
       if (prefs.effects && Math.sin(time * 16) > 0.9) burst(bx, by, 3);
     }
-    rect(24, 21, 240, 32, "#123138df");
+    const over = result && resultAge < 1.6, step = over ? 5 : { cast: 0, wait: 1, strike: 2, fight: 3, reel: 4 }[stage] ?? 0, won = over && !result.escaped;
+    pill(24, 18, 250, 54, "#0d2a30e6", stage === "strike" && !over ? "#ffd86b" : over ? (won ? "#7be3a2" : "#df9971") : "#e8c57f88");
+    text(over ? (won ? "🐟" : "💨") : ["🎣", "👀", "❗", "💪", "🌀"][step], 48, 52, 22, "#ffffff");
+    for (let i = 0; i < 5; i++) pill(72 + i * 38, 57, 32, 5, i < step ? (over && !won ? "#df9971" : "#7be3a2") : i === step ? "#ffd86b" : "#34545a");
     text(
-      result && resultAge < 1.6 ? (result.escaped ? "O PEIXE ESCAPOU" : "CAPTURA CONCLUÍDA") : {
+      over ? (result.escaped ? "O PEIXE ESCAPOU" : "CAPTURA CONCLUÍDA") : {
         cast: "ARREMESSO",
         wait: "À ESPERA DO MOVIMENTO",
         strike: "FISGADA!",
         fight: "PEIXE NA LINHA",
         reel: "RECOLHENDO",
       }[stage],
-      39,
-      42,
+      72,
+      46,
       14,
       "#e6d5a7",
       "left",
@@ -1290,9 +1290,9 @@ export function startScene(
         const bob = Math.sin(time * 3) * 3;
         line([[x, y - 34 + bob], [x, y - 14 + bob]], "#e8eef0", 2);
         line([[x, y - 14 + bob], [x + 3, y - 6 + bob], [x - 4, y - 4 + bob], [x - 7, y - 10 + bob]], "#e8eef0", 2.5);
-        text(sh ? "📍 você · cardume" : "📍 você pesca aqui", x, y - 42 + bob, 14, "#ffd86b");
+        text(sh ? "📍🐟" : "📍", x, y - 42 + bob, 18, "#ffd86b");
       } else text(sh ? "🐟 cardume" : "🎣", x, y - 14, sh ? 14 : 16, sh ? "#bff6ff" : "#ffffff");
-      if (on && sh) text("+0,01% captura", x, y + 22, 11, "#7be3a2");
+      if (on && sh) text("🎯 +0,01%", x, y + 24, 12, "#7be3a2");
     }
   }
   // Fundo do cartão de captura: o palco do elemento da espécie (o mesmo da ficha). Carrega só quando aparece.
@@ -1302,6 +1302,15 @@ export function startScene(
     if (!k || typeof Image === "undefined") return null;
     if (!stages[k]) { stages[k] = new Image(); stages[k].src = `assets/art/ficha/${k}.webp`; }
     return stages[k].complete && stages[k].naturalWidth ? stages[k] : null;
+  }
+  // Caixa arredondada com borda opcional (reto onde o canvas não tem roundRect).
+  function pill(x, y, w, h, color, edge) {
+    if (!c.roundRect) return rect(x, y, w, h, color);
+    c.beginPath();
+    c.roundRect(x, y, w, h, Math.min(h / 2, 16));
+    c.fillStyle = color;
+    c.fill();
+    if (edge) { c.strokeStyle = edge; c.lineWidth = 2; c.stroke(); }
   }
   function captureCard() {
     if (!result || resultAge > 2.7) return;
@@ -1316,11 +1325,14 @@ export function startScene(
       const rare = result.golden || result.newSpecies || result.record || result.grade === "S";
       const accent = result.golden ? "#ffe18a" : rare ? "#f5c451" : "#e8c57f";
       const pop = prefs.reduced ? 1 : 0.8 + 0.2 * smooth(clamp(resultAge / 0.35, 0, 1)), st = stageOf(result.id);
-      rect(584, y - 2, 366, 100, accent);
-      rect(586, y, 362, 96, "#0d2a30");
+      pill(583, y - 3, 368, 102, accent);
+      pill(586, y, 362, 96, "#0d2a30");
       if (st) {
         const sw = st.naturalWidth, sh = sw * (96 / 150);
+        c.save();
+        if (c.roundRect) { c.beginPath(); c.roundRect(586, y, 150, 96, [16, 0, 0, 16]); c.clip(); }
         c.drawImage(st, 0, Math.max(0, (st.naturalHeight - sh) * 0.6), sw, Math.min(sh, st.naturalHeight), 586, y, 150, 96);
+        c.restore();
       }
       if (rare && !prefs.reduced) ellipse(661, y + 48, 46 + Math.sin(time * 6) * 5, 34 + Math.sin(time * 6) * 4, accent + "33");
       fishSprite(661, y + 50, 1.45 * pop, result.id, -0.08);

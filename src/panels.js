@@ -1,7 +1,7 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
 import { pix } from "./icons.js";
-import { gi } from "./gameicons.js";
+import { gi, menuPic } from "./gameicons.js";
 import { sceneBanner } from "./scenes.js";
 const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 20)}<span class="sr">${t.toUpperCase()}</span></span>`;
 const M = (ic, t) => `<small title="${t}">${gi(ic, 16)}<span class="sr">${t}</span></small>`;
@@ -13,7 +13,7 @@ import { availableTechnique, baitCount, offlineLimit } from "./journey.js";
 import { capacity, cycleSeconds, level, power } from "./engine.js";
 import { fishThumb } from "./art.js";
 import { gradeBadge } from "./quality.js";
-import { equippedRod } from "./relics.js";
+import { equippedRod, rodTypes } from "./relics.js";
 import { bagSummary, gradeLetter, TRADE_COST, gradeRank } from "./market.js";
 import { reasons, recover } from "./views.js";
 import { planPreview, routeReasons } from "./journey.js";
@@ -90,7 +90,7 @@ export function fieldPanel(s, an) {
     .slice(0, 6)
     .map((x) => `<span title="${s.records[x.id] ? fish[x.id].name : "Desconhecida"} · ${x.pct.toFixed(0)}%">${fishThumb(x.id, "small")}<small>${x.pct.toFixed(0)}%</small></span>`)
     .join("")}</div>
-<small class="muted">Vara: ${rod ? rod.name : "sem vara lendária"} · <button class="link" data-action="map">Trocar de mapa</button></small></section>`;
+<div class="side-rod"><button data-action="activities" class="${rod ? "" : "none"}" title="Vara lendária"><span class="rod-art r${Math.max(0, rodTypes.indexOf(rod))}" aria-hidden="true"></span><small>${rod ? rod.name : "sem vara lendária"}</small></button><button data-action="map" title="Trocar de mapa">${menuPic("map")}<small>Mapa</small></button></div></section>`;
 }
 
 // Mapa-múndi 1.0: globo com 10 regiões (assets/art/world-globe.webp) e 5 pontos por região.
