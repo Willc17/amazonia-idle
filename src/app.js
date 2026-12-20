@@ -48,6 +48,7 @@ import {
   reasons,
   boatView,
   setPlanDraft,
+  boatStyle,
 } from "./views.js";
 import { acquireLease, renewLease, releaseLease } from "./lease.js";
 import { icon, pix, costChips } from "./icons.js";
@@ -59,7 +60,7 @@ import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } f
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
 import { fishEn } from "./fish-en.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
-import { automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js";
+import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js";
 import { bossUnlocked } from "./bosses.js";
 import { claimQuest, checkAchievements, tierNames } from "./progress.js";
 import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
@@ -76,10 +77,12 @@ import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
-import { aquaScreen, aqUi, battleLog } from "./aquaui.js";
-import { gi } from "./gameicons.js";
+import { aquaScreen, aqUi } from "./aquaui.js";
+import { battleLog, battleMs } from "./battleview.js";
+import { voyage } from "./voyage.js";
+import { gi, mountIconDefs } from "./gameicons.js";
 import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
-import { setWalletView, walletView, shopItems, vipPerks } from "./premium.js";
+import { setWalletView, walletView, shopItems } from "./premium.js";
 import { setServerConfig } from "./premium.js";
 import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js";
 import { bagUi, filteredBag } from "./bagview.js";
@@ -490,11 +493,17 @@ async function arenaCall(op) {
     else toast(r.json.error || "Arena indisponível.");
   } else {
     aqUi.arena = r.json;
-    if (r.json.fight) aqUi.fight = r.json.fight;
     if (r.json.state) applyServer({ state: r.json.state, rev: r.json.state.rev });
+    if (r.json.fight?.log?.length) showBattle(r.json.fight, `⚔ ${escape(r.json.fight.foe)}`);
   }
   contentDirty = true;
   render();
+}
+// Janela da arena: a luta roda e o som do desfecho toca quando ela termina.
+function showBattle(b, title) {
+  if ($("modal").open) $("modal").close?.();
+  modal(`<div class="legend-arena"><h2>${title}</h2>${battleLog(b)}</div>`);
+  if (state.prefs?.sndBoss !== false) setTimeout(() => sound.play(b.won ? "victory" : "defeat"), battleMs(b));
 }
 // Duelo contra o chefão lendário: arena própria (janela), equipe × chefão, com o combate animado.
 async function legendDuel(r) {
@@ -505,8 +514,8 @@ async function legendDuel(r) {
   const out = res.json.outcomes?.[0];
   if (!out?.battle) return toast(out?.msg || "Não foi possível duelar.");
   const b = out.battle;
-  modal(`<div class="legend-arena"><span class="tag">⚔ ARENA DO CHEFÃO</span><h2>👑 ${escape(fish[b.foe[0].id].name)} lendário · Nv ${b.foe[0].lv}</h2>${battleLog(b)}<p class="muted">${escape(out.msg || "")}</p></div>`);
-  if (state.prefs?.sndBoss !== false) setTimeout(() => sound.play(b.won ? "victory" : "defeat"), Math.min(40, b.log.length) * 180);
+  showBattle(b, `👑 ${escape(fish[b.foe[0].id].name)} · Nv ${b.foe[0].lv}`);
+  if (!b.won) setTimeout(() => toast(out.msg || ""), battleMs(b));
   contentDirty = true;
   render();
 }
@@ -517,10 +526,8 @@ async function battleCmd(sub, args) {
   if (r.status !== 200) return toast(r.json.error || "Sem conexão.");
   applyServer(r.json);
   const out = r.json.outcomes?.[0];
-  if (out?.msg) toast(out.msg);
-  aqUi.battle = out?.battle || null;
-  // Toca o resultado quando a animação da batalha termina (0,45 s por golpe, como no aquaui).
-  if (aqUi.battle && state.prefs?.sndBoss !== false) setTimeout(() => sound.play(aqUi.battle?.won ? "victory" : "defeat"), Math.min(40, aqUi.battle.log.length) * 180);
+  if (out?.battle?.log?.length) showBattle(out.battle, sub === "train" ? "🎯 Treino" : sub === "tower" ? "🗼 Torre" : `👑 ${escape(fish[out.battle.foe?.[0]?.id]?.name || "Chefe")}`);
+  else if (out?.msg) toast(out.msg);
   contentDirty = true;
   render();
 }
@@ -644,7 +651,8 @@ function runCommand(a, id = "", args = null) {
 // Comemora o que o jogador acabou de conquistar.
 function cheer(a, res) {
   if (!res?.ok) return;
-  if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
+  if (a === "travel") voyage({ img: plateFor(state.area), name: areas[state.area][0], sub: `${geo[state.area].flag} ${geo[state.area].country}`, boat: state.boat ? boatStyle(state.boat) : "" });
+  else if (a === "breed") party({ img: "assets/art/ui-breed.webp", title: "🥚 Nasceu um filhote!", sub: fish[state.aqua?.list?.at(-1)?.id]?.name || "", bits: "🥚✨🐟" });
   else if (a === "rio-act") { const d = ACTS[(state.campaign | 0) - 1]; if (d) party({ img: `assets/art/rio/ato-${d.id}.webp`, title: `✅ ${d.title}`, bits: "🪙⚪🌿" }); }
 }
 let jobSeen = null;
@@ -1040,9 +1048,11 @@ function vipBadge() {
   const d = Math.ceil(left / 86400000);
   return `<button class="vip-badge on${d <= 3 ? " low" : ""}" data-action="vip-info" title="VIP até ${new Date(exp).toLocaleDateString("pt-BR")}">👑 <b>VIP ativo</b><small>faltam ${d} dia${d > 1 ? "s" : ""}</small></button>`;
 }
+mountIconDefs();
+const perkIcons = () => `<ul class="perk-icons">${[["hook", "Puxa sozinho"], ["xp", "+20% XP"], ["coin", "+20% ouro"], ["scale", "Peixes +5%"], ["medal", "Selo VIP"]].map(([i, t]) => `<li>${gi(i, 30)}<b>${t}</b></li>`).join("")}</ul>`;
 function vipInfo() {
   const exp = entitlements().vip || 0, on = exp > Date.now();
-  modal(`<span class="tag">👑 VIP</span><h2>${on ? "Você é VIP" : "Você ainda não é VIP"}</h2>${on ? `<p>Seu VIP vale até <b>${new Date(exp).toLocaleString("pt-BR")}</b> (${Math.ceil((exp - Date.now()) / 86400000)} dias). O VIP é por tempo: renove para continuar.</p>` : '<p class="muted">O VIP é por tempo (ex.: 30 dias), nunca vitalício.</p>'}<ul class="vip-perks">${["🎣 Captura automática: não precisa clicar em PUXAR", ...vipPerks].map((p) => `<li>${p}</li>`).join("")}</ul><p><button class="primary" data-action="vip-shop">${on ? "Renovar VIP" : "Ver planos VIP"}</button></p>`);
+  modal(`<div class="shop-hero vip" style="background-image:url('assets/art/loja/vip.webp')"><h2>👑 VIP</h2><span>${on ? `✓ até ${new Date(exp).toLocaleDateString("pt-BR")}` : "30 dias"}</span></div>${perkIcons()}<p><button class="primary wide" data-action="vip-shop">${on ? "Renovar VIP" : "Ver planos VIP"}</button></p>`);
 }
 document.addEventListener("click", (e) => {
   const lb = e.target.closest("[data-lang]");

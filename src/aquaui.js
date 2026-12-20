@@ -261,7 +261,7 @@ function arenaTab(s, a) {
   const ar = aqUi.arena;
   if (!ar) return `<section><p>Carregando arena…</p><button data-action="aq-arena-load">Atualizar</button></section>`;
   if (ar.error) return `<section><p>${esc(ar.error)}</p><button data-action="aq-arena-load">Tentar de novo</button></section>`;
-  const me = ar.me, f = aqUi.fight;
+  const me = ar.me;
   const wr = me.fights ? Math.round((me.wins / me.fights) * 100) : 0;
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("arena", 24)} ARENA · ${esc(ar.season)}</span><span class="chip">${gi("crown", 14)} ${esc(me.tier.name)} ${esc(me.tier.div)}</span></div>
     <div class="arena-stats"><span class="chip big" title="Elo">${gi("ranking", 18)} <b>${me.elo}</b></span><span class="chip big" title="Lutas restantes hoje">${gi("sword", 18)} <b>${me.left}</b></span>${me.titles?.length ? `<span class="chip big" title="${me.titles.map(esc).join(", ")}">${gi("medal", 18)} <b>${me.titles.length}</b></span>` : ""}</div>
@@ -269,23 +269,12 @@ function arenaTab(s, a) {
     ${me.reward ? `<button class="primary" data-action="aq-arena-claim">${gi("chest", 18)} ${me.reward.scales} · ${me.reward.perola} · ${fmt(me.reward.gold)}</button>` : ""}
     <div class="def-row" title="Defesa registrada">${gi("tower", 18)}${me.defense ? me.defense.map((d) => `<span class="aq-sprite" title="${esc(fish[d.id].name)} nv ${d.lv}">${fishThumb(d.id)}<small>${d.lv}</small></span>`).join("") : '<small class="muted">—</small>'}</div>
     <div class="icon-row"><button data-action="aq-arena-def" title="Registrar time atual como defesa">${gi("tower", 18)} Defesa</button><button class="primary" data-action="aq-arena-fight" ${me.defense ? "title=\"Lutar na arena\"" : "disabled title=\"Registre sua Defesa primeiro (botão ao lado)\""}>${gi("sword", 18)} Lutar</button><button data-action="aq-arena-load" title="Atualizar" aria-label="Atualizar">⟳</button></div>
-    ${f ? `<div class="aq-fight"><b>${f.won ? "Vitória" : "Derrota"} contra ${esc(f.foe)}</b>${f.log.slice(0, 30).map((l) => `<div><small>${l.side === "A" ? "Você" : "Rival"}: ${esc(fish[l.atk].name)} → ${esc(fish[l.def].name)} −${l.dmg}${l.ko ? " · nocaute" : ""}</small></div>`).join("")}</div>` : ""}
   </section>
   <section><div class="section-title">RANKING</div><table class="aq-stats">${ar.top.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name || "?")}</td><td>${p.elo}</td><td>${esc(p.tier.name)} ${esc(p.tier.div)}</td><td>poder ${fmt(p.power)}</td></tr>`).join("") || "<tr><td>Ninguém registrou defesa ainda.</td></tr>"}</table></section>`;
 }
 
 
-export function battleLog(b) {
-  if (!b) return "";
-  const mine = [...new Set(b.log.filter((l) => l.side === "A").map((l) => l.atk))], foes = b.foe.map((f) => f.id);
-  const ko = new Set(b.log.filter((l) => l.ko).map((l) => l.def));
-  const steps = b.log.slice(0, 40), d = 0.18;
-  const end = (steps.length * d).toFixed(2);
-  return `<div class="aq-battle ${b.won ? "won" : "lost"}">
-    <div class="aq-sides"><div class="side a">${mine.map((id) => `<span class="aq-body ${ko.has(id) ? "will-ko" : ""}" style="--end:${end}s">${fishThumb(id)}</span>`).join("")}</div><b class="vs">VS</b><div class="side b">${foes.map((id) => `<span class="aq-body ${ko.has(id) ? "will-ko" : ""}" style="--end:${end}s">${fishThumb(id)}</span>`).join("")}</div></div>
-    <div class="aq-steps">${steps.map((l, i) => `<div class="${l.side === "A" ? "me" : "foe"}${l.ko ? " ko" : ""}" style="animation-delay:${(i * d).toFixed(2)}s"><span>${l.side === "A" ? "🗡" : "🛡"}</span> ${esc(fish[l.atk].name)} → ${esc(fish[l.def].name)} <b>−${fmt(l.dmg)}</b>${l.ko ? " 💥 nocaute" : ""}</div>`).join("")}</div>
-    <div class="aq-result" style="animation-delay:${end}s">${b.won ? "🏆 VITÓRIA!" : "💀 DERROTA"}</div></div>`;
-}
+export { battleLog } from "./battleview.js";
 const relicOwned = (a) => Object.keys(a.items).find((k) => /^rel\d+$/.test(k) && a.items[k] > 0) || "";
 function bossTab(s, a) {
   const team = A.snapshot(s), fichas = a.items.ficha || 0;
@@ -309,7 +298,7 @@ function bossTab(s, a) {
       <button class="primary" data-action="aq-boss:${b.id}" ${fichas > 0 && team.length ? "" : "disabled"}>⚔ Lutar ${reqChips(req)}</button></div>`;
   }).join("");
   return `<section class="aq-panel"><div class="aq-head"><span>${gi("crown", 24)} CHEFES</span><span class="bhead"><span title="Fichas de chefe">${gi("ticket", 18)} <b>${fichas}</b></span><span title="Chefes vencidos">🏆 <b>${a.stats.bosses || 0}</b></span><button class="aq-help" title="${help}" aria-label="${help}">?</button></span></div>
-  <div class="aq-grid bgrid">${cards}</div>${battleLog(aqUi.battle)}</section>`;
+  <div class="aq-grid bgrid">${cards}</div></section>`;
 }
 function towerTab(s, a) {
   const tw = a.tower || { day: "", best: 0, weekBest: 0, floor: 0 }, today = new Date().toISOString().slice(0, 10), done = tw.day === today;
@@ -320,7 +309,7 @@ function towerTab(s, a) {
 }
 function trainTab(s, a) {
   const tr = aqUi.train;
-  return `<section class="aq-panel"><div class="aq-head"><span>${gi("target", 24)} TREINO</span><small>sem custo, sem XP, não perde vida</small></div><p>Teste seu time contra 5 peixes de <label>nível <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label> do <label>ponto <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label> <button data-action="aq-train">Lutar</button></p>${battleLog(aqUi.battle)}</section>`;
+  return `<section class="aq-panel"><div class="aq-head"><span>${gi("target", 24)} TREINO</span><small>sem custo, sem XP, não perde vida</small></div><p>Teste seu time contra 5 peixes de <label>nível <input id="aq-train-lv" type="number" min="1" max="500" value="${tr.lv}" class="qty"></label> do <label>ponto <select id="aq-train-area">${C.huntZones.map((z) => `<option value="${z.id}" ${tr.area === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select></label> <button data-action="aq-train">Lutar</button></p></section>`;
 }
 // Calculadora (janela): escolhe espécie, genes, qualidade, pureza e brilhante; mostra nota, fase futura e combate.
 const ROMAN = ["I", "II", "III", "IV", "V"];

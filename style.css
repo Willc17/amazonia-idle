@@ -3313,3 +3313,70 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .tour-body { padding: 12px 8px 0; } .tour-body p { font-size: 18px !important; }
 @media (max-width: 640px) { .tour-art { aspect-ratio: 16 / 5; } .tour-art img { width: 50px; height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .tab-in, .catch-show, .catch-show * { animation: none !important; } .cs-bub, .porto video { display: none; } }
+
+/* ===== Mapa, batalhas e loja ilustrados ===== */
+.sea-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sea-route path { fill: none; stroke: #ffe9a8; stroke-width: .7; stroke-linecap: round; stroke-dasharray: .1 1.9; animation: sr-dash 1.2s linear infinite; }
+.sr-boat { font-size: 5px; text-anchor: middle; offset-rotate: 0deg; animation: sr-go 5s ease-in-out infinite; }
+@keyframes sr-dash { to { stroke-dashoffset: -2; } }
+@keyframes sr-go { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.mn-pic { width: 34px; height: 34px; flex: none; border-radius: 50%; background: center / cover; border: 2px solid #e8c57f; }
+.map-node.locked .mn-pic { filter: grayscale(1) brightness(.6); }
+.region-hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px; min-height: 150px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid #e8c57f66; background: center / cover; box-shadow: inset 0 -70px 50px -20px #061416e6, 0 6px 18px #0007; }
+.region-hero .region-title { margin: 0; font-size: 24px; text-shadow: 0 2px 6px #000; }
+.rh-chips { display: flex; gap: 6px; } .rh-chips i { font-style: normal; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: #061416cc; }
+.mi-cover { aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: 10px; background: center 30% / cover; border: 1px solid #e8c57f55; }
+.voyage { position: fixed; left: 50%; top: 24%; z-index: 8000; width: min(86vw, 420px); translate: -50% 0; display: grid; justify-items: center; padding: 8px 8px 12px; overflow: hidden; pointer-events: none; border-radius: 18px; border: 2px solid #ffd24a; background: linear-gradient(#17393c, #0b2226); box-shadow: 0 12px 40px #000a; animation: vy-card 2.4s ease both; }
+.voyage b { font: 700 22px Georgia, serif; color: #ffe08a; } .voyage small { font-size: 15px; }
+.vy-art { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: center 30% / cover; margin-bottom: 6px; }
+.voyage .vy-boat { position: absolute; left: 50%; top: 42%; width: 130px; height: 70px; margin-left: -65px; background-repeat: no-repeat; font-size: 48px; text-align: center; animation: vy-go 2.2s ease-in-out both; }
+@keyframes vy-card { 0% { opacity: 0; transform: translateY(14px) scale(.95); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vy-go { from { transform: translateX(-230px) rotate(-3deg); } 50% { transform: translateX(0) rotate(2deg); } to { transform: translateX(230px) rotate(-2deg); } }
+
+.bt { display: grid; gap: 8px; }
+.bt-stage, .bt-end { grid-area: 1 / 1; border-radius: 14px; background: center / cover; border: 1px solid #e8c57f66; overflow: hidden; }
+.bt-stage { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 250px; padding: 14px; }
+.bt-side { flex: 1; display: grid; gap: 10px; justify-items: start; } .bt-side.b { justify-items: end; }
+.bt-f { position: relative; width: min(110px, 26vw); } .bt-side .bt-f:nth-child(even) { margin-inline: 26px; }
+.bt-body { display: block; filter: drop-shadow(0 4px 4px #0008); } .bt-body .fish-thumb { width: 100%; height: 52px; }
+.bt-side.b .fish-thumb { transform: scaleX(-1); }
+.bt-vs { font: 900 24px Georgia, serif; color: #ffd76a; text-shadow: 0 2px 6px #000; }
+.bt-n { position: absolute; top: 4px; font: 900 17px system-ui; color: #fff; text-shadow: 0 0 4px #c22a2a, 0 2px 3px #000; opacity: 0; animation: bt-num .7s ease-out both; }
+.bt-end { z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px; box-shadow: inset 0 -90px 60px -20px #061416e6; animation: bt-end .5s ease-out both; }
+.bt-end b { font: 900 32px Georgia, serif; color: #ffe08a; text-shadow: 0 2px 8px #000; } .bt.lost .bt-end b { color: #d5e2ea; }
+.bt-got { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .bt-got i { font-style: normal; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #061416d9; border: 1px solid #ffd24a88; }
+.bt-log summary { cursor: pointer; } .bt-log > div { font-size: 13px; padding: 2px 6px; } .bt-log .foe { color: #ffb3a8; }
+@keyframes bt-hit { 40% { transform: translateX(46px) scale(1.08); } } @keyframes bt-hitb { 40% { transform: translateX(-46px) scale(1.08); } }
+@keyframes bt-ko { to { opacity: .25; transform: translateY(26px) rotate(170deg); } }
+@keyframes bt-num { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes bt-end { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+.shop-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; min-height: 170px; padding: 12px; border-radius: 14px; border: 1px solid #e8c57f66; background: center / cover; box-shadow: inset 0 -80px 50px -20px #061416e6, 0 6px 18px #0007; }
+.shop-hero :is(h2, h3) { margin: 0; font: 700 28px Georgia, serif; color: #ffe08a; text-shadow: 0 2px 6px #000; }
+.shop-hero > span { font-weight: 700; padding: 5px 11px; border-radius: 99px; background: #061416d9; }
+.perk-icons { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 !important; padding: 0; }
+.perk-icons li { display: grid; justify-items: center; gap: 4px; min-width: 88px; padding: 8px; border-radius: 12px; background: #13262b; border: 1px solid #e8c57f44; font-size: 13px; }
+.diamond-shop .vip-tile { display: block; text-align: center; margin: 14px 0; } .vip-tile .shop-hero { text-align: left; } .vip-tile > button { min-width: 220px; margin-left: 10px; }
+.pack-art { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: center / cover; transition: transform .2s; }
+.tile.pack:hover .pack-art { transform: scale(1.05); } .tile.pack .lv { font-size: 18px; }
+.tile.pack.p5 { border-color: #ffd24a; box-shadow: 0 0 16px #ffd24a44; }
+.boost-head { display: flex; align-items: center; gap: 10px; } .boost-head .pack-art { width: 72px; }
+.boost-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } .boost-chips i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 7px; border-radius: 99px; background: #061416aa; }
+.shop-terms summary { cursor: pointer; padding: 8px 0; }
+.pass-hero .pass-day { background: #061416d9; } .pass-hero .big { margin-left: auto; }
+.pass-key { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .pass-key span { padding: 3px 10px; border-radius: 99px; background: #0005; } .pass-key .prem { border: 1px solid #ffd24a88; }
+.pass-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.pd { position: relative; display: grid; align-content: space-between; gap: 6px; padding: 30px 8px 8px; border-radius: 12px; border: 1px solid #ffffff22; background: linear-gradient(#183a3c, #0f2729); }
+.pd-n { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 99px; background: #ffffff1f; }
+.pd.big { border: 2px solid #ffd24a; background: linear-gradient(#4a3a18, #1d2a22); } .pd.done { opacity: .55; }
+.pd.today { border: 2px solid #9fe3a0; box-shadow: 0 0 14px #9fe3a088; } .pd.today .pd-n { background: #9fe3a0; color: #0b2a20; }
+.pd-vip { display: flex; align-items: center; gap: 4px; padding-top: 6px; border-top: 1px dashed #ffd24a66; }
+.rw { display: flex; flex-wrap: wrap; gap: 2px 8px; } .rw i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-weight: 700; font-size: 13px; }
+@media (max-width: 760px) { .pass-days { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .bt-stage { padding: 8px; } .bt-body .fish-thumb { height: 40px; } .mn-pic { width: 26px; height: 26px; } .diamond-shop .tile-grid { grid-template-columns: 1fr 1fr; } .region-hero { min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { .sea-route path, .vy-boat, .voyage, .bt *, .bt-n { animation: none !important; } .sr-boat { animation: none; offset-distance: 50%; } .bt-n { display: none; } .bt-end { grid-area: auto; min-height: 190px; } .bt-f.ko { opacity: .35; } .pack-art { transition: none; } }
+.countries { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 0 10px; align-items: start; }
+.country-block:has(.spot-inline), .country-block:has(.spot-card ~ .spot-card) { grid-column: 1 / -1; }
+.country-block:only-child { grid-column: 1 / -1; }
+.pass-hero { min-height: 240px; background-position: center 60%; } .shop-hero.vip { min-height: 220px; background-position: center 75%; }
+.pd { align-content: start; } .pd-vip { margin-top: auto; } .pd .rw { min-height: 24px; }
+.sea-route { z-index: 3; } .sr-boat { font-size: 6px; filter: drop-shadow(0 .6px .6px #000); }

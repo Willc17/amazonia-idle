@@ -96,7 +96,15 @@ export function fieldPanel(s, an) {
 export const regionPins = [
   [29, 53], [24, 58], [28, 67], [17, 28], [13, 41], [48, 27], [53, 56], [71, 44], [83, 33], [85, 69],
 ];
-const plateFor = (i) =>
+export const regionCover = (i) => `assets/art/wiki/regiao-${regionOf(i)}.webp`;
+// Rota do barco entre o continente atual e o escolhido (curva em coordenadas 0–100 do mapa).
+function seaRoute(from, to) {
+  if (from === to) return "";
+  const [x1, y1] = continents[from].pin, [x2, y2] = continents[to].pin, cx = (x1 + x2) / 2, cy = Math.min(92, (y1 + y2) / 2 + 14 + Math.abs(x2 - x1) / 8);
+  const d = `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`;
+  return `<svg class="sea-route" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><text class="sr-boat" style="offset-path:path('${d}')">⛵</text></svg>`;
+}
+export const plateFor = (i) =>
   i >= 10 ? `assets/art/spots/spot-${i}.jpg` : `assets/art/${["fishing-ground", "lake-ground", "stream-ground", "flood-ground", "channel-ground", "expedition-ground", "flood-ground", "channel-ground", "stream-ground", "expedition-ground"][i]}.webp`;
 export function worldMapView(s, selected, lv, an) {
   const sel = selected ?? s.area,
@@ -115,7 +123,7 @@ export function worldMapView(s, selected, lv, an) {
         here = ids.includes(s.area),
         [x, y] = ct.pin;
       const st = here ? "here" : opened ? "open" : lv >= minLv ? "ready" : "locked";
-      return `<button class="map-node ${st} ${ci === cont ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${ids.find((i) => s.unlocked.includes(i)) ?? ids[0]}" aria-label="${ct.name}, a partir do nível ${minLv}"><b>${st === "locked" ? "🔒" : opened + "/" + ids.length}</b><span>${ct.name}<small>Nv ${minLv}+ · ${new Set(ids.map((i) => geo[i].country)).size} países</small></span></button>`;
+      return `<button class="map-node ${st} ${ci === cont ? "sel" : ""}" style="left:${x}%;top:${y}%" data-action="analyze:${ids.find((i) => s.unlocked.includes(i)) ?? ids[0]}" aria-label="${ct.name}, a partir do nível ${minLv}"><i class="mn-pic" style="background-image:url('${regionCover(ids[0])}')"></i><b>${st === "locked" ? "🔒" : opened + "/" + ids.length}</b><span>${ct.name}<small>Nv ${minLv}+ · ${new Set(ids.map((i) => geo[i].country)).size} países</small></span></button>`;
     })
     .join("");
   const ids = areas.map((_, i) => i).filter((i) => continentOf(i) === cont),
@@ -135,9 +143,9 @@ export function worldMapView(s, selected, lv, an) {
     })
     .join("");
   return `<section class="panel world-map-panel"><div class="view-heading"><div><span class="tag">🌍 MAPA</span></div><small class="muted"></small><div class="pbar gold" style="min-width:220px" title="Pontos abertos"><i style="width:${(s.unlocked.length / areas.length) * 100}%"></i><span>📍 ${s.unlocked.length}/${areas.length}</span></div></div>
-<div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${pins}</div>
-<h3 class="region-title">${continents[cont].name} · ${countries.length} países</h3>${cards}</div>
-<aside class="map-info"><span class="tag">⭐ Nv ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${countryBadge(geo[sel])} ${geo[sel].country} · ${geo[sel].biome}</p><span class="tip" title="${a[3]}">ⓘ</span>
+<div class="world-map-wrap"><div><div class="world-map globe"><span class="map-village" style="left:${regionPins[0][0]}%;top:${regionPins[0][1] - 7}%">🏠 Porto das Águas</span>${seaRoute(continentOf(s.area), cont)}${pins}</div>
+<div class="region-hero" style="background-image:url('${regionCover(sel)}')"><h3 class="region-title">${continents[cont].name}</h3><span class="rh-chips"><i>🌍 ${countries.length}</i><i>📍 ${ids.filter((i) => s.unlocked.includes(i)).length}/${ids.length}</i><i>📖 ${fish.filter((f) => continentOf(f.area) === cont && s.records[f.id]).length}/${fish.filter((f) => continentOf(f.area) === cont).length}</i></span></div><div class="countries">${cards}</div></div>
+<aside class="map-info"><div class="mi-cover" style="background-image:url('${plateFor(sel)}')"></div><span class="tag">⭐ Nv ${a[1]}</span><h3>${a[0]}</h3><p class="geo-line">${countryBadge(geo[sel])} ${geo[sel].country} · ${geo[sel].biome}</p><span class="tip" title="${a[3]}">ⓘ</span>
 <div class="mini-stats"><div><b>${fmt(an.xpH)}</b>${M("xp","XP/h")}</div><div><b>${fmt(an.coinsH)}</b>${M("coin","ouro/h")}</div><div><b>${Math.round(an.captureRate * 100)}%</b>${M("target","captura")}</div></div>
 <small class="auto-group-title">🐟 ${pool.length}</small><div class="map-fish">${pool
     .map((f) => {

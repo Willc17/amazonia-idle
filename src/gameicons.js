@@ -64,3 +64,9 @@ export function gi(name, size = 28, color = "") {
   return `<svg class="gi gi-${name}" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs>${defs}</defs><g class="gi-b">${body}</g></svg>`;
 }
 export const ICON_NAMES = Object.keys(ICONS);
+// Gradientes de todos os ícones num SVG sempre visível no início da página. Sem ele, um ícone repetido
+// dentro de um painel escondido (display:none) "rouba" o gradiente e os outros ficam pretos no celular.
+export function mountIconDefs() {
+  if (typeof document === "undefined" || !document.body?.insertAdjacentHTML) return;
+  document.body.insertAdjacentHTML("afterbegin", `<svg id="gi-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(ICONS).map((i) => i[0]).join("")}</defs></svg>`);
+}

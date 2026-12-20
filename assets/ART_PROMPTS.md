@@ -126,3 +126,6 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - cena/{dourado,albino,encantado,epico}.webp: folha 2×2 do Flow, fundos subaquáticos sem peixe (o peixe capturado entra por cima, no código).
 - cena/{pescar,puxar,premios,equipe}.webp: folha 2×2 do Flow para o tutorial.
 - wiki/lendario.webp: substituída por pirarucu dourado saltando (Flow).
+- batalha/{rio,gelo,recife,lotus}.webp: folha 2×2 do Flow (20/12/2026), arenas subaquáticas vazias; os peixes entram por código.
+- batalha/{vitoria,derrota}.webp e loja/{vip,passe}.webp: folha 2×2 do Flow, sem pessoas.
+- loja/pacote-1..5.webp e loja/boosts.webp: folha 3×2 do Flow (punhado, bolsa, baú, baú dourado, arca, poções).

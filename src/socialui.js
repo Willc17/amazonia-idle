@@ -7,6 +7,7 @@ import * as C from "./companions.js";
 import * as A from "./aquarium.js";
 import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
 import { cosmetic } from "./cosmetics.js";
+import { ITEM_IC } from "./aquaui.js";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
 export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", itemF: "todos", profile: "" };
@@ -22,17 +23,25 @@ export const SUBS = [
 // Quais dados cada sub-aba precisa buscar no servidor.
 export const NEEDS = { votar: ["vote"], chefe: ["wboss"], ranking: ["ranking"], perfil: ["profile"], amigos: ["friends"], chat: ["chat"], guilda: ["guild"], torneios: ["tourney"], itens: ["items"] };
 
+// Prêmio em ícones; o texto completo fica no título.
+const short = (n) => (n >= 1e6 ? n / 1e6 + "M" : n >= 1000 ? (n / 1000).toLocaleString("pt-BR") + "k" : n);
+export function rewardIcons(r) {
+  const it = [];
+  if (r.coins) it.push(["coin", r.coins]);
+  if (r.gems) it.push(["pearl", r.gems]);
+  if (r.mat) it.push(["wood", r.mat]);
+  if (r.scales) it.push(["scale", r.scales]);
+  for (const [k, n] of Object.entries(r.items || {})) it.push([ITEM_IC[k] || "box", n]);
+  return `<span class="rw" title="${esc(describeReward(r))}" aria-label="${esc(describeReward(r))}">${it.map(([ic, n]) => `<i>${gi(ic, 22)}${short(n)}</i>`).join("")}</span>`;
+}
 function passTab(s, vip) {
   const st = passStatus(s, Date.now());
   const tomorrow = Date.parse(st.today + "T00:00:00Z") + 86400000 - Date.now();
-  const cur = st.claimedToday ? st.next : st.next;
-  return `<section class="pass"><div class="pass-head"><div class="pass-day"><small>DIA</small><b>${cur}</b><small>de 30</small></div>
-    <div><p>🔥 Sequência: <b>${st.streak}</b> · ciclo ${st.cycle} · ${st.count} resgates no total</p>
-    <p>${st.claimedToday ? `Próximo dia libera em <b>${left(tomorrow)}</b>` : `<button class="big" data-action="pass">Resgatar dia ${st.next}</button>`}</p>
-    <p class="muted">A sequência zera se você pular um dia. A trilha premium é liberada para VIP ativo${vip ? " (você é VIP ✓)" : ""}.</p></div></div>
-    <div class="pass-grid"><b>GRÁTIS</b><b></b><b>PREMIUM (VIP)</b>${PASS_REWARDS.map((r) => {
+  return `<section class="pass"><div class="shop-hero pass-hero" style="background-image:url('assets/art/loja/passe.webp')"><div class="pass-day"><small>DIA</small><b>${st.next}</b><small>de 30</small></div><span title="Sequência: zera se você pular um dia">🔥 ${st.streak}</span><span title="Resgates no total">🎁 ${st.count}</span>${st.claimedToday ? `<span title="Próximo dia">⏳ ${left(tomorrow)}</span>` : `<button class="big" data-action="pass">🎁 Resgatar dia ${st.next}</button>`}</div>
+    <div class="pass-key"><span>🎁 Grátis</span><span class="prem">👑 VIP ${vip ? "✓" : "🔒"}</span><span>🔥 Pulou um dia, zera</span></div>
+    <div class="pass-days">${PASS_REWARDS.map((r) => {
       const done = r.day < st.next || (st.claimedToday && r.day === st.next), today = r.day === st.next;
-      return `<div class="pass-cell${done ? " done" : ""}${today ? " today" : ""}${r.big ? " big" : ""}">${esc(describeReward(r.free))}${done ? " ✓" : ""}</div><div class="pass-num${today ? " today" : ""}">${r.day}</div><div class="pass-cell prem${done && vip ? " done" : ""}${r.big ? " big" : ""}">${esc(describeReward(r.premium))}${done ? (vip ? " ✓" : " ✕") : vip ? "" : " 🔒"}</div>`;
+      return `<div class="pd${done ? " done" : ""}${today ? " today" : ""}${r.big ? " big" : ""}"><b class="pd-n">${done ? "✓" : r.day}</b>${rewardIcons(r.free)}<div class="pd-vip">👑 ${rewardIcons(r.premium)}</div></div>`;
     }).join("")}</div></section>`;
 }
 function voteTab(d, me) {
@@ -145,6 +154,6 @@ export function socialScreen(s, { online, vip, me }) {
     : soc.sub === "torneios" ? tourneyTab(d.tourney)
     : soc.sub === "itens" ? itemsTab(s, d.items)
     : passTab(s, vip);
-  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${sceneBanner(soc.sub)}${body}</div>`;
+  return `<div class="aq-root"><nav class="aq-tabs soc-tabs" role="tablist">${SUBS.map(([id, n]) => `<button role="tab" aria-selected="${soc.sub === id}" data-action="soc-sub:${id}" class="${soc.sub === id ? "active" : ""}"><span class="ic">${gi(SOC_IC[id], 30)}</span><span>${n}</span></button>`).join("")}</nav>${soc.sub === "passe" ? "" : sceneBanner(soc.sub)}${body}</div>`;
 }
 export { cosmetic };

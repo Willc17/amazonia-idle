@@ -141,5 +141,14 @@ export const extraTranslations = {
   "🏆 Piraíba derrotada!":"🏆 Piraíba defeated!",
   "Toque em":"Tap", "Abra":"Open",
   "★ LENDÁRIO ★":"★ LEGENDARY ★", "◆ ÉPICO ◆":"◆ EPIC ◆", "✦ DOURADO ✦":"✦ GOLDEN ✦", "🤍 ALBINO 🤍":"🤍 ALBINO 🤍", "🔮 ENCANTADO 🔮":"🔮 ENCHANTED 🔮",
-  "☁️ Progresso salvo":"☁️ Progress saved", "📱 Qualquer aparelho":"📱 Any device", "🤝 Mercado":"🤝 Market", "🎣 Pescar é grátis":"🎣 Fishing is free", "🐟 1000 espécies":"🐟 1000 species", "🏠 Melhore casa e barco":"🏠 Upgrade house and boat"
+  "☁️ Progresso salvo":"☁️ Progress saved", "📱 Qualquer aparelho":"📱 Any device", "🤝 Mercado":"🤝 Market", "🎣 Pescar é grátis":"🎣 Fishing is free", "🐟 1000 espécies":"🐟 1000 species", "🏠 Melhore casa e barco":"🏠 Upgrade house and boat",
+  "VITÓRIA!":"VICTORY!",
+  "DERROTA":"DEFEAT",
+  "Puxa sozinho":"Auto pull",
+  "+20% ouro":"+20% gold",
+  "Peixes +5%":"Fish +5%",
+  "Selo VIP":"VIP badge",
+  "📜 Regras, pagamento e reembolso":"📜 Rules, payment and refunds",
+  "🔥 Pulou um dia, zera":"🔥 Skip a day, it resets",
+  "Golpe a golpe":"Blow by blow"
 };

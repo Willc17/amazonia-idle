@@ -17,7 +17,7 @@ import { trophySlots, isRecordTrophy } from "./trophies.js";
 import { worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js";
 import { gemShop } from "./market.js";
 import { founderTiers, supportTerms, supportUrl } from "./support.js";
-import { diamondPacks, shopItems, vipPerks, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js";
+import { diamondPacks, shopItems, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js";
 import { cloudReady, cloudToken } from "./cloud.js";
 
 const left = (until) => {
@@ -26,6 +26,10 @@ const left = (until) => {
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
   return h >= 48 ? Math.floor(h / 24) + " dias" : h + "h" + String(m).padStart(2, "0");
 };
+// Ícones do que cada boost dá (o texto completo fica no título do cartão).
+const BOOST = { xp: [["xp", "+50%"]], gold: [["coin", "+50%"]], quality: [["scale", "+15%"]], combo: [["xp", "+50%"], ["coin", "+50%"], ["scale", "+15%"]], xshare: [["team", "+5% XP"]] };
+const boostChips = (i) => `<span class="boost-chips">${(BOOST[i.kind] || []).map(([ic, t]) => `<i>${gi(ic, 18)} ${t}</i>`).join("")}${i.ms ? `<i>⏱ ${i.ms / 3600000}h</i>` : ""}</span>`;
+const vipChips = `<ul class="perk-icons">${[["hook", "Puxa sozinho"], ["xp", "+20% XP"], ["coin", "+20% ouro"], ["scale", "Peixes +5%"], ["medal", "Selo VIP"]].map(([i, t]) => `<li>${gi(i, 30)}<b>${t}</b></li>`).join("")}</ul>`;
 function diamondShop() {
   const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
   const w = walletView(), e = entitlements(), m = premiumMult();
@@ -44,17 +48,17 @@ function diamondShop() {
     .join("");
   return `<section class="panel diamond-shop"><h2>${pix("fragment", "blue big")} Loja de diamantes ${m.vip ? '<span class="tag vip">VIP</span>' : ""}<small class="muted">${logged && w.diamonds !== null ? "você tem " + fmt(w.diamonds) + " diamantes" : ""}</small>${logged ? ' <button class="mini" data-action="dia-refresh">Atualizar</button>' : ""}</h2>${SHOP_TEST_MODE ? '<p class="shop-note test-mode"><b>Beta: loja em modo de teste.</b> Nenhum valor é cobrado. Para testar, pague com o cartão 4242 4242 4242 4242, validade futura e CVC 123. Saldos de teste podem ser zerados no lançamento.</p>' : ""}${status}${active ? `<div class="chips">${active}</div>` : ""}
 <h3>Pacotes de diamantes <small class="muted">Pix ou cartão</small></h3><div class="tile-grid">${diamondPacks
-    .map((p) => `<div class="tile">${pix("fragment", "blue huge")}<h4>${fmt(p.diamonds)}${p.bonus ? ` <small class="bonus">+${fmt(p.bonus)} bônus</small>` : ""}</h4><span class="lv">${brl(p.cents)}</span><button data-action="dia-pack:${p.id}" ${logged ? "" : "disabled"}>Pix ou cartão</button>${CRYPTO_OPEN ? `<button data-action="dia-usdt:${p.id}" ${logged ? "" : "disabled"}>USDT (Solana)</button>` : ""}</div>`)
+    .map((p, n) => `<div class="tile pack p${n + 1}"><span class="pack-art" style="background-image:url('assets/art/loja/pacote-${n + 1}.webp')"></span><h4>${pix("fragment", "blue")} ${fmt(p.diamonds)}${p.bonus ? ` <small class="bonus">+${fmt(p.bonus)} bônus</small>` : ""}</h4><span class="lv">${brl(p.cents)}</span><button data-action="dia-pack:${p.id}" ${logged ? "" : "disabled"}>Pix ou cartão</button>${CRYPTO_OPEN ? `<button data-action="dia-usdt:${p.id}" ${logged ? "" : "disabled"}>USDT (Solana)</button>` : ""}</div>`)
     .join("")}</div>
-<h3>Boosts</h3><div class="tile-grid">${shopItems
+<h3 class="boost-head"><span class="pack-art" style="background-image:url('assets/art/loja/boosts.webp')"></span>Boosts</h3><div class="tile-grid">${shopItems
     .filter((i) => i.kind !== "vip" && i.kind !== "cosmetic")
-    .map((i) => `<div class="tile">${pix(i.icon, "big")}<h4>${i.name}</h4><p>${i.text}</p><span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button>${need(i.price)}</div>`)
+    .map((i) => `<div class="tile" title="${i.text}">${pix(i.icon, "big")}<h4>${i.name}</h4>${boostChips(i)}${i.kind === "xshare" ? `<p>${i.text}</p>` : ""}<span class="lv">${pix("fragment", "blue")} ${i.price}</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>Ativar</button>${need(i.price)}</div>`)
     .join("")}</div>
-<h3>VIP</h3><div class="tile vip-tile">${pix("trophy", "huge")}<ul>${vipPerks.map((v) => `<li>${v}</li>`).join("")}</ul>${shopItems
+<div class="vip-tile"><div class="shop-hero vip" style="background-image:url('assets/art/loja/vip.webp')"><h3>👑 VIP</h3></div>${vipChips}${shopItems
     .filter((i) => i.kind === "vip")
     .map((i) => `<span class="lv">${pix("fragment", "blue")} ${i.price} · 30 dias</span><button data-action="dia-buy:${i.id}" ${can(i.price) ? "" : "disabled"}>${e.vip > Date.now() ? "Renovar" : "Ser VIP"}</button>${need(i.price)}`)
     .join("")}</div>
-<ul class="founder-terms">${shopTerms.map((t) => `<li>${t}</li>`).join("")}</ul>${logged && w.ledger.length ? `<details><summary>Histórico</summary><ul class="ledger">${w.ledger.map((l) => `<li>${new Date(l.at).toLocaleString("pt-BR")} · ${l.type}${l.item ? " " + l.item : ""} · ${l.diamonds > 0 ? "+" : ""}${l.diamonds} diamantes</li>`).join("")}</ul></details>` : ""}</section>`;
+<details class="shop-terms"><summary>📜 Regras, pagamento e reembolso</summary><ul class="founder-terms">${shopTerms.map((t) => `<li>${t}</li>`).join("")}</ul></details>${logged && w.ledger.length ? `<details><summary>Histórico</summary><ul class="ledger">${w.ledger.map((l) => `<li>${new Date(l.at).toLocaleString("pt-BR")} · ${l.type}${l.item ? " " + l.item : ""} · ${l.diamonds > 0 ? "+" : ""}${l.diamonds} diamantes</li>`).join("")}</ul></details>` : ""}</section>`;
 }
 import { analyzeArea } from "./analyser.js";
 import { fishThumb } from "./art.js";
