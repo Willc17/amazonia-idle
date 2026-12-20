@@ -75,7 +75,7 @@ import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js";
 import { nextStep, nextStepHtml } from "./nextstep.js";
 import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
 import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
-import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply } from "./socialui.js";
+import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply, clock as countdown } from "./socialui.js";
 import { pocketsScreen, pockets } from "./pocketsui.js";
 import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
@@ -480,7 +480,7 @@ function socialAction(op, id) {
     case "dm": soc.dmWith = id; socLoad(["dm", "friends"]).then(() => showBelow("#content .fr-right", "end")); return;
     case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
     case "chat": soc.chat = id; socLoad(["chat"]); return;
-    case "wboss": socPost("wboss", { op: "hit" }, ["wboss"], "⚔️ Ataque!"); return;
+    case "wboss": hitBoss(); return;
     case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
     case "chat-stk": socPost("chat", { ch: soc.chat, text: `:${id}:` }, ["chat"]); return;
     case "dm-stk": socPost("dm", { to: soc.dmWith, text: `:${id}:` }, ["dm"]); return;
@@ -508,6 +508,30 @@ function socialAction(op, id) {
 setInterval(() => {
   if (tab === "social" && online.on && !document.hidden && (soc.sub === "chat" || (soc.sub === "amigos" && soc.dmWith))) socLoad(soc.sub === "chat" ? ["chat"] : ["dm"]);
 }, 6000);
+// Golpe no chefe do servidor: o peixe da frente salta no chefe e o dano aparece na cena.
+async function hitBoss() {
+  const r = await cloudSocial("wboss", { op: "hit" });
+  if (r.status !== 200) return toast(r.json.error || "Não foi possível agora.");
+  await socLoad(["wboss"]);
+  const box = document.querySelector?.(".ui-banner.wboss"), lead = state.aqua?.list?.find((c) => c.uid === state.aqua.team[0]);
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = "wb-hit";
+  el.innerHTML = `${lead ? fishThumb(lead.id) : ""}<b>−${fmt(r.json.dmg)}</b>`;
+  box.append(el);
+  setTimeout(() => el.remove(), 1800);
+}
+// Relógios da tela: andam sozinhos, sem redesenhar; quando zeram, o chefe é consultado de novo.
+let bossPoll = 0;
+setInterval(() => {
+  if (typeof document === "undefined" || document.hidden) return;
+  const now = Date.now();
+  let zero = false;
+  for (const el of document.querySelectorAll?.("[data-until]") || []) { const left = Number(el.dataset.until) - now; el.textContent = countdown(left); zero ||= left <= 0; }
+  if (tab !== "social" || soc.sub !== "chefe" || !online.on) return;
+  bossPoll++;
+  if ((zero && bossPoll > 2) || (soc.data.wboss?.live && bossPoll >= 15)) { bossPoll = 0; socLoad(["wboss"]); }
+}, 990);
 async function saveLook(look) {
   const r = await cloudEquip(look);
   if (r.status !== 200) return toast(r.json.error || "Entre na sua conta para equipar visuais.");

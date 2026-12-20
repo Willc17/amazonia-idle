@@ -11,6 +11,7 @@ import { cosmetic } from "./cosmetics.js";
 import { ITEM_IC } from "./aquaui.js";
 import { fishThumb } from "./art.js";
 import { plateFor } from "./panels.js";
+import { WB_HOURS } from "./worldboss.js";
 import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js";
 import { stickerBar, stickerOf, stickerOr } from "./stickers.js";
 
@@ -141,14 +142,21 @@ function itemsTab(s, d) {
     ${d.mine.length && f !== "meus" ? "" : d.mine.length ? `<div class="im-mine">${d.mine.map((m) => `<span class="chip">${itemPic(m.item, 22, IT_IC[m.item])} ${fmt(m.qty)}× ${gi("coin", 12)}${fmt(m.price)} <button class="mini" data-action="soc-item-cancel:${m.id}">✕</button></span>`).join("")}</div>` : ""}</section>`;
 }
 
-function wbossTab(d) {
+// Horários do chefe no relógio de quem joga (a janela é fixa em Manaus, UTC-4).
+const wbHours = () => WB_HOURS.map((h) => new Date(Date.UTC(2026, 0, 1, h + 4)).getHours() + "h").join(" · ");
+export const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+function wbossTab(d, s) {
   if (!d) return "<p>Carregando…</p>";
-  const when = (x) => new Date(x).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const last = d.last ? `<h4>Última aparição</h4><p class="muted">${d.last.killed ? "Derrotada! Baú para:" : "Escapou. Prêmio de participação para todos."}</p><table class="aq-stats">${d.last.top.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i]}</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : "";
-  return `<section class="rio"><span class="tag">🐉 CHEFE DO SERVIDOR</span><h3>Piraíba Ancestral</h3><div class="ui-banner wboss${d.live ? " live" : ""}" role="img" aria-label="Piraíba Ancestral saltando do rio"><video src="assets/art/ui-wboss.mp4" poster="assets/art/ui-wboss.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video></div>
-    <p class="chips"><span title="Horários de Manaus, 30 minutos cada">🕒 12h · 18h · 21h</span><span title="1 ataque por minuto">⚔️ 1/min</span><span title="Ouro do 1º lugar, se ela cair">🥇 300 mil</span><span title="Ouro do 2º lugar, se ela cair">🥈 200 mil</span><span title="Ouro do 3º lugar, se ela cair">🥉 100 mil</span><span title="Ouro para quem participou">🎁 20 mil</span></p>
-    ${d.live ? `<div class="q-bar wide"><i style="width:${(d.hp / d.max) * 100}%"></i></div><p>Vida: ${fmt(d.hp)} / ${fmt(d.max)} · some às ${when(d.end)} · seu dano: ${fmt(d.mine)}</p><button class="primary" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? "Recuperando…" : "⚔️ Atacar"}</button>` : `<p>🕒 Próxima aparição: <b>${when(d.start)}</b></p>`}
-    ${d.top.length ? `<h4>Dano agora</h4><table class="aq-stats">${d.top.map((r, i) => `<tr${r.me ? ' class="terr-mine"' : ""}><td>${i + 1}º</td><td>${esc(r.username)}</td><td>${fmt(r.dmg)}</td></tr>`).join("")}</table>` : ""}${last}</section>`;
+  const now = Date.now(), medal = ["🥇", "🥈", "🥉"], team = (s.aqua?.team || []).map((u) => s.aqua.list.find((c) => c.uid === u)).filter(Boolean);
+  const rows = (list) => `<div class="wb-top">${list.map((r, i) => `<div class="${r.me ? "me" : ""}"><i>${medal[i] || i + 1 + "º"}</i><b data-raw>${esc(r.username)}</b><span>⚔️ ${fmt(r.dmg)}</span></div>`).join("")}</div>`;
+  const until = now + (d.cd || 0);
+  return `<section class="rio wb"><div class="ui-banner wboss${d.live ? " live" : ""}" role="img" aria-label="Piraíba Ancestral saltando do rio"><video src="assets/art/ui-wboss.mp4" poster="assets/art/ui-wboss.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video>
+      <h3 class="wb-name">🐉 Piraíba Ancestral</h3>${d.live ? `<div class="wb-hp" title="Vida do chefe"><i style="width:${(d.hp / d.max) * 100}%"></i><span>❤️ ${fmt(d.hp)}</span></div>` : ""}</div>
+    ${d.live ? `<div class="wb-act"><span title="O chefe vai embora em">⏳ <b data-until="${d.end}">${clock(d.end - now)}</b></span><button class="primary big" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? `💨 <b data-until="${until}">${clock(d.cd)}</b>` : "⚔️ Atacar"}</button><span title="Seu dano">💥 <b>${fmt(d.mine)}</b></span></div>`
+      : `<div class="wb-next"><small>🌊 Chega em</small><b data-until="${d.start}">${clock(d.start - now)}</b><span class="wb-team">${team.map((c) => fishThumb(c.id)).join("")}</span></div>`}
+    ${d.top.length ? rows(d.top) : ""}
+    <p class="chips"><span title="Horários no seu relógio, 30 minutos cada">🕒 ${wbHours()}</span><span title="Ouro do 1º lugar, se ela cair">🥇 300 mil</span><span title="Ouro do 2º lugar, se ela cair">🥈 200 mil</span><span title="Ouro do 3º lugar, se ela cair">🥉 100 mil</span><span title="Ouro para quem participou">🎁 20 mil</span></p>
+    ${d.last?.top?.length ? `<h4>${d.last.killed ? "🏆 Última vitória" : "💨 Escapou da última vez"}</h4>${rows(d.last.top)}` : ""}</section>`;
 }
 // Números em destaque sobre a ilustração de cada aba.
 function heroExtra(d) {
@@ -164,7 +172,7 @@ export function socialScreen(s, { online, vip, me }) {
     ? loginGate("Comunidade", [["friends", "amigos"], ["guild", "guilda"], ["ranking", "ranking"]], "janela/rede")
     : isGuest() && (NEEDS[soc.sub] || []).some((k) => ACCOUNT_ONLY.includes(k)) ? loginGate(SUBS.find(([id]) => id === soc.sub)[1], [["friends", "amigos"], ["guild", "guilda"], ["tower", "torneios"]], "janela/rede", "Criar conta")
     : soc.sub === "votar" ? voteTab(d.vote, me)
-    : soc.sub === "chefe" ? wbossTab(d.wboss)
+    : soc.sub === "chefe" ? wbossTab(d.wboss, s)
     : soc.sub === "ranking" ? rankTab(d.ranking)
     : soc.sub === "perfil" ? profileTab(s, d.profile, me)
     : soc.sub === "amigos" ? friendsTab(d.friends)
