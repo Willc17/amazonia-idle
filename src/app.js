@@ -490,7 +490,10 @@ function socialAction(op, id) {
       const body = { op: id };
       if (id === "create") Object.assign(body, { name: val("#soc-g-name"), tag: val("#soc-g-tag") });
       if (id === "donate") body.amount = Number(val("#soc-g-amount"));
-      const go = () => socPost("guild", body, ["guild"], "Feito.");
+      const done = { donate: "💰 Doação entregue!", leave: "Você saiu da guilda." }[id] || "";
+      const go = () => socPost("guild", body, ["guild"], done || (id === "create" ? "" : "Feito.")).then((ok) => {
+        if (ok && id === "create") party({ img: "assets/art/social/guilda.webp", title: "🛡️ " + body.name, sub: body.tag.toUpperCase(), bits: "🛡️✨🎉" });
+      });
       if (id !== "leave") return void go();
       return void ask("Sair da guilda?", "🛡️").then((ok) => ok && go());
     }
