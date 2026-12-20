@@ -464,6 +464,15 @@ async function socPost(route, body, reload = NEEDS[soc.sub], okMsg = "") {
   await socLoad(reload);
   return true;
 }
+// Envia e já limpa o campo; se o servidor recusar, o texto volta.
+function sayIt(sel, route, body) {
+  const el = document.querySelector?.(sel), text = (el?.value || "").trim();
+  if (!text) return;
+  el.value = "";
+  socPost(route, body(text), [route]).then((ok) => { const now = document.querySelector?.(sel); if (!ok && now && !now.value) now.value = text; });
+}
+// Enter nos campos da Comunidade faz o mesmo que o botão ao lado.
+const ENTER = { "soc-dm-text": ["dm-send"], "soc-chat-text": ["chat-send"], "soc-friend": ["friend-add", ""], "soc-g-amount": ["guild", "donate"], "soc-g-name": ["guild", "create"], "soc-g-tag": ["guild", "create"] };
 function socialAction(op, id) {
   const val = (sel) => document.querySelector?.(sel)?.value ?? "";
   switch (op) {
@@ -479,10 +488,10 @@ function socialAction(op, id) {
     case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], soc.data.friends?.incoming?.some((f) => f.username === id) ? "🎉 Agora vocês são amigos!" : "Pedido de amizade enviado."); return;
     case "friend-rem": return void ask("Remover " + id + "?", "👥").then((ok) => ok && socPost("friends", { op: "remove", username: id }, ["friends"]));
     case "dm": soc.dmWith = id; socLoad(["dm", "friends"]).then(() => showBelow("#content .fr-right", "end")); return;
-    case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
+    case "dm-send": sayIt("#soc-dm-text", "dm", (text) => ({ to: soc.dmWith, text })); return;
     case "chat": soc.chat = id; socLoad(["chat"]); return;
     case "wboss": hitBoss(); return;
-    case "chat-send": { const text = val("#soc-chat-text"); if (text) socPost("chat", { ch: soc.chat, text }, ["chat"]); return; }
+    case "chat-send": sayIt("#soc-chat-text", "chat", (text) => ({ ch: soc.chat, text })); return;
     case "chat-stk": socPost("chat", { ch: soc.chat, text: `:${id}:` }, ["chat"]); return;
     case "dm-stk": socPost("dm", { to: soc.dmWith, text: `:${id}:` }, ["dm"]); return;
     case "report": return void ask("Denunciar mensagem de " + id + " para a moderação?", "🚩").then((ok) => ok && socPost("report", { username: id }, [], "Denúncia enviada."));
@@ -779,13 +788,14 @@ function cheerJob() {
 }
 function cheerBoss(d) {
   const l = d?.last;
-  if (!l?.killed) return;
+  if (!l || (!l.killed && !l.mine)) return; // fugiu sem você na luta: nada a comemorar
   let seen = 0;
   try { seen = Number(localStorage.getItem("pf-wboss-seen")) || 0; if (l.at > seen) localStorage.setItem("pf-wboss-seen", String(l.at)); } catch {}
-  if (l.at > seen && Date.now() - l.at < 864e5) party({ img: "assets/art/ui-wboss.webp", title: "🏆 Piraíba derrotada!", sub: bossPrize(d) || (l.top?.[0] ? `🥇 ${l.top[0].username}` : ""), bits: "🪙🏆✨" });
+  if (l.at > seen && Date.now() - l.at < 864e5) party({ img: "assets/art/ui-wboss.webp", title: l.killed ? "🏆 Piraíba derrotada!" : "💨 A Piraíba fugiu", sub: bossPrize(d) || (l.top?.[0] ? `🥇 ${l.top[0].username}` : ""), bits: "🪙🏆✨" });
 }
 // O que este jogador ganhou na luta que acabou de terminar.
 function bossPrize(d) {
+  if (d.last?.mine) return `${["🥇", "🥈", "🥉"][d.last.pos] || "🎁"} +${fmt(d.last.mine)} 🪙`;
   const i = (d.top || []).findIndex((r) => r.me);
   return i < 0 ? "" : `${["🥇", "🥈", "🥉"][i] || "🎁"} +${fmt((WB_TOP[i] || WB_ALL).coins)} 🪙`;
 }
@@ -895,7 +905,7 @@ async function tradeAction(a, id) {
   } else r = await cloudTradeCancel(id);
   if (r.status !== 200) return toast(r.json.error || "Sem conexão com o servidor.");
   if (r.json.state) applyServer({ state: r.json.state });
-  if (a === "trade-list") { setMarketFocus(null); rmtSet("pick", "0"); }
+  if (a === "trade-list") { setMarketFocus(null); rmtSet("pick", "0"); rmtSet("view", "mine"); } // mostra o anúncio pronto
   toast(a === "trade-list" ? "Peixe anunciado." : a === "trade-buy" ? "✅ Comprado! Já é seu." : "Anúncio cancelado: o peixe voltou para a mochila.");
   refreshWallet();
   refreshMarket();
@@ -1507,6 +1517,8 @@ $("modal").onclose = () => {
   restoreFocus(document, modalReturn);
 };
 document.addEventListener("keydown", e => {
+  const go = e.key === "Enter" && !e.isComposing && !e.repeat && ENTER[e.target?.id];
+  if (go) { e.preventDefault(); socialAction(...go); return; }
   if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || $("modal").open || ["town", "fish"].includes(tab)) return;
   e.preventDefault();
   act(() => { tab = worldMode === "town" ? "town" : "fish"; returnAfterRender = true; });
