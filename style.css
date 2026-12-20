@@ -3819,3 +3819,7 @@ dialog.ask { max-width: 380px; padding: 18px; border: 2px solid #f3c55a; border-
 @keyframes cpIn { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 12%, 82% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -75%) scale(.9); } } @keyframes cpJump { from { transform: translateY(90px) rotate(-35deg) scale(.5); } }
 @media (prefers-reduced-motion: reduce) { .catch-pop, .cp-fish { animation: none; } }
 body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
+/* Lote 42: mercados nas cores da casa; detalhe à vista no celular */
+.rmt-new, .rmt-buy { background: linear-gradient(#f7d57a, #c9912c) !important; color: #2a1a06 !important; } .rmt-tab.on, .rmt-f.on { background: linear-gradient(#f7d57a, #c9912c) !important; color: #2a1a06 !important; outline: 1px solid #ffe7a6; } .rmt-top h2 { color: #ffe9b8; } .rmt-go { background: linear-gradient(90deg, #2a6468, #17403f) !important; border: 1px solid #e8c57f66; } .rmt-mbox { border-color: #f3c55a; } .rmt-ph { color: #a9d8cf; } .rmt-buy:disabled { filter: grayscale(.7); }
+.im-detail, .fr-right { scroll-margin: 130px 0 12px; } @media (max-width: 760px) { .soc-tabs ~ .p-amigos, .soc-tabs ~ .p-itens { min-height: 0 !important; height: 64px; } .im-cats button { flex: none; min-height: 44px !important; } }
+@media (max-width: 760px) { body:has(.chat-box) .chat-dock:not(.open), body:has(.im-detail) .chat-dock:not(.open) { display: none; } }

@@ -147,9 +147,9 @@ export function rmtView(state, online) {
     const c = l.companion, isT = l.kind === "tank";
     const art = isT ? tankTile(l) : fishThumb(l.fish, c ? "evo evo-" + (["Alevino", "Juvenil", "Adulto", "Ancestral", "Mega"].indexOf(c.phase) | 0) + (c.special ? " shiny" : "") : "");
     const days = l.created ? Math.max(0, Math.floor((Date.now() - l.created) / 864e5)) : 0;
-    const chips = isT ? `<i>⚡ ${Math.round(l.tank.share * 100)}%</i><i>👥 ${l.tank.slots}</i>` : c ? `<i class="n">N ${c.nota.toFixed(2)}</i><i>P${c.purity}</i><i>Nv ${c.lv}</i><i>⚔ ${fmt(c.power)}</i>` : `<i>⚖ ${l.weight} kg</i>${l.grade ? `<i class="n">${l.grade}</i>` : ""}`;
+    const chips = isT ? `<i>⚡ ${Math.round(l.tank.share * 100)}%</i><i>👥 ${l.tank.slots}</i>` : c ? `<i class="n">N ${c.nota.toFixed(2)}</i><i>P${c.purity}</i><i>⚔ ${fmt(c.power)}</i>` : `<i>⚖ ${l.weight} kg</i>${l.grade ? `<i class="n">${l.grade}</i>` : ""}`;
     const act = l.mine ? `<button class="rmt-del" data-action="trade-cancel:${l.id}">✕ Remover</button>` : `<button class="rmt-buy" data-action="trade-buy:${l.id}~${l.price}" ${trade.diamonds < l.price ? "disabled" : ""}>Comprar</button>`;
-    return `<div class="rmt-card ${l.fish === fid ? "mk-hl" : ""} ${c?.special ? "sh" : ""}"><div class="rmt-art">${art}<span class="rmt-age">⏳ ${days}d${l.expired ? " ✕" : ""}</span>${c?.special ? '<span class="rmt-shy">✦</span>' : ""}</div>
+    return `<div class="rmt-card ${l.fish === fid ? "mk-hl" : ""} ${c?.special ? "sh" : ""}"><div class="rmt-art">${art}<span class="rmt-age" title="Há quantos dias foi anunciado">${days ? `🕒 ${days}d` : "🆕"}${l.expired ? " ✕" : ""}</span>${c?.special ? '<span class="rmt-shy">✦</span>' : ""}</div>
 <b class="rmt-nm">${isT ? tankName(l) : nm(l.fish)}</b>${isT ? "" : elChip(l.fish)}${c ? `<small class="rmt-ph">${c.phase} · Nv ${c.lv}</small>` : ""}<div class="rmt-ch">${chips}</div>
 ${isT ? "" : `<button class="rmt-see" data-action="rmt-card:${l.id}">📄 Ver ficha</button>`}<div class="rmt-pr">💠 <b>${fmt(l.price)}</b><small>${l.seller ? "de " + l.seller : ""}</small></div>${act}</div>`;
   };

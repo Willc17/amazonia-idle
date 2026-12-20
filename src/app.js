@@ -423,6 +423,11 @@ async function onlineCommand(a, id, args) {
 }
 // ===== Comunidade =====
 async function loadMe() { if (!online.on || soc.me) return; try { const m = await cloudMe(); if (m.status === 200 && m.json.username) { soc.me = m.json.username; render(); } } catch {} }
+// No celular o detalhe abre abaixo da lista: leva a tela até ele.
+function showBelow(sel, block = "start") {
+  const el = document.querySelector?.(sel);
+  if (el && innerWidth < 900) el.scrollIntoView?.({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 async function socLoad(which = NEEDS[soc.sub] || []) {
   if (!online.on) return;
   if (!soc.me) {
@@ -470,9 +475,9 @@ function socialAction(op, id) {
       setTimeout(() => socLoad(["profile"]), 800);
       break;
     }
-    case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], "Pedido de amizade enviado."); return;
+    case "friend-add": socPost("friends", { op: "add", username: id || val("#soc-friend").trim() }, ["friends"], soc.data.friends?.incoming?.some((f) => f.username === id) ? "🎉 Agora vocês são amigos!" : "Pedido de amizade enviado."); return;
     case "friend-rem": return void ask("Remover " + id + "?", "👥").then((ok) => ok && socPost("friends", { op: "remove", username: id }, ["friends"]));
-    case "dm": soc.dmWith = id; socLoad(["friends", "dm"]); return;
+    case "dm": soc.dmWith = id; socLoad(["dm", "friends"]).then(() => showBelow("#content .fr-right", "end")); return;
     case "dm-send": { const text = val("#soc-dm-text"); if (text) socPost("dm", { to: soc.dmWith, text }, ["dm"]); return; }
     case "chat": soc.chat = id; socLoad(["chat"]); return;
     case "wboss": socPost("wboss", { op: "hit" }, ["wboss"], "⚔️ Ataque!"); return;
@@ -491,7 +496,7 @@ function socialAction(op, id) {
     case "guild-join": socPost("guild", { op: "join", id }, ["guild"], "Bem-vindo à guilda!"); return;
     case "guild-kick": return void ask("Remover " + id + " da guilda?", "🛡️").then((ok) => ok && socPost("guild", { op: "kick", username: id }, ["guild"]));
     case "tourney": return void ask("Inscrever o time atual? A inscrição é cobrada agora.", "🏅").then((ok) => ok && socPost("tourney", { id }, ["tourney"], "Inscrito!"));
-    case "item": soc.itemSel = id; socLoad(["items"]); return;
+    case "item": soc.itemSel = id; socLoad(["items"]).then(() => showBelow("#content .im-detail")); return;
     case "item-f": soc.itemF = id; break;
     case "item-sell": socPost("items", { op: "sell", item: soc.itemSel, qty: Number(val("#soc-sell-qty")), price: Number(val("#soc-sell-price")) }, ["items"], "Anunciado."); return;
     case "item-buy": socPost("items", { op: "buy", id, qty: Number(val("#q-" + id)) }, ["items"], "Comprado."); return;
@@ -846,12 +851,14 @@ async function tradeAction(a, id) {
     r = await cloudTradeList(decodeURIComponent(id), price);
   } else if (a === "trade-buy") {
     const [listing, price] = id.split("~");
+    const pic = document.querySelector(`[data-action="${a}:${id}"]`)?.closest(".rmt-card")?.querySelector(".rmt-art .fish-thumb")?.outerHTML || "💠";
+    if (!(await ask(`Comprar por ${price} 💠 RMT?`, pic))) return;
     r = await cloudTradeBuy(listing, Number(price));
   } else r = await cloudTradeCancel(id);
   if (r.status !== 200) return toast(r.json.error || "Sem conexão com o servidor.");
   if (r.json.state) applyServer({ state: r.json.state });
   if (a === "trade-list") { setMarketFocus(null); rmtSet("pick", "0"); }
-  toast(a === "trade-list" ? "Peixe anunciado." : a === "trade-buy" ? "Compra concluída: o peixe está na sua mochila." : "Anúncio cancelado: o peixe voltou para a mochila.");
+  toast(a === "trade-list" ? "Peixe anunciado." : a === "trade-buy" ? "✅ Comprado! Já é seu." : "Anúncio cancelado: o peixe voltou para a mochila.");
   refreshWallet();
   refreshMarket();
 }

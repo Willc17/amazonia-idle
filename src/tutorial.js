@@ -27,7 +27,7 @@ export function mountTutorial(get, { force = false } = {}) {
   who = String(get().state?.name || "").slice(0, 40);
   let saved = read();
   if (force) saved = { step: 0, done: false };
-  if (!saved) saved = { step: 0, done: get().state.caught >= 20 }; // veteranos não veem
+  if (!saved) saved = { step: 0, done: get().state.caught >= 20 || get().state.xp >= 5000 }; // veteranos não veem
   if (saved.done) return null;
   doc.getElementById?.("tour")?.remove?.();
   const box = doc.createElement("div");

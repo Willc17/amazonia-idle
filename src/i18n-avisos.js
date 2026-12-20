@@ -24,6 +24,7 @@ export const avisosPadrao = [
   [/^Remover (.+) da guilda\?$/, (m) => `Remove ${m[1]} from the guild?`],
   [/^Remover (.+)\?$/, (m) => `Remove ${m[1]}?`],
   [/^Enviar (.+) de ouro para (.+)\? Não dá para desfazer\.$/, (m) => `Send ${m[1]} gold to ${m[2]}? This cannot be undone.`],
+  [/^Comprar por (\d+) 💠 RMT\?$/, (m) => `Buy for ${m[1]} 💠 RMT?`],
   [/^Ativar (.+) por (\d+) diamantes\?$/, (m, t) => `Activate ${t(m[1])} for ${m[2]} diamonds?`],
   [/^Subir até o andar (\d+)\? Custa (\d+) ficha\(s\)\.$/, (m) => `Climb to floor ${m[1]}? It costs ${m[2]} token(s).`],
   [/^Escolher (.+) como seu peixe inicial\? A escolha é única\.$/, (m, t) => `Choose ${t(m[1])} as your starter fish? You can only choose once.`],
