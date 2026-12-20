@@ -3767,3 +3767,9 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 @media (prefers-reduced-motion: reduce) { .pd.today, .act-card.ms.ready .xp-pic i { animation: none; } }
 .aq-root .aq-grid.n3:has(> .tourney) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .n3 .tn-pic { height: 160px; } .tourney > b { font-size: 18px; text-align: center; }
 @media (max-width: 760px) { .aq-root .aq-grid.n3:has(> .tourney) { grid-template-columns: minmax(0, 1fr); } .n3 .tn-pic { height: 130px; } }
+
+/* Lote 32: aviso de versão nova em pílula */
+#update-bar { left: 50%; right: auto; width: max-content; max-width: 92vw; padding: 0; border: 0; background: none; box-shadow: none; transform: translateX(-50%); } #update-bar button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 20px; border-radius: 999px; border: 2px solid #ffe08a; background: linear-gradient(#f9d56a, #d99a24); color: #2a1b06; font-weight: 800; font-size: 16px; box-shadow: 0 6px 18px #000a; animation: updPop .4s ease-out; } @keyframes updPop { from { transform: translateY(-20px); opacity: 0; } }
+.map-fish .sp-open { min-height: 32px; }
+@media (prefers-reduced-motion: reduce) { #update-bar button { animation: none; } }
+@media (min-width: 761px) { #update-bar { left: 16px; top: auto; bottom: 16px; transform: none; } }
