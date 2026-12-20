@@ -1,3 +1,4 @@
+import { placeLife, lifeOf } from "./ambience.js";
 import { environmentAt } from "./environment.js";
 import { weatherAt } from "./week1.js";
 import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js";
@@ -1583,9 +1584,12 @@ export function startScene(
     else if (env.phase === "dawn") rect(0, 0, 960, 560, "#aecc9f12");
     const wet = env.weather === "rain" || weatherAt(view.clock ?? Date.now()).id === "chuva";
     if (view.town) villageLife(env.phase);
-    else riverLife(env.phase, wet);
+    else {
+      riverLife(env.phase, wet);
+      if (prefs.effects) placeLife(c, view.state.area, time, { reduced: prefs.reduced, night: env.phase === "night", wet });
+    }
     if (prefs.effects && !prefs.reduced && wet) {
-      for (let i = 0; i < 68; i++) {
+      for (let i = 0; i < (!view.town && lifeOf(view.state.area) === "snow" ? 0 : 68); i++) {
         const x = (i * 137 - time * 76) % 1020,
           y = (i * 79 + time * 310) % 590;
         line(
