@@ -157,3 +157,4 @@ Google Flow (Nano Banana 3, conta do usuário), texto→imagem sem referência, 
 - `loja/itens.webp` (4×3: anzóis, iscas, poções) e `loja/materiais.webp` (4×3: escamas por elemento, pérola, fragmento, ovo, baú): Google Flow, fundo magenta recortado. As escamas 7 e 8 (sol, tempestade) são reserva.
 - `loja/{fundador-semente,fundador-raiz,fundador-guardiao,suprimentos,perolas}.webp` e `janela/portal.webp`: Google Flow, grade 3×2 de cenas.
 - `loja/menu.webp` (5×3): ícones do menu, Google Flow, fundo magenta recortado.
+- `casa/casa-0..3.webp` (20/12/2026): Google Flow, mesma sala em quatro fases; nível 0, 1–2, 3–4 e 5.

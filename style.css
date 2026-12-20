@@ -1580,7 +1580,7 @@ footer #feedback { margin-right: 8px; }
 
 /* 1.1 — interior da casa */
 .house-panel { padding: 8px; }
-.house-room { position: relative; aspect-ratio: 1344 / 768; border-radius: 10px; overflow: hidden; background: url("assets/art/house-room.jpg") center/cover; border: 3px solid #4a3220; box-shadow: inset 0 0 40px #0007; }
+.house-room { position: relative; aspect-ratio: 1344 / 768; border-radius: 10px; overflow: hidden; background: #4a3220 center/cover; border: 3px solid #4a3220; box-shadow: inset 0 0 40px #0007; }
 .furn { position: absolute; aspect-ratio: 1; transform: translate(0, -100%); background: url("assets/art/furniture.webp") no-repeat; background-size: 500% 200%; filter: drop-shadow(0 6px 6px #0007); pointer-events: none; }
 .furn-icon { width: 64px; height: 64px; background: url("assets/art/furniture.webp") no-repeat; background-size: 500% 200%; }
 .plaque-wall { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 8.6%; aspect-ratio: 1.5; min-height: 0; padding: 0; border-radius: 8px; background: linear-gradient(#7a5534, #4a3220); border: 3px solid #a07443; box-shadow: inset 0 2px 0 #b98a55, 0 5px 6px #0008; cursor: pointer; }

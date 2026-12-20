@@ -175,7 +175,7 @@ export function screenContent(ctx) {
       const decor = state.activities.decor,
         shown = furniture.filter((f) => decor.owned.includes(f.id) && !decor.hidden.includes(f.id)),
         fidx = (id) => furniture.findIndex((f) => f.id === id);
-      return `<section class="panel house-panel"><div class="shop-hero painted" style="background-image:url('assets/art/obra/casa.webp')"><h2>Sua casa</h2><span title="Casa">🏠 ${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><span title="Cais">🪵 ${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span></div>${pickerHtml(state, "roof", ROOF, "Cor da casa")}<div class="house-room" style="--roof:${ROOF[styleOf(state).roof][1]}">${shown
+      return `<section class="panel house-panel"><div class="shop-hero painted" style="background-image:url('assets/art/obra/casa.webp')"><h2>Sua casa</h2><span title="Casa">🏠 ${"★".repeat(state.home)}${"☆".repeat(5 - state.home)}</span><span title="Cais">🪵 ${"★".repeat(state.dock)}${"☆".repeat(3 - state.dock)}</span></div>${pickerHtml(state, "roof", ROOF, "Cor da casa")}<div class="house-room" style="--roof:${ROOF[styleOf(state).roof][1]};background-image:url('assets/art/casa/casa-${Math.min(3, Math.ceil((state.home || 0) / 2))}.webp')">${shown
         .filter((f) => f.floor)
         .map((f) => `<span class="furn floor" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;background-position:${(fidx(f.id) % 5) * 25}% ${Math.floor(fidx(f.id) / 5) * 100}%"></span>`)
         .join("")}${state.activities.trophies
