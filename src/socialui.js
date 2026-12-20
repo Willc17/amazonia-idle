@@ -11,7 +11,7 @@ import { cosmetic } from "./cosmetics.js";
 import { ITEM_IC } from "./aquaui.js";
 import { fishThumb } from "./art.js";
 import { plateFor } from "./panels.js";
-import { WB_HOURS } from "./worldboss.js";
+import { WB_HOURS, wbWindow } from "./worldboss.js";
 import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js";
 import { stickerBar, stickerOf, stickerOr } from "./stickers.js";
 
@@ -149,12 +149,12 @@ function wbossTab(d, s) {
   if (!d) return "<p>Carregando…</p>";
   const now = Date.now(), medal = ["🥇", "🥈", "🥉"], team = (s.aqua?.team || []).map((u) => s.aqua.list.find((c) => c.uid === u)).filter(Boolean);
   const rows = (list) => `<div class="wb-top">${list.map((r, i) => `<div class="${r.me ? "me" : ""}"><i>${medal[i] || i + 1 + "º"}</i><b data-raw>${esc(r.username)}</b><span>⚔️ ${fmt(r.dmg)}</span></div>`).join("")}</div>`;
-  const until = now + (d.cd || 0);
+  const until = now + (d.cd || 0), next = d.start > now ? d.start : wbWindow(d.end).start; // derrotado antes da hora: conta até a próxima aparição
   return `<section class="rio wb"><div class="ui-banner wboss${d.live ? " live" : ""}" role="img" aria-label="Piraíba Ancestral saltando do rio"><video src="assets/art/ui-wboss.mp4" poster="assets/art/ui-wboss.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video>
       <h3 class="wb-name">🐉 Piraíba Ancestral</h3>${d.live ? `<div class="wb-hp" title="Vida do chefe"><i style="width:${(d.hp / d.max) * 100}%"></i><span>❤️ ${fmt(d.hp)}</span></div>` : ""}</div>
     ${d.live ? `<div class="wb-act"><span title="O chefe vai embora em">⏳ <b data-until="${d.end}">${clock(d.end - now)}</b></span><button class="primary big" data-action="soc-wboss:hit" ${d.cd ? "disabled" : ""}>${d.cd ? `💨 <b data-until="${until}">${clock(d.cd)}</b>` : "⚔️ Atacar"}</button><span title="Seu dano">💥 <b>${fmt(d.mine)}</b></span></div>`
-      : `<div class="wb-next"><small>🌊 Chega em</small><b data-until="${d.start}">${clock(d.start - now)}</b><span class="wb-team">${team.map((c) => fishThumb(c.id)).join("")}</span></div>`}
-    ${d.top.length ? rows(d.top) : ""}
+      : `<div class="wb-next"><small>🌊 Chega em</small><b data-until="${next}">${clock(next - now)}</b><span class="wb-team">${team.map((c) => fishThumb(c.id)).join("")}</span></div>`}
+    ${d.live && d.top.length ? rows(d.top) : ""}
     <p class="chips"><span title="Horários no seu relógio, 30 minutos cada">🕒 ${wbHours()}</span><span title="Ouro do 1º lugar, se ela cair">🥇 300 mil</span><span title="Ouro do 2º lugar, se ela cair">🥈 200 mil</span><span title="Ouro do 3º lugar, se ela cair">🥉 100 mil</span><span title="Ouro para quem participou">🎁 20 mil</span></p>
     ${d.last?.top?.length ? `<h4>${d.last.killed ? "🏆 Última vitória" : "💨 Escapou da última vez"}</h4>${rows(d.last.top)}` : ""}</section>`;
 }

@@ -81,6 +81,7 @@ import { entitlements } from "./premium.js";
 import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
 import { setFisherLook } from "./art.js";
 import { cosmetic } from "./cosmetics.js";
+import { WB_TOP, WB_ALL } from "./worldboss.js";
 import { aquaScreen, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js";
 import { battleLog, battleMs } from "./battleview.js";
 import { voyage } from "./voyage.js";
@@ -778,7 +779,12 @@ function cheerBoss(d) {
   if (!l?.killed) return;
   let seen = 0;
   try { seen = Number(localStorage.getItem("pf-wboss-seen")) || 0; if (l.at > seen) localStorage.setItem("pf-wboss-seen", String(l.at)); } catch {}
-  if (l.at > seen && Date.now() - l.at < 864e5) party({ img: "assets/art/ui-wboss.webp", title: "🏆 Piraíba derrotada!", sub: l.top?.[0] ? `🥇 ${l.top[0].username}` : "", bits: "🪙🏆✨" });
+  if (l.at > seen && Date.now() - l.at < 864e5) party({ img: "assets/art/ui-wboss.webp", title: "🏆 Piraíba derrotada!", sub: bossPrize(d) || (l.top?.[0] ? `🥇 ${l.top[0].username}` : ""), bits: "🪙🏆✨" });
+}
+// O que este jogador ganhou na luta que acabou de terminar.
+function bossPrize(d) {
+  const i = (d.top || []).findIndex((r) => r.me);
+  return i < 0 ? "" : `${["🥇", "🥈", "🥉"][i] || "🎁"} +${fmt((WB_TOP[i] || WB_ALL).coins)} 🪙`;
 }
 function afterCommand(res) {
   if (!res) return;
