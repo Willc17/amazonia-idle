@@ -19,9 +19,12 @@ import { reasons, recover } from "./views.js";
 import { planPreview, routeReasons } from "./journey.js";
 
 const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
-const sw = (key, label, on, hint = "") =>
-  `<label class="switch" title="${hint}"><input type="checkbox" data-auto="${key}" ${on ? "checked" : ""}><i></i><span>${label}</span></label>`;
-
+const DEST_IC = { keep: "🎒", sell: "🪙", release: "🌊", smart: "🤖" };
+const TECH_IC = { float: "🎣", surface: "🌊", bottom: "⚓", survey: "🔬" };
+const BAIT_IC = { natural: "🪱", ceva: "🌽", fruit: "🥭", live: "🦐", racao: "🥣" };
+// Escolha em fichas: por baixo é um rádio comum, então teclado e leitor de tela seguem funcionando.
+const pick = (key, label, list) => `<div class="au-pick" role="radiogroup" aria-label="${label}">${list.map((o) => `<label class="${o.on ? "on" : ""} ${o.off ? "off" : ""}" title="${o.tip || o.name}"><input type="radio" id="au-${key}-${o.id}" name="au-${key}" data-auto="${key}" value="${o.id}" ${o.on ? "checked" : ""} ${o.off ? "disabled" : ""}><i>${o.ic}</i><span>${o.name}</span>${o.n !== undefined ? `<em data-raw>${o.n}</em>` : ""}</label>`).join("")}</div>`;
+const tog = (key, ic, label, on, hint = "") => `<label class="au-tog" title="${hint || label}"><input type="checkbox" data-auto="${key}" ${on ? "checked" : ""}><i>${ic}</i><span>${label}</span></label>`;
 export function automationPanel(s) {
   const p = s.plan,
     r = s.run.report,
@@ -36,14 +39,14 @@ export function automationPanel(s) {
 <button class="primary wide" data-action="toggle">${s.auto ? "Ⅱ Pausar pesca" : "▶ Pescar automático"}</button>
 <p class="auto-where">${areas[s.area][0]} · ${modes.find(([id]) => id === p.mode)?.[1] || "Pesca livre"} · ${cycleSeconds(s)}s/ciclo</p>
 ${!s.auto && r.reason && reasons[r.reason] ? `<p class="auto-stop">Parou: ${reasons[r.reason]}${recover[r.reason] ? ` <button class="link" data-action="${recover[r.reason][1]}">${recover[r.reason][0]} →</button>` : ""}</p>` : ""}${!s.auto ? (() => { const pv = planPreview(s, capacity(s)); return `<p class="auto-where" title="${pv.note}">${pv.firstStop ? "Prévia: " + pv.firstStop.text : "Prévia: sem parada prevista."}</p>`; })() : ""}
-<div class="auto-group">${G("box","Destino das capturas")}<div class="seg">${dest.map(([id, n]) => `<button data-action="auto-dest:${id}" class="${action === id ? "on" : ""}" title="${id === "smart" ? "Vende comuns (◆◆), solta raros" : ""}">${n}</button>`).join("")}</div></div>
-<div class="auto-group">${G("hook","Técnica")}<select data-auto="technique" aria-label="Técnica">${techniques.map((t) => `<option value="${t.id}" ${p.technique === t.id ? "selected" : ""} ${availableTechnique(s, t.id) ? "" : "disabled"}>${t.name}${availableTechnique(s, t.id) ? "" : (level(s) < t.level ? " · Requer nível " + t.level : " · Requer equipamento médio " + t.power)}</option>`).join("")}</select></div>
-<div class="auto-group">${G("bait","Isca")}<select data-auto="bait" aria-label="Isca">${baitTypes.map((b) => `<option value="${b.id}" ${p.bait === b.id ? "selected" : ""}>${b.name} · ${b.id === "natural" ? "∞" : baitCount(s, b.id)}</option>`).join("")}</select></div>
+<div class="auto-group">${G("box","Destino das capturas")}<div class="seg">${dest.map(([id, n]) => `<button data-action="auto-dest:${id}" class="${action === id ? "on" : ""}" title="${id === "smart" ? "Vende comuns (◆◆), solta raros" : n}"><i>${DEST_IC[id]}</i> <span>${n}</span></button>`).join("")}</div></div>
+<div class="auto-group">${pick("technique", "Técnica", techniques.map((t) => { const ok = availableTechnique(s, t.id); return { id: t.id, name: t.name, ic: TECH_IC[t.id] || "🎣", on: p.technique === t.id, off: !ok, n: ok ? undefined : "🔒" + (level(s) < t.level ? t.level : ""), tip: ok ? t.name : level(s) < t.level ? "Requer nível " + t.level : "Requer equipamento médio " + t.power }; }))}</div>
+<div class="auto-group">${pick("bait", "Isca", baitTypes.map((b) => ({ id: b.id, name: b.name, ic: BAIT_IC[b.id] || "🪱", on: p.bait === b.id, n: b.id === "natural" ? "∞" : baitCount(s, b.id) })))}</div>
 <div class="auto-group">${G("fish","Espécie preferida")}<select data-auto="target" aria-label="Espécie preferida"><option value="-1">Qualquer</option>${fish
     .filter((f) => f.area === s.area)
     .map((f) => `<option value="${f.id}" ${p.target === f.id ? "selected" : ""}>${s.records[f.id] ? f.name : "Desconhecida " + "◆".repeat(f.rarity)}</option>`)
     .join("")}</select></div>
-<div class="switches">${sw("protectNew", "Proteger espécie nova", p.protectNew)}${sw("protectRecords", "Proteger recordes", p.protectRecords)}${sw("protectRare", "Proteger raros e nota S", p.protectRare)}${sw("autoBuy", "Repor isca sozinho", p.autoBuy, "Dentro do orçamento e reserva")}${sw("autoObjectives", "Coletar prêmios sozinho", p.autoObjectives)}${sw("stopOnFull", "Parar com mochila cheia", p.stopOnFull)}</div>
+<div class="au-togs">${tog("protectNew", "✨", "Novas", p.protectNew, "Proteger espécie nova")}${tog("protectRecords", "🏅", "Recordes", p.protectRecords, "Proteger recordes")}${tog("protectRare", "💎", "Raros", p.protectRare, "Proteger raros e nota S")}${tog("autoBuy", "🪱", "Repor isca", p.autoBuy, "Dentro do orçamento e reserva")}${tog("autoObjectives", "🎁", "Prêmios", p.autoObjectives, "Coletar prêmios sozinho")}${tog("stopOnFull", "🎒", "Parar cheia", p.stopOnFull, "Parar com mochila cheia")}</div>
 <button class="link" data-action="afk">Limites, orçamento e relatório →</button></section>`;
 }
 

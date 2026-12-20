@@ -3737,3 +3737,11 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .cap-empty { display: grid; place-items: center; min-height: 150px; border-radius: 14px; background: linear-gradient(#07181b22, #07181baa), url("assets/art/cena/pescar.webp") center/cover; } .cap-empty span { font-size: 40px; filter: drop-shadow(0 3px 6px #000); animation: aqBob 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .cap-empty span { animation: none; } }
 .quest-board { display: flex; flex-direction: column; } .quest-board .quest.pic { flex: 1 1 84px; max-height: 190px; }
+
+/* Lote 27: Automações em fichas */
+.auto-panel .seg button { display: grid; justify-items: center; gap: 1px; } .auto-panel .seg i { font-style: normal; font-size: 20px; }
+.au-pick, .au-togs { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; } .au-togs { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 8px; }
+.au-pick label, .au-tog { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 66px; padding: 6px 4px; border-radius: 12px; border: 2px solid #2c5552; background: #0f2729; text-align: center; font-size: 12px; line-height: 1.15; cursor: pointer; transition: transform .15s, border-color .2s; } .au-pick label:hover, .au-tog:hover { transform: translateY(-2px); }
+.au-pick input, .au-tog input { position: absolute; opacity: 0; pointer-events: none; } .au-pick i, .au-tog i { font-style: normal; font-size: 24px; line-height: 1.1; } .au-pick em { position: absolute; right: 4px; top: 4px; padding: 0 6px; border-radius: 999px; background: #07181b; color: #f5d98f; font-style: normal; font-size: 11px; font-weight: 700; }
+.au-pick .on { border-color: #f3c55a; background: linear-gradient(#5b4416, #1b2a22); box-shadow: 0 0 10px #f3c55a55; } .au-pick .off { opacity: .45; cursor: not-allowed; } .au-tog { opacity: .55; } .au-tog:has(input:checked) { opacity: 1; border-color: #7fe0a0; background: #17393c; } .au-pick label:focus-within, .au-tog:focus-within { outline: 2px solid #ffd24a; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .au-pick label, .au-tog { transition: none; } }
