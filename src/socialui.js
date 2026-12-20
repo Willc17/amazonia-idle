@@ -56,6 +56,8 @@ function voteTab(d, me) {
 }
 const RANKS = [["level", "Nível", "nível"], ["species", "Espécies", "espécies"], ["power", "Poder do time", "poder"], ["elo", "Arena", "Elo"], ["kills", "Abates", "abates"], ["biggest", "Maior peixe", "kg"], ["defense", "Defesa do rio", "ondas"], ["coins", "Ouro", "ouro"]];
 const RANK_IC = { level: "📈", species: "📖", power: "⚔", elo: "🏟️", kills: "🎯", biggest: "🐋", defense: "🛡️", coins: "🪙" };
+// Rodela com a inicial do jogador; a cor vem do nome (sempre a mesma para a mesma pessoa).
+const rkFace = (n) => `<i class="rk-face" style="--h:${[...String(n)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7)}" data-raw>${esc(String(n)[0] || "?").toUpperCase()}</i>`;
 function rankTab(d) {
   if (!d) return "<p>Carregando ranking…</p>";
   const unit = RANKS.find((r) => r[0] === d.kind)?.[2] || "";
@@ -63,10 +65,10 @@ function rankTab(d) {
   const pod = d.top.slice(0, 3);
   const hl = [["level", "Maior nível"], ["power", "Mais forte"], ["species", "Mais espécies"], ["elo", "Maior Elo"], ["biggest", "Maior peixe"], ["kills", "Mais abates"]];
   return `<section class="rank"><nav class="aq-tabs">${RANKS.map(([k, n]) => `<button data-action="soc-rank:${k}" class="${d.kind === k ? "active" : ""}">${RANK_IC[k]} <span>${n}</span></button>`).join("")}</nav>
-    <div class="podium steps" title="Prêmio do mês ${esc(d.month)}: títulos para o top 3">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
-    ${d.me ? `<p class="rank-me">Sua posição: <b>${d.me.pos}º</b> · ${val(d.me)} ${unit}</p>` : ""}
-    <div class="rank-wrap"><table class="aq-stats">${d.top.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" data-action="soc-profile:${esc(r.username)}">${esc(r.username)}</a>${r.online ? " <span class='dot-on'>●</span>" : ""}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</td><td>${val(r)} ${unit}</td></tr>`).join("")}</table>
-    <aside class="highlights"><b>🏅 <span>Destaques</span></b>${hl.map(([k, n]) => d.highlights[k] ? `<div>${RANK_IC[k]} <small>${n}</small> ${esc(d.highlights[k].username)} · ${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</div>` : "").join("")}</aside></div></section>`;
+    <div class="podium steps" title="Prêmio do mês ${esc(d.month)}: títulos para o top 3">${[1, 0, 2].map((i) => pod[i] ? `<button class="pod p${i + 1}" data-action="soc-profile:${esc(pod[i].username)}">${rkFace(pod[i].username)}<span>${["🥇", "🥈", "🥉"][i]}</span><b>${esc(pod[i].username)}</b><small>${val(pod[i])} ${unit}</small></button>` : "").join("")}</div>
+    ${d.me ? `<div class="rk-row me"><b>${d.me.pos}º</b><span class="rk-you">⭐ <span>Você</span></span><em>${val(d.me)} ${unit}</em></div>` : ""}
+    <div class="rk-list">${d.top.slice(3).map((r, i) => `<button class="rk-row" data-action="soc-profile:${esc(r.username)}" style="--w:${Math.max(4, Math.min(100, ((r[d.kind] || 0) / Math.max(1e-9, pod[0]?.[d.kind] || 0)) * 100)).toFixed(0)}%"><b>${i + 4}º</b>${rkFace(r.username)}<span data-raw>${esc(r.username)}${r.guild ? ` <small>[${esc(r.guild)}]</small>` : ""}</span>${r.online ? '<i class="dot-on" title="online">●</i>' : ""}<em>${val(r)} ${unit}</em></button>`).join("")}</div>
+    <div class="rk-hl">${hl.map(([k, n]) => d.highlights[k] ? `<button data-action="soc-profile:${esc(d.highlights[k].username)}" title="${n}"><i>${RANK_IC[k]}</i><small>${n}</small><b data-raw>${esc(d.highlights[k].username)}</b><em>${k === "biggest" ? d.highlights[k].value.toFixed(2) + " kg" : fmt(d.highlights[k].value)}</em></button>` : "").join("")}</div></section>`;
 }
 // Cartão do peixe na vitrine: arte, elemento, nível e poder; o texto completo fica no título.
 const showCard = (c) => { const E = C.ELEMENTS[c.element]; return `<div class="sc-fish rr${fish[c.id]?.rarity || 1}${c.special ? " special" : ""}" style="--elc:${E.color}" title="${esc(c.name)} · ${esc(c.phase)} · ${C.PURITY[c.purity].name} · nota ${c.nota.toFixed(1)} · poder ${fmt(c.power)}"><span class="sc-lv">Nv ${c.lv}</span><span class="sc-el">${E.icon}</span>${fishThumb(c.id, "sc-pic")}<b>${esc(c.name)}${c.special ? " ✦" : ""}</b><small>★ ${c.nota.toFixed(1)} · ⚔ ${fmt(c.power)}</small></div>`; };

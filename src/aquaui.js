@@ -259,6 +259,9 @@ function shopTab(s, a) {
   <section class="aq-panel"><div class="aq-head"><span>${gi("fragment", 24)} <span>MATERIAIS RAROS</span></span><small>🌊 <span>só caçando</span></small></div><div class="aq-grid">${C.ELEMENTS.map((e, i) => `<div class="aq-card shop" style="--elc:${e.color}"><span class="aq-shop-ic">${scalePic(i, 60)}</span><b>${e.name}</b><small title="Escamas">× ${fmt(a.scales[i])}</small></div>`).join("")}${[["perola", "pearl"], ["fragmento", "fragment"], ["ovo", "egg"]].map(([k, ic]) => `<div class="aq-card shop"><span class="aq-shop-ic">${itemPic(k, 60, ic)}</span><b>${A.ITEM_NAMES[k]}</b><small>${a.items[k]}</small></div>`).join("")}</div></section>`;
 }
 
+// Escada da arena: cada divisão tem o peixe do próprio nome (900 de Elo e +200 por degrau).
+const TIER_FISH = ["Lambari", "Tambaqui", "Tucunaré", "Pirarucu", "Dourado"].map((n) => fish.find((f) => f.name === n)?.id ?? 0);
+const arenaLadder = (elo) => { const now = A.tierOf(elo).tier; return `<div class="ar-ladder">${A.TIERS.map((n, i) => `<div class="${i === now ? "now" : i < now ? "done" : "far"}" style="--s:${62 + i * 12}px" title="${n} · Elo ${900 + i * 200}"><span>${fishThumb(TIER_FISH[i])}</span><b>${n}</b><small data-raw>${900 + i * 200}</small></div>`).join("")}</div>`; };
 function arenaTab(s, a) {
   const ar = aqUi.arena;
   if (!ar) return `<section><p>Carregando arena…</p><button data-action="aq-arena-load">Atualizar</button></section>`;
@@ -267,12 +270,13 @@ function arenaTab(s, a) {
   const wr = me.fights ? Math.round((me.wins / me.fights) * 100) : 0;
   return `<section class="aq-panel">${sceneBanner("arena", `<span title="Temporada ${esc(ar.season)}">${gi("crown", 18)} ${esc(me.tier.name)} ${esc(me.tier.div)}</span>`)}
     <div class="arena-stats"><span class="chip big" title="Elo">${gi("ranking", 18)} <b>${me.elo}</b></span><span class="chip big" title="Lutas restantes hoje">${gi("sword", 18)} <b>${me.left}</b></span>${me.titles?.length ? `<span class="chip big" title="${me.titles.map(esc).join(", ")}">${gi("medal", 18)} <b>${me.titles.length}</b></span>` : ""}</div>
+    ${arenaLadder(me.elo)}
     <div class="pbar green" title="Vitórias"><i style="width:${wr}%"></i><span>${gi("trophy", 14)} ${me.wins}/${me.fights} · ${wr}%</span></div>
     ${me.reward ? `<button class="primary" data-action="aq-arena-claim">${gi("chest", 18)} ${me.reward.scales} · ${me.reward.perola} · ${fmt(me.reward.gold)}</button>` : ""}
     <div class="def-row" title="Defesa registrada">${gi("tower", 18)}${me.defense ? me.defense.map((d) => `<span class="aq-sprite" title="${esc(fish[d.id].name)} nv ${d.lv}">${fishThumb(d.id)}<small>${d.lv}</small></span>`).join("") : '<small class="muted">—</small>'}</div>
     <div class="icon-row"><button data-action="aq-arena-def" title="Registrar time atual como defesa">${gi("tower", 18)} Defesa</button><button class="primary" data-action="aq-arena-fight" ${me.defense ? "title=\"Lutar na arena\"" : "disabled title=\"Registre sua Defesa primeiro (botão ao lado)\""}>${gi("sword", 18)} Lutar</button><button data-action="aq-arena-load" title="Atualizar" aria-label="Atualizar">⟳</button></div>
   </section>
-  <section><div class="section-title">RANKING</div><table class="aq-stats">${ar.top.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name || "?")}</td><td>${p.elo}</td><td>${esc(p.tier.name)} ${esc(p.tier.div)}</td><td>poder ${fmt(p.power)}</td></tr>`).join("") || "<tr><td>Ninguém registrou defesa ainda.</td></tr>"}</table></section>`;
+  <section class="aq-panel"><div class="aq-head"><span>${gi("trophy", 24)} <span>RANKING</span></span></div>${ar.top.length ? `<div class="rk-list">${ar.top.map((p, i) => `<div class="rk-row"><b>${["🥇", "🥈", "🥉"][i] || i + 1 + "º"}</b><span class="ar-t" title="${esc(p.tier.name)} ${esc(p.tier.div)}">${fishThumb(TIER_FISH[p.tier.tier] ?? TIER_FISH[0])}</span><span data-raw>${esc(p.name || "?")}</span><small title="Poder">💪 ${fmt(p.power)}</small><em data-raw>${p.elo}</em></div>`).join("")}</div>` : `<div class="ar-empty"><span>🏆</span><b>Seja o primeiro!</b></div>`}</section>`;
 }
 
 
