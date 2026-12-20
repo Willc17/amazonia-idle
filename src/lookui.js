@@ -1,10 +1,10 @@
-import { sceneBanner } from "./scenes.js";
 // Loja de visuais + provador. Só desenha; compra/equipar passam pelo servidor (app.js).
 import { COSMETICS, SLOTS, cosmetic } from "./cosmetics.js";
 import { drawFisher } from "./art.js";
 import { walletView, entitlements, SHOP_OPEN } from "./premium.js";
 
 export const lookUi = { slot: "hat", trying: null };
+const SLOT_IC = { hat: "🎩", glasses: "🕶️", outfit: "👕", aura: "✨", pet: "🐾", line: "🎣", frame: "🖼️" };
 const TIERS = ["", "Comum", "Incomum", "Raro", "Lendário"];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -16,16 +16,15 @@ export const shownLook = () => lookUi.trying || equippedLook();
 export function lookScreen({ logged }) {
   const owned = ownedLooks(), eq = equippedLook(), cur = shownLook(), w = walletView();
   const items = COSMETICS.filter((c) => c.slot === lookUi.slot);
-  return `${sceneBanner("look")}<section class="panel look-shop"><h2>Visual do pescador <small class="muted">${logged && w.diamonds !== null ? "você tem " + w.diamonds + " diamantes" : ""}</small></h2>
-  <p class="muted">Só aparência: nenhum visual dá vantagem na pesca, na caça ou na arena. Prove de graça antes de comprar.${SHOP_OPEN ? "" : " A compra de diamantes abre em breve; quem já tem diamantes pode comprar visuais."}</p>
+  return `<section class="panel look-shop"><div class="shop-hero painted look-hero" style="background-image:url('assets/art/casa/casa-3.webp')"><h2>Provador</h2><span title="Só aparência: nenhum visual dá vantagem na pesca, na caça ou na arena. Prove de graça antes de comprar.">✨ <span>Só aparência</span></span>${logged && w.diamonds !== null ? `<span title="Diamantes">💎 ${w.diamonds}</span>` : ""}</div>
   <div class="look-wrap"><div class="look-stage"><canvas class="look-canvas" data-look-big width="200" height="240"></canvas>
-    <div>${SLOTS.map(([s, n]) => `<small>${n}: <b>${esc(cosmetic(cur[s])?.name || "—")}</b></small>`).join("<br>")}</div>
+    <div class="look-worn">${SLOTS.map(([s, n]) => `<button type="button" data-action="look-slot:${s}" class="${cur[s] ? "on" : ""}" title="${n}: ${esc(cosmetic(cur[s])?.name || "—")}" aria-label="${n}">${SLOT_IC[s] || "✨"}</button>`).join("")}</div>
     ${lookUi.trying ? `<p><button data-action="look-stop">Parar de provar</button>${Object.entries(lookUi.trying).every(([s, id]) => !id || owned.includes(id)) ? ` <button data-action="look-save">Equipar este visual</button>` : ""}</p>` : ""}
     <p><button data-action="look-clear">Tirar tudo</button></p></div>
-  <div class="look-list"><nav class="aq-tabs">${SLOTS.map(([s, n]) => `<button data-action="look-slot:${s}" class="${lookUi.slot === s ? "active" : ""}">${n}</button>`).join("")}</nav>
+  <div class="look-list"><nav class="aq-tabs">${SLOTS.map(([s, n]) => `<button data-action="look-slot:${s}" class="${lookUi.slot === s ? "active" : ""}"><i class="sl-ic">${SLOT_IC[s] || "✨"}</i><span>${n}</span></button>`).join("")}</nav>
   <div class="look-grid">${items.map((c) => {
     const has = owned.includes(c.id), on = eq[c.slot] === c.id;
-    return `<div class="look-tile tier-${c.tier}"><canvas class="look-canvas" data-look-item="${c.id}" width="96" height="116"></canvas><b>${esc(c.name)}</b><small class="tier">${TIERS[c.tier]}</small><small>${esc(c.text)}</small>
+    return `<div class="look-tile tier-${c.tier}${on ? " worn" : ""}" title="${esc(c.text)}"><canvas class="look-canvas" data-look-item="${c.id}" width="96" height="116"></canvas><b>${esc(c.name)}</b><small class="tier" title="${TIERS[c.tier]}">${"◆".repeat(c.tier)}</small>
       <span><button data-action="look-try:${c.id}">Provar</button>${has ? (on ? `<button data-action="look-off:${c.slot}">Tirar</button>` : `<button data-action="look-equip:${c.id}">Equipar</button>`) : `<button data-action="dia-buy:${c.id}" ${logged && w.diamonds >= c.price ? "" : "disabled"}>💎 ${c.price}</button>`}</span></div>`;
   }).join("")}</div></div></div></section>`;
 }
