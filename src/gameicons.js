@@ -82,3 +82,9 @@ export function itemPic(key, size = 28, fallback = "box") {
 }
 // Escama do elemento (0 a 5).
 export const scalePic = (element, size = 28) => cellPic("mat", element, size);
+// Ícones pintados do menu (folha 5×3); chave = tela que o botão abre.
+const MENU_PIC = ["town", "fish", "map", "pockets", "bag", "catalog", "research", "workshop", "market", "rmt", "achievements", "activities", "afk", "aqua", "social"];
+export function menuPic(key) {
+  const n = MENU_PIC.indexOf(key);
+  return n < 0 ? "" : `<i class="icon mpic" style="background-position:${(n % 5) * 25}% ${Math.floor(n / 5) * 50}%" aria-hidden="true"></i>`;
+}

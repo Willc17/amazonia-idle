@@ -3104,7 +3104,7 @@ button,.hotspot,.aq-tabs button,.bag-cell,.rmt-card,.act-card{transition-duratio
 @media (max-width:640px){.interior .hotspot .spot-label{display:none!important}}
 .ach-grid .q-bar{height:16px!important;position:relative}.ach-grid .q-bar span,.ach-grid .q-bar small,.ach-grid .q-bar em{font-size:11px!important;line-height:16px!important;font-weight:700}
 .aq-tabs>button{min-width:66px;width:auto!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important;line-height:1.1;text-align:center;overflow-wrap:anywhere}.aq-tabs>button .tab-badge,.aq-tabs>button sup{position:absolute}
-@media (min-width:641px) and (max-width:1180px){body #nav>button>span:not(.icon):not(.nav-lg):not(:first-child){display:none!important}#nav>button{padding-top:6px!important;padding-bottom:6px!important}}
+@media (min-width:641px) and (max-width:1180px){#nav>button{padding-top:6px!important;padding-bottom:6px!important}}
 /* ondas 20: legibilidade mínima 10.5px e alvos de toque >=30px */
 .spot-card .spot-biome,.spot-card .spot-n,.spot-card small,.map-pin small{font-size:10.5px!important}
 h4 .bonus{font-size:11px!important}
@@ -3620,3 +3620,9 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .founder-shop .tile-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } .founder-shop .founder-terms { margin-top: 14px; }
 @media (max-width: 760px) { .shop-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 4px; padding: 4px; } .shop-tabs button, .shop-tabs button span { font-size: 10px; overflow-wrap: normal; } .shop-tabs button { padding: 6px 1px; } }
 #content nav.shop-tabs { position: static !important; bottom: auto; left: auto; right: auto; scroll-margin-top: 8px; }
+/* Menu pintado com nome sempre visível; venda por nota */
+.mpic { display: inline-block; flex: none; background-image: url("assets/art/loja/menu.webp") !important; background-size: 500% 300% !important; background-repeat: no-repeat; } #nav > button .icon.mpic { width: 30px !important; height: 30px !important; } .rail .mpic { width: 28px; height: 28px; }
+#nav > button { overflow: hidden !important; } body #nav > button > span.nav-sm, body #nav > button > span:not(.icon):not(.nav-lg) { display: block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px !important; line-height: 1.15 !important; } body #nav > button > span.nav-lg { display: none !important; }
+@media (min-width: 761px) { #nav > button { height: 58px !important; } }
+.sg { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 1px; border-radius: 50%; border: 2px solid currentColor; background: #0a2226; font-style: normal; font-weight: 800; font-size: 12px; color: #a3a39a; } .sg.c { color: #c9d3c6; } .sg.b { color: #8fc7e8; } .sg.a { color: #9fe0a8; } .sg.s { color: #f5c451; } small .sg { width: 18px; height: 18px; font-size: 10px; }
+.preset-row button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } @media (max-width: 760px) { .sell-counter .preset-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .sell-counter .preset-row .primary { grid-column: span 2; } }

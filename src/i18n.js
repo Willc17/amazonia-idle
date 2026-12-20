@@ -18,7 +18,7 @@ export function setLang(l) {
   if (typeof document !== "undefined" && document.documentElement) document.documentElement.lang = lang === "en" ? "en" : "pt-BR";
 }
 const D = {
-  "PESCA IDLE PELO MUNDO": "IDLE FISHING AROUND THE WORLD", "Jornada local": "Local journey", "Vila": "Village", "Pescar": "Fish", "Mapa": "Map",
+  "PESCA IDLE PELO MUNDO": "IDLE FISHING AROUND THE WORLD", "Jornada local": "Local journey", "Vila": "Village", "Pescar": "Fishing", "Mapa": "Map",
   "Mochila": "Bag", "Catálogo": "Catalog", "Atividades": "Activities", "Vender": "Sell", "Missões": "Quests",
   "SEU DIÁRIO DE VIAGEM": "YOUR TRAVEL LOG", "Pescador · nível": "Fisher · level", "próximo": "next", "Ouro": "Gold", "ouro": "gold",
   "Espécies": "Species", "Capturas": "Catches", "EM CAMPO": "IN THE FIELD", "nível": "level", "captura": "catch", "Vara": "Rod",

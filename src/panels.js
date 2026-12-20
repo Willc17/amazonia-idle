@@ -163,14 +163,14 @@ export function sellCounter(s) {
     total = groups.reduce((n, g) => n + g.gold, 0),
     dCount = s.bag.filter((c) => !c.protected && gradeRank(c) === 0).length;
   return `<section class="panel sell-counter">${sceneBanner("banca", `<span title="À venda. Nota maior = mais ouro.">${gi("coin", 18)} ${fmt(total)}</span><span title="Protegidos (novos, recordes, raros, encomendas) não entram nas vendas em lote.">🔒 ${s.bag.filter((c) => c.protected).length}</span>`)}
-<div class="preset-row"><button data-action="sell-grade:D" ${total ? "" : "disabled"}>Vender notas D</button><button data-action="sell-grade:C" ${total ? "" : "disabled"}>Vender até C</button><button data-action="sell-grade:B" ${total ? "" : "disabled"}>Vender até B</button><button class="primary" data-action="sell" ${total ? "" : "disabled"}>Vender tudo · ${fmt(total)} ◉</button><button data-action="trade-fragment" ${dCount >= TRADE_COST ? "" : "disabled"} title="10 peixes nota D viram 1 fragmento">Trocar ${TRADE_COST} nota D → 1 fragmento (${dCount}/${TRADE_COST})</button></div>
-${groups.some((g) => !g.gold) ? `<p class="muted tiny">🔒 ${groups.filter((g) => !g.gold).length} espécies só com peixes protegidos (gerencie na Mochila).</p>` : ""}<div class="sell-grid">${
+<div class="preset-row"><button data-action="sell-grade:D" ${total ? "" : "disabled"} title="Vender notas D"><i class="sg d">D</i></button><button data-action="sell-grade:C" ${total ? "" : "disabled"} title="Vender até C"><i class="sg d">D</i><i class="sg c">C</i></button><button data-action="sell-grade:B" ${total ? "" : "disabled"} title="Vender até B"><i class="sg d">D</i><i class="sg c">C</i><i class="sg b">B</i></button><button class="primary" data-action="sell" ${total ? "" : "disabled"} title="Vender tudo">${gi("coin", 18)} <span>Tudo</span> ${fmt(total)}</button><button data-action="trade-fragment" ${dCount >= TRADE_COST ? "" : "disabled"} title="10 peixes nota D viram 1 fragmento"><i class="sg d">D</i>×${TRADE_COST} → ${pix("fragment")} <small>${dCount}/${TRADE_COST}</small></button></div>
+${groups.some((g) => !g.gold) ? `<p class="muted tiny"><span class="chip" title="Espécies só com peixes protegidos: gerencie na Mochila">🔒 ${groups.filter((g) => !g.gold).length} <span>protegidas</span></span></p>` : ""}<div class="sell-grid">${
     groups
       .filter((g) => g.gold > 0)
       .map(
-        (g) => `<div class="sell-cell"><span class="rar-line r${fish[g.id].rarity}" title="Raridade">${"◆".repeat(fish[g.id].rarity)}</span>${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} · melhor ${gradeLetter(g.best)}</small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
+        (g) => `<div class="sell-cell"><span class="rar-line r${fish[g.id].rarity}" title="Raridade">${"◆".repeat(fish[g.id].rarity)}</span>${fishThumb(g.id)}<b>${fish[g.id].name}</b><small>×${g.count}${g.locked ? ` · ${g.locked} 🔒` : ""} <i class="sg ${gradeLetter(g.best).toLowerCase()}" title="Melhor nota">${gradeLetter(g.best)}</i></small><button data-action="sell-species:${g.id}" ${g.gold ? "" : "disabled"}>${fmt(g.gold)} ◉</button></div>`,
       )
-      .join("") || '<p class="muted">Mochila vazia. Pesque para ter o que vender.</p>'
+      .join("") || '<p class="empty-ic"><span>🎣</span><small>Mochila vazia</small></p>'
   }</div></section>`;
 }
 
