@@ -93,7 +93,7 @@ export function fieldPanel(s, an) {
     .slice(0, 6)
     .map((x) => `<span title="${s.records[x.id] ? fish[x.id].name : "Desconhecida"} · ${x.pct.toFixed(0)}%">${fishThumb(x.id, "small")}<small>${x.pct.toFixed(0)}%</small></span>`)
     .join("")}</div>
-<div class="side-rod"><button data-action="sec-tab:activities:varas" class="${rod ? "" : "none"}" title="Vara lendária"><span class="rod-art r${Math.max(0, rodTypes.indexOf(rod))}" aria-hidden="true"></span><small>${rod ? rod.name : "sem vara lendária"}</small></button><button data-action="map" title="Trocar de mapa">${menuPic("map")}<small>Mapa</small></button></div></section>`;
+<div class="side-rod"><button data-action="sec-tab:activities:varas" class="${rod ? "" : "none"}" title="Vara lendária"><span class="rod-art r${Math.max(0, rodTypes.indexOf(rod))}" aria-hidden="true"></span><small>${rod ? rod.name : "🧩 ?"}</small></button><button data-action="map" title="Trocar de mapa">${menuPic("map")}<small>Mapa</small></button></div></section>`;
 }
 
 // Mapa-múndi 1.0: globo com 10 regiões (assets/art/world-globe.webp) e 5 pontos por região.

@@ -3745,3 +3745,6 @@ p.chips > span { background: #0b2226; border: 1px solid #2c5552; border-radius: 
 .au-pick input, .au-tog input { position: absolute; opacity: 0; pointer-events: none; } .au-pick i, .au-tog i { font-style: normal; font-size: 24px; line-height: 1.1; } .au-pick em { position: absolute; right: 4px; top: 4px; padding: 0 6px; border-radius: 999px; background: #07181b; color: #f5d98f; font-style: normal; font-size: 11px; font-weight: 700; }
 .au-pick .on { border-color: #f3c55a; background: linear-gradient(#5b4416, #1b2a22); box-shadow: 0 0 10px #f3c55a55; } .au-pick .off { opacity: .45; cursor: not-allowed; } .au-tog { opacity: .55; } .au-tog:has(input:checked) { opacity: 1; border-color: #7fe0a0; background: #17393c; } .au-pick label:focus-within, .au-tog:focus-within { outline: 2px solid #ffd24a; outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .au-pick label, .au-tog { transition: none; } }
+
+/* Lote 28: eventos da lateral com figura */
+.me-buffs .pic { min-height: 44px; border-radius: 12px; background-size: cover; background-position: center; border-color: #e8c57f77; } .me-buffs .pic span { white-space: normal; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 4px #000; } .me-buffs .pic small { opacity: 1; font-size: 11px; font-weight: 700; color: #f5d98f; text-shadow: 0 1px 3px #000; white-space: nowrap; }

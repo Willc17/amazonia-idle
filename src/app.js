@@ -788,15 +788,15 @@ function fieldAnalysis() {
 function meStatus(now = Date.now()) {
   const left = (t) => { const m = Math.max(0, Math.round((t - now) / 60000)); return m >= 1440 ? Math.floor(m / 1440) + "d" : m >= 60 ? Math.floor(m / 60) + "h" : m + "min"; };
   const b = [], ev = eventAt(now), se = seasonAt(now), e = entitlements(), pet = state.activities ? petBonus(state) : null;
-  if (ev.active) b.push(["star", ev.name, "termina em " + left(ev.endsAt)]);
-  if (se) b.push(["wave", se.name, "temporada"]);
+  if (ev.active) b.push(["star", ev.name, left(ev.endsAt), "evento/" + ev.id]);
+  if (se) b.push(["wave", se.name, "temporada", "evento/s-" + se.id]);
   if (e.vip > now) b.push(["medal", "VIP", left(e.vip)]);
   if (e.xp > now) b.push(["xp", "+50% XP", left(e.xp)]);
   if (e.gold > now) b.push(["coin", "+50% ouro", left(e.gold)]);
   if (e.quality > now) b.push(["fish", "+15% tamanho", left(e.quality)]);
   if (pet && pet.xp > 1) b.push(["friends", "Mascote +" + Math.round((pet.xp - 1) * 100) + "% XP", "fixo"]);
   const on = document.getElementById("online-count")?.textContent?.trim() || "";
-  return `<div class="me-status">${on ? `<div class="me-online"><i></i>${escape(on)}</div>` : ""}${b.length ? `<ul class="me-buffs">${b.map(([ic, n, t]) => `<li title="${escape(n)} · ${escape(t)}">${gi(ic, 16)}<span>${escape(n)}</span><small>${escape(t)}</small></li>`).join("")}</ul>` : `<p class="me-none">Nenhum bônus ativo agora</p>`}</div>`;
+  return `<div class="me-status">${on ? `<div class="me-online"><i></i>${escape(on)}</div>` : ""}${b.length ? `<ul class="me-buffs">${b.map(([ic, n, t, art]) => `<li title="${escape(n)} · ${escape(t)}" ${art ? `class="pic" style="background-image:linear-gradient(90deg, #07181be6, #07181b66), url('assets/art/${art}.webp')"` : ""}>${gi(ic, art ? 20 : 16)}<span>${escape(n)}</span><small>${t === "temporada" ? "🎉" : t === "fixo" ? "" : "⏳ " + escape(t)}</small></li>`).join("")}</ul>` : ""}</div>`;
 }
 async function refreshMarket() {
   if (!online.on) return;
