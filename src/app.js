@@ -564,6 +564,7 @@ async function arenaCall(op) {
   } else {
     aqUi.arena = r.json;
     if (r.json.state) applyServer({ state: r.json.state, rev: r.json.state.rev });
+    if (op === "defense") toast("🛡️ Defesa pronta!");
     if (r.json.fight?.log?.length) showBattle(r.json.fight, `⚔ ${escape(r.json.fight.foe)}`);
   }
   contentDirty = true;

@@ -3836,3 +3836,5 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .wb-hit .fish-thumb { display: none; } .wb-hit b, .wb-team .fish-thumb { animation: none; } }
 .rio.wb .wb-name, .rio.wb .wb-hp span { color: #fff6dc; } .rio.wb .wb-name { font-size: 18px; }
 @media (max-width: 760px) { .soc-tabs ~ .p-torneios { min-height: 0 !important; height: 64px; } }
+/* Luta: os dois lados cabem em qualquer tela */
+.bt-side { min-width: 0; } .bt-side .bt-f:nth-child(even) { margin-inline: 22px 0; } .bt-side.b .bt-f:nth-child(even) { margin-inline: 0 22px; } @media (max-width: 760px) { .bt-f { width: min(84px, 21vw); } .bt-side .bt-f:nth-child(even) { margin-inline: 14px 0; } .bt-side.b .bt-f:nth-child(even) { margin-inline: 0 14px; } } #toast::first-letter { text-transform: uppercase; }
