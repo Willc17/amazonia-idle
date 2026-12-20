@@ -3855,3 +3855,8 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 .look-list > nav.aq-tabs, nav.chat-chs { position: static !important; width: auto !important; height: auto; z-index: auto; display: flex; border-radius: 12px }
 @media (max-width: 640px) { .look-list > nav.aq-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none } .look-list > nav.aq-tabs button { flex: none } }
 @media (max-width: 700px) { .look-wrap { grid-template-columns: minmax(0, 1fr) } .look-stage .look-canvas { width: auto; height: min(34vh, 270px) } .look-worn { display: none } }
+
+/* Missão do dia: o cartão cresce com o texto em vez de cortar */
+.quest-board { max-height: none }
+.quest-board .quest.pic { flex: 0 0 auto; height: auto; min-height: 76px; max-height: none; padding: 9px }
+.quest-board .quest.pic .q-body { flex: 1; min-width: 0 } .quest-board .quest.pic .q-body b { display: block; font-size: 14px; line-height: 1.2 } .quest-board .quest.pic .q-claim { padding: 6px 8px; min-width: 0 }
