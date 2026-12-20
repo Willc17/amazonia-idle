@@ -5,7 +5,7 @@ import { fishThumb } from "./art.js";
 import { sceneBanner } from "./scenes.js";
 import { pix, costChips } from "./icons.js";
 import { trophySlots } from "./trophies.js";
-import { fishEn } from "./fish-en.js";
+import { fishEn } from "./fish-names.js";
 import * as A from "./aquarium.js";
 import * as C from "./companions.js";
 import { stageArt, statName, geneDots, bornCard } from "./fishstage.js";

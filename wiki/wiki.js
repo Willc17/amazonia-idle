@@ -1,4 +1,4 @@
 const q=document.getElementById("q"),n=document.getElementById("n"),B=[...document.querySelectorAll("[data-r]")],F=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let R="0";
 const S=[...document.querySelectorAll("section.r")].map(s=>[s,[...s.querySelectorAll(".grid a")]]);
-function go(){const t=F(q.value.trim());let c=0;for(const[s,L]of S){let k=0;for(const a of L){const ok=(R==="0"||a.dataset.k===R)&&(!t||a.dataset.s.includes(t));a.hidden=!ok;if(ok)k++}s.hidden=!k;c+=k}n.textContent=c?c+" 🐟":"Nada encontrado"}
+function go(){const t=F(q.value.trim());let c=0;for(const[s,L]of S){let k=0;for(const a of L){const ok=(R==="0"||a.dataset.k===R)&&(!t||a.dataset.s.includes(t));a.hidden=!ok;if(ok)k++}s.hidden=!k;c+=k}n.textContent=c?c+" 🐟":(document.documentElement.lang==="en"?"Nothing found":"Nada encontrado")}
 q.addEventListener("input",go);B.forEach(b=>b.addEventListener("click",()=>{R=b.dataset.r;B.forEach(x=>x.setAttribute("aria-pressed",x===b));go()}));go();

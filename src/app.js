@@ -58,7 +58,7 @@ import { interiorScene } from "./interiors.js";
 import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js";
 import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
 import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
-import { fishEn } from "./fish-en.js";
+import { fishEn } from "./fish-names.js";
 import { feedbackForm, sendFeedback } from "./feedback.js";
 import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js";
 import { bossUnlocked } from "./bosses.js";
