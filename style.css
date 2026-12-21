@@ -3860,3 +3860,6 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 .quest-board { max-height: none }
 .quest-board .quest.pic { flex: 0 0 auto; height: auto; min-height: 76px; max-height: none; padding: 9px }
 .quest-board .quest.pic .q-body { flex: 1; min-width: 0 } .quest-board .quest.pic .q-body b { display: block; font-size: 14px; line-height: 1.2 } .quest-board .quest.pic .q-claim { padding: 6px 8px; min-width: 0 }
+
+/* Requisito que falta fica vermelho: mostra por que o botão está parado */
+i.lack { color: #ffb3a6 !important; background: #5a1f1acc !important; outline: 1px solid #ff7b66 }
