@@ -1,7 +1,7 @@
 // Loja de visuais + provador. Só desenha; compra/equipar passam pelo servidor (app.js).
-import { COSMETICS, SLOTS, cosmetic } from "./cosmetics.js?v=2.0.0-f6fa7732";
-import { drawFisher } from "./art.js?v=2.0.0-f6fa7732";
-import { walletView, entitlements, SHOP_OPEN } from "./premium.js?v=2.0.0-f6fa7732";
+import { COSMETICS, SLOTS, cosmetic } from "./cosmetics.js?v=2.0.0-03a89e73";
+import { drawFisher } from "./art.js?v=2.0.0-03a89e73";
+import { walletView, entitlements, SHOP_OPEN } from "./premium.js?v=2.0.0-03a89e73";
 
 export const lookUi = { slot: "hat", trying: null };
 const SLOT_IC = { hat: "🎩", glasses: "🕶️", outfit: "👕", aura: "✨", pet: "🐾", line: "🎣", frame: "🖼️" };

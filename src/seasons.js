@@ -1,5 +1,5 @@
 // Eventos sazonais pelo calendário (mês UTC) e mascotes. Efeitos aplicados em catchFish.
-import { FISH_MAX } from "./data.js?v=2.0.0-f6fa7732";
+import { FISH_MAX } from "./data.js?v=2.0.0-03a89e73";
 export const seasons = [
   { id: "carnaval", name: "Carnaval das Águas", months: [1], text: "+25% de ouro nas vendas", gold: 1.25, xp: 1, size: 1 },
   { id: "parintins", name: "Festival de Parintins", months: [5], text: "+30% de XP e peixes dourados mais frequentes", gold: 1, xp: 1.3, size: 1, golden: 2 },

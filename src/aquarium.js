@@ -1,8 +1,8 @@
 // Peixes companheiros: identidade, status, aquário, time, caça, viveiros, evolução, refino e batalha.
 // Puro e compartilhado (servidor autoritativo + interface). Regras e números em src/companions.js.
 // Progressão (caça/viveiros) só é aplicada pelo servidor enquanto o jogador está conectado.
-import { fish, fishAt, areas } from "./data.js?v=2.0.0-f6fa7732";
-import * as C from "./companions.js?v=2.0.0-f6fa7732";
+import { fish, fishAt, areas } from "./data.js?v=2.0.0-03a89e73";
+import * as C from "./companions.js?v=2.0.0-03a89e73";
 
 // ---------- Utilidades determinísticas ----------
 function fnv(str) {
@@ -984,8 +984,8 @@ export function claimMission(s, now, rng) {
 export const foodPick = (s, n) => s.bag.filter((x) => !x.protected).sort((x, y) => fish[x.id].rarity - fish[y.id].rarity || x.weight - y.weight).slice(0, n);
 
 // ---------- Chefão lendário da região: duelo instanciado da equipe contra o chefão ----------
-import { bossSpecies, bossState, bossMaxHp, bossUnlocked } from "./bosses.js?v=2.0.0-f6fa7732";
-import { regionOf } from "./data.js?v=2.0.0-f6fa7732";
+import { bossSpecies, bossState, bossMaxHp, bossUnlocked } from "./bosses.js?v=2.0.0-03a89e73";
+import { regionOf } from "./data.js?v=2.0.0-03a89e73";
 export let BOSS_HP = 3, BOSS_ATK = 1;
 export const setBossMult = (h, a) => { BOSS_HP = h; BOSS_ATK = a; };
 export const LEGEND_LOSS_CD = 10 * 60000; // espera após perder (min)

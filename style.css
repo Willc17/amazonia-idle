@@ -3187,7 +3187,7 @@ a.btn.big[href*="idlehub"]{background:linear-gradient(180deg,#ffd76a,#e5a51f)!im
 .cta-row>.vip-badge,.cta-row>.vote-badge{margin:0;min-width:0;height:100%;box-sizing:border-box}
 .cta-row .vote-badge{padding:8px 10px}.cta-row .vote-badge b{font-size:14px;line-height:1.15}.cta-row .vote-badge small{font-size:11px}
 .cta-row .vip-badge.off small{display:none}
-.cta-row .vip-badge.off::before{content:"+20% ⭐🪙";order:3;font-size:11px;font-weight:600;opacity:.9}
+.cta-row .vip-badge.off::before{white-space:nowrap;content:"+20% ⭐🪙";order:3;font-size:11px;font-weight:600;opacity:.9}
 .cta-row>*{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
 
 .cd-msg.sys { background: linear-gradient(90deg, #4a3512, #2b220f); border: 1px solid #f5c451; border-radius: 8px; }

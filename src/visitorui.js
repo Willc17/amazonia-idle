@@ -1,10 +1,10 @@
 // Visitante do porto na tela: retrato na cena e janela do pedido.
-import { gi } from "./gameicons.js?v=2.0.0-f6fa7732";
-import { fishThumb } from "./art.js?v=2.0.0-f6fa7732";
-import { fish } from "./data.js?v=2.0.0-f6fa7732";
-import { clock } from "./events.js?v=2.0.0-f6fa7732";
-import { VISIT_HEARTS } from "./visitor.js?v=2.0.0-f6fa7732";
-import { num } from "./num.js?v=2.0.0-f6fa7732";
+import { gi } from "./gameicons.js?v=2.0.0-03a89e73";
+import { fishThumb } from "./art.js?v=2.0.0-03a89e73";
+import { fish } from "./data.js?v=2.0.0-03a89e73";
+import { clock } from "./events.js?v=2.0.0-03a89e73";
+import { VISIT_HEARTS } from "./visitor.js?v=2.0.0-03a89e73";
+import { num } from "./num.js?v=2.0.0-03a89e73";
 export const visitorPin = (v) => `<img src="assets/art/rio/${v.guest.face}.webp" width="54" height="54" alt=""><i>${v.give ? "✓" : v.status === "on" ? "…" : "!"}</i>`;
 export function visitorCard(v, now) {
   const f = fish[v.id], done = v.status === "done";

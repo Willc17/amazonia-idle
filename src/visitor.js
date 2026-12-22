@@ -1,6 +1,6 @@
 // Visitante do porto: a cada 4 horas atraca alguém da vila pedindo um peixe de um rio já aberto.
 // Combinou, o peixe pedido é separado sozinho (nem o automático vende). Entregou, ganha prêmio e um coração.
-import { fish, fishAt, areas } from "./data.js?v=2.0.0-f6fa7732";
+import { fish, fishAt, areas } from "./data.js?v=2.0.0-03a89e73";
 export const VISIT_MS = 4 * 3600000, VISIT_HEARTS = 5;
 export const GUESTS = [
   { face: "socorro", name: "Dona Socorro", job: "peixeira" },

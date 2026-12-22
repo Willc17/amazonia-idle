@@ -1,5 +1,5 @@
 // Missões diárias dinâmicas e conquistas. Tudo derivado de contadores do save (sem RNG de gameplay).
-import { fish, areas, regions, regionOf } from "./data.js?v=2.0.0-f6fa7732";
+import { fish, areas, regions, regionOf } from "./data.js?v=2.0.0-03a89e73";
 
 const lvl = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 const studiesTotal = (s) => Object.values(s.research.studies || {}).reduce((n, v) => n + v, 0);

@@ -13,7 +13,7 @@ export const diamondPacks = [
 ];
 
 // kind: chave do direito; ms: duração adicionada (acumula a partir do fim atual).
-import { COSMETICS } from "./cosmetics.js?v=2.0.0-f6fa7732";
+import { COSMETICS } from "./cosmetics.js?v=2.0.0-03a89e73";
 export const shopItems = [
   { id: "xp1h", kind: "xp", ms: HOUR, price: 25, name: "Maré de XP", text: "+50% XP por 1 hora", icon: "energy" },
   { id: "xp8h", kind: "xp", ms: 8 * HOUR, price: 150, name: "Maré de XP longa", text: "+50% XP por 8 horas", icon: "energy" },

@@ -1,6 +1,6 @@
 // Regras dos peixes companheiros (docs/DESIGN_COMPANHEIROS.md). Módulo puro, compartilhado por guia, jogo e servidor.
 // Proposta v1: números de balanceamento ainda sujeitos à aprovação do dono.
-import { areas, fish } from "./data.js?v=2.0.0-f6fa7732";
+import { areas, fish } from "./data.js?v=2.0.0-03a89e73";
 
 export const ELEMENTS = [
   { id: "correnteza", name: "Correnteza", color: "#4fa3e0", icon: "🌊" },

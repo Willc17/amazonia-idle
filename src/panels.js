@@ -1,23 +1,23 @@
 // Painéis laterais no formato idle: automações sempre à vista (direita) e "em campo" (esquerda).
 // Tudo que muda aqui é aplicado ao vivo via quickConfigure, sem tela de plano.
-import { num } from "./num.js?v=2.0.0-f6fa7732";
-import { pix } from "./icons.js?v=2.0.0-f6fa7732";
-import { gi, menuPic } from "./gameicons.js?v=2.0.0-f6fa7732";
-import { sceneBanner } from "./scenes.js?v=2.0.0-f6fa7732";
+import { num } from "./num.js?v=2.0.0-03a89e73";
+import { pix } from "./icons.js?v=2.0.0-03a89e73";
+import { gi, menuPic } from "./gameicons.js?v=2.0.0-03a89e73";
+import { sceneBanner } from "./scenes.js?v=2.0.0-03a89e73";
 const H = (ic, t) => `<span class="section-title ico-title" title="${t}">${gi(ic, 22)}<b>${t}</b></span>`;
 const M = (ic, t) => `<small title="${t}">${gi(ic, 16)}<span class="sr">${t}</span></small>`;
 const G = (ic, t) => `<small class="ico-lbl" title="${t}">${gi(ic, 16)} <span class="sr">${t}</span></small>`;
-import { countryBadge } from "./hud.js?v=2.0.0-f6fa7732";
-import { areas, fish, regions, regionOf, continents, geo, continentOf } from "./data.js?v=2.0.0-f6fa7732";
-import { techniques, baitTypes, modes } from "./content.js?v=2.0.0-f6fa7732";
-import { availableTechnique, baitCount } from "./journey.js?v=2.0.0-f6fa7732";
-import { capacity, cycleSeconds, level, power } from "./engine.js?v=2.0.0-f6fa7732";
-import { fishThumb } from "./art.js?v=2.0.0-f6fa7732";
-import { gradeBadge } from "./quality.js?v=2.0.0-f6fa7732";
-import { equippedRod, rodTypes } from "./relics.js?v=2.0.0-f6fa7732";
-import { bagSummary, gradeLetter, TRADE_COST, gradeRank } from "./market.js?v=2.0.0-f6fa7732";
-import { reasons, recover } from "./views.js?v=2.0.0-f6fa7732";
-import { planPreview, routeReasons } from "./journey.js?v=2.0.0-f6fa7732";
+import { countryBadge } from "./hud.js?v=2.0.0-03a89e73";
+import { areas, fish, regions, regionOf, continents, geo, continentOf } from "./data.js?v=2.0.0-03a89e73";
+import { techniques, baitTypes, modes } from "./content.js?v=2.0.0-03a89e73";
+import { availableTechnique, baitCount } from "./journey.js?v=2.0.0-03a89e73";
+import { capacity, cycleSeconds, level, power } from "./engine.js?v=2.0.0-03a89e73";
+import { fishThumb } from "./art.js?v=2.0.0-03a89e73";
+import { gradeBadge } from "./quality.js?v=2.0.0-03a89e73";
+import { equippedRod, rodTypes } from "./relics.js?v=2.0.0-03a89e73";
+import { bagSummary, gradeLetter, TRADE_COST, gradeRank } from "./market.js?v=2.0.0-03a89e73";
+import { reasons, recover } from "./views.js?v=2.0.0-03a89e73";
+import { planPreview, routeReasons } from "./journey.js?v=2.0.0-03a89e73";
 
 const fmt = (n) => num(Math.round(n));
 const DEST_IC = { keep: "🎒", sell: "🪙", release: "🌊", smart: "🤖" };
@@ -179,7 +179,7 @@ ${groups.some((g) => !g.gold) ? `<p class="muted tiny"><span class="chip" title=
 }
 
 // Quadro de missões do dia (coluna direita): objetivo curto, barra e coleta com um clique.
-import { syncQuests, questView, achievements, metrics, tierNames, tierGems, tierGold } from "./progress.js?v=2.0.0-f6fa7732";
+import { syncQuests, questView, achievements, metrics, tierNames, tierGems, tierGold } from "./progress.js?v=2.0.0-03a89e73";
 const QUEST_PIC = {"caught":"cena/pescar","sold":"loja/banca","topGrade":"lendas/taca","released":"evento/piracema","gold":"cena/premios","species":"janela/diario"};
 export function questBoard(s, now = Date.now()) {
   const q = syncQuests(s, now),
@@ -193,10 +193,10 @@ export function questBoard(s, now = Date.now()) {
     })
     .join("")}</section>`;
 }
-import { faceOf, campaignView, ACTS } from "./campaign.js?v=2.0.0-f6fa7732";
-import { defenseView, THREATS, DEF_TRIES } from "./defense.js?v=2.0.0-f6fa7732";
-import { JOBS, jobLevel, jobXpFor, JOB_MAX } from "./jobs.js?v=2.0.0-f6fa7732";
-import { breedView, breedPairs, BREED_COST, BREED_DAY } from "./breed.js?v=2.0.0-f6fa7732";
+import { faceOf, campaignView, ACTS } from "./campaign.js?v=2.0.0-03a89e73";
+import { defenseView, THREATS, DEF_TRIES } from "./defense.js?v=2.0.0-03a89e73";
+import { JOBS, jobLevel, jobXpFor, JOB_MAX } from "./jobs.js?v=2.0.0-03a89e73";
+import { breedView, breedPairs, BREED_COST, BREED_DAY } from "./breed.js?v=2.0.0-03a89e73";
 export function breedPanel(s) {
   const v = breedView(s), pairs = breedPairs(s);
   return `<section class="panel rio sec-cruzar"><span class="tag">🥚 CRUZAMENTO</span><h2>Viveiro de cruzamento</h2><div class="ui-banner breed" role="img" aria-label="Dois tucunarés com ovas no viveiro"></div><p class="chips">🐟+🐟 → 🥚 ✨×3 · 🪙 ${BREED_COST.toLocaleString("pt-BR")} · 🔁 ${v.left}/${BREED_DAY} · 📖 ${v.book.length}</p>${pairs.length ? `<div class="job-grid">${pairs.slice(0, 12).map((p) => `<div class="job"><b>${p.name}</b><button data-action="breed:${p.a}~${p.b}" ${v.left && s.coins >= BREED_COST ? "" : "disabled"}>🥚 Cruzar</button></div>`).join("")}</div>` : `<p class="muted">Você precisa de 2 companheiros da mesma espécie (aba Equipe).</p>`}</section>`;
@@ -235,9 +235,9 @@ export function achievementsView(s) {
 
 // Lendários (chefões por região).
 const button = (t, a, d = false) => `<button data-action="${a}" ${d ? "disabled" : ""}>${t}</button>`;
-import { bossSpecies, bossState, bossMaxHp, bossUnlocked, bossDamage, BOSS_OPEN, BOSS_IN_FISHING } from "./bosses.js?v=2.0.0-f6fa7732";
-import { teamPower, legendFoe } from "./aquarium.js?v=2.0.0-f6fa7732";
-import { ELEMENTS } from "./companions.js?v=2.0.0-f6fa7732";
+import { bossSpecies, bossState, bossMaxHp, bossUnlocked, bossDamage, BOSS_OPEN, BOSS_IN_FISHING } from "./bosses.js?v=2.0.0-03a89e73";
+import { teamPower, legendFoe } from "./aquarium.js?v=2.0.0-03a89e73";
+import { ELEMENTS } from "./companions.js?v=2.0.0-03a89e73";
 export function bossesView(s, now = Date.now()) {
   const tp = Math.round(teamPower(s)), hasTeam = (s.aqua?.team || []).length > 0;
   return `<section class="panel boss-panel"><div class="shop-hero painted" style="background-image:url('assets/art/batalha/duelo.webp')"><h2>Chefões lendários</h2><span title="Poder da sua equipe">🐟 ${fmt(tp)}</span></div>
@@ -265,7 +265,7 @@ export function bossBar(s) {
 }
 
 // Entrada diária (7 dias) + metas semanais com baú. Só desenha.
-import { loginStatus, LOGIN_REWARDS, weeklyView, WEEKLY_CHEST, weekIndex, trackView, trackReward, TRACK_LEVELS, TRACK_STEP } from "./retention.js?v=2.0.0-f6fa7732";
+import { loginStatus, LOGIN_REWARDS, weeklyView, WEEKLY_CHEST, weekIndex, trackView, trackReward, TRACK_LEVELS, TRACK_STEP } from "./retention.js?v=2.0.0-03a89e73";
 export function retentionPanel(s, now = Date.now()) {
   const L = loginStatus(s, now), W = weeklyView(s, now), all = W.every((w) => w.claimed), chest = s.activities.weekly?.chest;
   const endsIn = (weekIndex(now) + 1) * 7 * 86400000 - 3 * 86400000 - now, dLeft = Math.floor(endsIn / 86400000), hLeft = Math.floor((endsIn % 86400000) / 3600000);

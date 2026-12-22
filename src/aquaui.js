@@ -1,13 +1,13 @@
 // Tela dos peixes companheiros (aquário, time, caça, viveiros, loja, evolução/refino, arena). Só desenha: nada muda o estado aqui.
-import { num } from "./num.js?v=2.0.0-f6fa7732";
-import { fish, areas } from "./data.js?v=2.0.0-f6fa7732";
-import * as C from "./companions.js?v=2.0.0-f6fa7732";
-import * as A from "./aquarium.js?v=2.0.0-f6fa7732";
-import { fishThumb } from "./art.js?v=2.0.0-f6fa7732";
-import { gi, itemPic, scalePic, loginGate } from "./gameicons.js?v=2.0.0-f6fa7732";
-import { sceneBanner } from "./scenes.js?v=2.0.0-f6fa7732";
-import { arenaFor } from "./battleview.js?v=2.0.0-f6fa7732";
-import { plateFor } from "./panels.js?v=2.0.0-f6fa7732";
+import { num } from "./num.js?v=2.0.0-03a89e73";
+import { fish, areas } from "./data.js?v=2.0.0-03a89e73";
+import * as C from "./companions.js?v=2.0.0-03a89e73";
+import * as A from "./aquarium.js?v=2.0.0-03a89e73";
+import { fishThumb } from "./art.js?v=2.0.0-03a89e73";
+import { gi, itemPic, scalePic, loginGate } from "./gameicons.js?v=2.0.0-03a89e73";
+import { sceneBanner } from "./scenes.js?v=2.0.0-03a89e73";
+import { arenaFor } from "./battleview.js?v=2.0.0-03a89e73";
+import { plateFor } from "./panels.js?v=2.0.0-03a89e73";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => num(Math.round(n));
@@ -282,7 +282,7 @@ function arenaTab(s, a) {
 }
 
 
-export { battleLog } from "./battleview.js?v=2.0.0-f6fa7732";
+export { battleLog } from "./battleview.js?v=2.0.0-03a89e73";
 const relicOwned = (a) => Object.keys(a.items).find((k) => /^rel\d+$/.test(k) && a.items[k] > 0) || "";
 function bossTab(s, a) {
   const team = A.snapshot(s), fichas = a.items.ficha || 0;
@@ -402,7 +402,7 @@ function calcTab(s) {
       <p class="chips">${C.PHASES.slice(1).map((p) => `<span><span>${p.name}</span> ×${p.mult}</span>`).join("")}</p></div>
   </section></div>`;
 }
-import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-f6fa7732";
+import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-03a89e73";
 export { ITEM_IC };
 // Escolha do peixe inicial (uma única vez). Mostra a linha de evolução de cada um.
 export function starterPick(s) {

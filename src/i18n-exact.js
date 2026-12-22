@@ -1,8 +1,8 @@
 // Inglês por frase inteira: só vale quando o texto todo (ou um trecho entre " · ") é igual à chave.
 // Evita a troca palavra por palavra, que deixava frases misturadas. Padrões cuidam dos textos com números.
-import { wiki } from "./i18n-wiki.js?v=2.0.0-f6fa7732";
-import { janelas, janelasPadrao } from "./i18n-janelas.js?v=2.0.0-f6fa7732";
-import { avisos, avisosPadrao } from "./i18n-avisos.js?v=2.0.0-f6fa7732";
+import { wiki } from "./i18n-wiki.js?v=2.0.0-03a89e73";
+import { janelas, janelasPadrao } from "./i18n-janelas.js?v=2.0.0-03a89e73";
+import { avisos, avisosPadrao } from "./i18n-avisos.js?v=2.0.0-03a89e73";
 export const exact = {
   ...wiki,
   ...avisos,

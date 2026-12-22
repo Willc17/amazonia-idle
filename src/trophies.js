@@ -1,6 +1,6 @@
 // Parede de troféus: o jogador monta exemplares da mochila na casa. Local e individual.
-import { fish } from "./data.js?v=2.0.0-f6fa7732";
-import { gradeOf } from "./quality.js?v=2.0.0-f6fa7732";
+import { fish } from "./data.js?v=2.0.0-03a89e73";
+import { gradeOf } from "./quality.js?v=2.0.0-03a89e73";
 export const trophySlots = (s) => 3 + s.home * 2;
 export function mountTrophy(s, uid) {
   const list = s.activities.trophies;
