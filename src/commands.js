@@ -1,4 +1,4 @@
-import * as R from "./retention.js?v=2.0.0-14b7aeb7";
+import * as R from "./retention.js?v=2.0.0-f6fa7732";
 // Comandos econômicos compartilhados por cliente (modo local e previsão) e servidor (modo online, autoritativo).
 // Cada comando recebe só dados serializáveis (nome, id, args) e devolve { ok, msg, go }.
 // "go" é uma dica de navegação para a interface ("fish" | "afk"); o servidor a ignora.
@@ -6,28 +6,29 @@ import {
   configurePlan, startRun, stopRun, acceptContract, deliverContract, abandonContract, startExpedition, claimExpedition,
   abandonExpedition, craftItem, improveFacility, completeProject, claimMilestone, manageCapture, manageSelection, upgradeBoat,
   availableTechnique, buyBait, autoStart, quickConfigure,
-} from "./journey.js?v=2.0.0-14b7aeb7";
-import { contracts } from "./content.js?v=2.0.0-14b7aeb7";
-import { adoptPet, levelPet } from "./seasons.js?v=2.0.0-14b7aeb7";
-import { buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-14b7aeb7";
-import { mountTrophy, removeTrophy } from "./trophies.js?v=2.0.0-14b7aeb7";
-import { bossUnlocked } from "./bosses.js?v=2.0.0-14b7aeb7";
-import { claimQuest } from "./progress.js?v=2.0.0-14b7aeb7";
-import { sellSpecies, sellUpToGrade, tradeForFragment, buyWithGems } from "./market.js?v=2.0.0-14b7aeb7";
-import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-14b7aeb7";
-import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-14b7aeb7";
-import { areas, regionOf } from "./data.js?v=2.0.0-14b7aeb7";
-import { marketSell, marketBuy } from "./servermarket.js?v=2.0.0-14b7aeb7";
-import * as A from "./aquarium.js?v=2.0.0-14b7aeb7";
-import { claimPass, setShowcase } from "./features.js?v=2.0.0-14b7aeb7";
-import { claimAct } from "./campaign.js?v=2.0.0-14b7aeb7";
-import { setStyle } from "./style.js?v=2.0.0-14b7aeb7";
-import { runDefense } from "./defense.js?v=2.0.0-14b7aeb7";
-import { setJob } from "./jobs.js?v=2.0.0-14b7aeb7";
-import { breed } from "./breed.js?v=2.0.0-14b7aeb7";
+} from "./journey.js?v=2.0.0-f6fa7732";
+import { contracts } from "./content.js?v=2.0.0-f6fa7732";
+import { adoptPet, levelPet } from "./seasons.js?v=2.0.0-f6fa7732";
+import { buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-f6fa7732";
+import { mountTrophy, removeTrophy } from "./trophies.js?v=2.0.0-f6fa7732";
+import { bossUnlocked } from "./bosses.js?v=2.0.0-f6fa7732";
+import { claimQuest } from "./progress.js?v=2.0.0-f6fa7732";
+import { sellSpecies, sellUpToGrade, tradeForFragment, buyWithGems } from "./market.js?v=2.0.0-f6fa7732";
+import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-f6fa7732";
+import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-f6fa7732";
+import { areas, regionOf } from "./data.js?v=2.0.0-f6fa7732";
+import { marketSell, marketBuy } from "./servermarket.js?v=2.0.0-f6fa7732";
+import * as A from "./aquarium.js?v=2.0.0-f6fa7732";
+import { claimPass, setShowcase } from "./features.js?v=2.0.0-f6fa7732";
+import { claimAct } from "./campaign.js?v=2.0.0-f6fa7732";
+import { acceptVisitor, deliverVisitor } from "./visitor.js?v=2.0.0-f6fa7732";
+import { setStyle } from "./style.js?v=2.0.0-f6fa7732";
+import { runDefense } from "./defense.js?v=2.0.0-f6fa7732";
+import { setJob } from "./jobs.js?v=2.0.0-f6fa7732";
+import { breed } from "./breed.js?v=2.0.0-f6fa7732";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked, setSpot,
-} from "./engine.js?v=2.0.0-14b7aeb7";
+} from "./engine.js?v=2.0.0-f6fa7732";
 
 const r = (ok, msg = "", go = null) => ({ ok: !!ok, msg, go });
 const presets = {
@@ -170,6 +171,17 @@ const handlers = {
   "market-buy": (s, id, a, now, rng, ctx) => (ctx?.market ? marketBuy(s, id, ctx.market) : r(false, "Mercado disponível só no modo online.")),
   pass: (s, id, a, now, rng, ctx) => claimPass(s, now, !!ctx?.vip),
   "rio-act": (s) => claimAct(s),
+  // Combinar já leva o jogador ao rio do peixe pedido, se der para viajar agora.
+  "visit-ok"(s, id, a, now) {
+    const v = acceptVisitor(s, now);
+    if (!v) return r(false, "O visitante já foi atendido.");
+    if (s.area !== v.area && travel(s, v.area)) autoStart(s, now);
+    return r(true, "", "fish");
+  },
+  "visit-give"(s, id, a, now) {
+    const v = deliverVisitor(s, now);
+    return v ? r(true, `${v.guest.name}: +${v.gold} ouro, +${v.gems} pérolas`) : r(false, "Você ainda não tem esse peixe.");
+  },
   style: (s, id) => setStyle(s, id),
   defense: (s, id, a, now, rng) => runDefense(s, now, rng),
   job: (s, id) => setJob(s, id),

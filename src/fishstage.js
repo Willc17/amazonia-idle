@@ -1,5 +1,5 @@
 // Palco ilustrado do peixe (por elemento), ícones dos atributos e a nota explicada em figuras. Só desenho.
-import * as C from "./companions.js?v=2.0.0-14b7aeb7";
+import * as C from "./companions.js?v=2.0.0-f6fa7732";
 
 export const STAT_IC = ["❤️", "🦷", "🛡️", "👁️", "🫧", "💨"];
 export const stageArt = (id) => `background-image:url('assets/art/ficha/${C.ELEMENTS[C.fishElement(id)].id}.webp')`;

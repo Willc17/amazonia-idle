@@ -1,13 +1,13 @@
-import { num } from "./num.js?v=2.0.0-14b7aeb7";
-import * as C from "./companions.js?v=2.0.0-14b7aeb7";
-import { areas } from "./data.js?v=2.0.0-14b7aeb7";
-import { bagNota, MARKET_NOTA } from "./aquarium.js?v=2.0.0-14b7aeb7";
+import { num } from "./num.js?v=2.0.0-f6fa7732";
+import * as C from "./companions.js?v=2.0.0-f6fa7732";
+import { areas } from "./data.js?v=2.0.0-f6fa7732";
+import { bagNota, MARKET_NOTA } from "./aquarium.js?v=2.0.0-f6fa7732";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
-import { fish } from "./data.js?v=2.0.0-14b7aeb7";
-import { fishThumb } from "./art.js?v=2.0.0-14b7aeb7";
-import { loginGate } from "./gameicons.js?v=2.0.0-14b7aeb7";
-import { isGuest } from "./cloud.js?v=2.0.0-14b7aeb7";
-import { gradeBadge } from "./quality.js?v=2.0.0-14b7aeb7";
+import { fish } from "./data.js?v=2.0.0-f6fa7732";
+import { fishThumb } from "./art.js?v=2.0.0-f6fa7732";
+import { loginGate } from "./gameicons.js?v=2.0.0-f6fa7732";
+import { isGuest } from "./cloud.js?v=2.0.0-f6fa7732";
+import { gradeBadge } from "./quality.js?v=2.0.0-f6fa7732";
 
 let view = null;
 export const setServerMarket = (m) => (view = m && Array.isArray(m.offers) ? m : null);

@@ -1,9 +1,9 @@
 // Próxima ação do novato: uma só, sempre à vista, com figura e botão. Só lê o estado; quem age é o comando normal.
-import { areas } from "./data.js?v=2.0.0-14b7aeb7";
-import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
-import { level, capacity } from "./engine.js?v=2.0.0-14b7aeb7";
-import { syncQuests, questView } from "./progress.js?v=2.0.0-14b7aeb7";
-import { loginStatus } from "./retention.js?v=2.0.0-14b7aeb7";
+import { areas } from "./data.js?v=2.0.0-f6fa7732";
+import { gi } from "./gameicons.js?v=2.0.0-f6fa7732";
+import { level, capacity } from "./engine.js?v=2.0.0-f6fa7732";
+import { syncQuests, questView } from "./progress.js?v=2.0.0-f6fa7732";
+import { loginStatus } from "./retention.js?v=2.0.0-f6fa7732";
 
 export const NEXT_MAX = 15; // a partir daqui o jogador já conhece o caminho
 export function nextStep(s, now = Date.now(), online = false) {

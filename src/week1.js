@@ -1,5 +1,5 @@
 // Semana 1 do plano IdleHub: nota 0–100, medidor de sorte, fase da lua, bônus de descanso e diário da noite.
-import { qualityRatio } from "./quality.js?v=2.0.0-14b7aeb7";
+import { qualityRatio } from "./quality.js?v=2.0.0-f6fa7732";
 export const LUCK_MAX = 150; // capturas sem dourado até o próximo dourado garantido
 export const REST_AWAY_MS = 12 * 3600000, REST_MS = 30 * 60000; // fora 12 h+ → XP em dobro por 30 min
 export const DIARY_MIN_MS = 30 * 60000;
@@ -39,7 +39,7 @@ export function weatherAt(now = Date.now()) {
   return (wxNow = Object.freeze({ ...WEATHERS[w], ends: (h + 1) * 3600000 }));
 }
 // Lendário da semana: um peixe de raridade máxima vale o dobro por 7 dias (troca na segunda, UTC).
-import { fish as FISH_ALL } from "./data.js?v=2.0.0-14b7aeb7";
+import { fish as FISH_ALL } from "./data.js?v=2.0.0-f6fa7732";
 const LEGENDS = FISH_ALL.filter((f) => f.rarity >= 5);
 export const LEGEND_MULT = 2;
 export const legendWeek = (now = Date.now()) => Math.floor((Math.floor(now / 864e5) + 3) / 7);

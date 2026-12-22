@@ -1,6 +1,6 @@
-import { drawLook } from "./cosmetics.js?v=2.0.0-14b7aeb7";
-import { regions } from "./art-regions.js?v=2.0.0-14b7aeb7";
-import { regions as worldRegions, regionOf } from "./data.js?v=2.0.0-14b7aeb7";
+import { drawLook } from "./cosmetics.js?v=2.0.0-f6fa7732";
+import { regions } from "./art-regions.js?v=2.0.0-f6fa7732";
+import { regions as worldRegions, regionOf } from "./data.js?v=2.0.0-f6fa7732";
 export const art = { images: {}, version: 0, ready: false, loading: false };
 const files = [
   "ribeirinha-atlas",

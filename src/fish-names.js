@@ -1,6 +1,6 @@
 // Nomes em inglês usados no jogo e na wiki: a lista gerada (GBIF) com correções à mão.
 // Corrige nomes trocados e os que, em português, cobrem várias espécies (a lista gerada ficava com o da última).
-import { fishEn as generated } from "./fish-en.js?v=2.0.0-14b7aeb7";
+import { fishEn as generated } from "./fish-en.js?v=2.0.0-f6fa7732";
 export const fishEn = { ...generated,
   "Acará-açu": "Oscar", "Piranha-vermelha": "Red-bellied Piranha", "Tambaqui": "Tambaqui", "Pirapitinga": "Red-bellied Pacu", "Tucunaré-açu": "Speckled Peacock Bass",
   "Aruanã": "Silver Arowana", "Aruanã-preta": "Black Arowana", "Traíra": "Wolf Fish", "Mapará": "Mapara Catfish", "Arraia-motoro": "Ocellate River Stingray", "Cuiú-cuiú": "Ripsaw Catfish",

@@ -1,5 +1,6 @@
-import { validateRetention } from "./retention.js?v=2.0.0-14b7aeb7";
-import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js?v=2.0.0-14b7aeb7";
+import { visitorWants } from "./visitor.js?v=2.0.0-f6fa7732";
+import { validateRetention } from "./retention.js?v=2.0.0-f6fa7732";
+import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js?v=2.0.0-f6fa7732";
 import {
   techniques,
   baitTypes,
@@ -12,15 +13,15 @@ import {
   modes,
   boats,
   researchThresholds,
-} from "./content.js?v=2.0.0-14b7aeb7";
-import { validateSeasonal } from "./seasons.js?v=2.0.0-14b7aeb7";
-import { premiumMult } from "./premium.js?v=2.0.0-14b7aeb7";
-import { validateBosses, bossUnlocked } from "./bosses.js?v=2.0.0-14b7aeb7";
-import { validateProgress } from "./progress.js?v=2.0.0-14b7aeb7";
-import { validateDecor } from "./decor.js?v=2.0.0-14b7aeb7";
-import { validateRelics } from "./relics.js?v=2.0.0-14b7aeb7";
-import { validateTrophies } from "./trophies.js?v=2.0.0-14b7aeb7";
-import { blankCup, validateCup, cupAllowed } from "./cup.js?v=2.0.0-14b7aeb7";
+} from "./content.js?v=2.0.0-f6fa7732";
+import { validateSeasonal } from "./seasons.js?v=2.0.0-f6fa7732";
+import { premiumMult } from "./premium.js?v=2.0.0-f6fa7732";
+import { validateBosses, bossUnlocked } from "./bosses.js?v=2.0.0-f6fa7732";
+import { validateProgress } from "./progress.js?v=2.0.0-f6fa7732";
+import { validateDecor } from "./decor.js?v=2.0.0-f6fa7732";
+import { validateRelics } from "./relics.js?v=2.0.0-f6fa7732";
+import { validateTrophies } from "./trophies.js?v=2.0.0-f6fa7732";
+import { blankCup, validateCup, cupAllowed } from "./cup.js?v=2.0.0-f6fa7732";
 const rank = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 const strength = (s) =>
   ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + gearGate(s.gear[k]), 0) /
@@ -310,27 +311,29 @@ export function poolWeights(s, pool, effectiveBait = null) {
 }
 // O02: decisão única de destino (pura). Precedência: encomenda/proteção > modo pesquisa > destino do plano;
 // mochila cheia transforma "guardar" em soltura (a rotina com proteções para antes via guardAttempt).
-export function routeDecision(s, c, { capacity = 200, offline = false } = {}) {
+export function routeDecision(s, c, { capacity = 200, offline = false, now = s.last } = {}) {
   const p = s.plan,
     contract = contracts.find((x) => x.id === s.activities.contract?.id),
     reserved =
       !!contract &&
       c.id === contract.fish &&
-      s.bag.filter((x) => x.id === c.id).length < contract.quantity;
+      s.bag.filter((x) => x.id === c.id).length < contract.quantity,
+    visit = !reserved && visitorWants(s, c, now);
   const why = !p.enabled
-    ? reserved ? "reserved" : offline ? "offline" : "manual"
+    ? reserved ? "reserved" : visit ? "visit" : offline ? "offline" : "manual"
     : reserved ? "reserved"
+    : visit ? "visit"
     : p.protectNew && c.newSpecies ? "new"
     : p.protectRecords && c.record ? "record"
     : p.protectRare && (fish[c.id].rarity >= 5 || c.grade === "S") ? "rare"
     : p.mode === "research" ? "research"
     : p.action === "smart" ? (fish[c.id].rarity <= 2 ? "smart-common" : "smart-rare")
     : "plan";
-  const protectedCatch = p.enabled && ["reserved", "new", "record", "rare"].includes(why);
+  const protectedCatch = p.enabled && ["reserved", "visit", "new", "record", "rare"].includes(why);
   let action = p.enabled ? p.action : offline ? "sell" : "keep";
   if (p.enabled && p.mode === "research") action = "release";
   if (action === "smart") action = fish[c.id].rarity <= 2 ? "sell" : "release";
-  if (protectedCatch || reserved) action = "keep";
+  if (protectedCatch || reserved || visit) action = "keep";
   let overflow = false;
   if (action === "keep" && s.bag.length >= capacity) {
     action = "release";
@@ -342,6 +345,7 @@ export const routeReasons = {
   manual: "pesca manual guarda",
   offline: "ausência sem plano vende",
   reserved: "reservado para a encomenda",
+  visit: "guardado para o visitante",
   new: "protegido: espécie nova",
   record: "protegido: recorde",
   rare: "protegido: raro ou nota S",
@@ -367,6 +371,8 @@ export function routeCapture(s, c, opts = {}) {
       protected: !!protectedCatch,
       tag: reserved
         ? "encomenda"
+        : d.why === "visit"
+        ? "visita"
         : c.newSpecies
           ? "nova espécie"
           : c.record

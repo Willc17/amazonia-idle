@@ -1,13 +1,13 @@
-import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-14b7aeb7";
-import { environmentAt } from "./environment.js?v=2.0.0-14b7aeb7";
-import { weatherAt } from "./week1.js?v=2.0.0-14b7aeb7";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-14b7aeb7";
-import { lineColor } from "./cosmetics.js?v=2.0.0-14b7aeb7";
-import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-14b7aeb7";
-import { fish } from "./data.js?v=2.0.0-14b7aeb7";
-import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-14b7aeb7";
-import { t as tr } from "./i18n.js?v=2.0.0-14b7aeb7";
-import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-14b7aeb7";
+import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-f6fa7732";
+import { environmentAt } from "./environment.js?v=2.0.0-f6fa7732";
+import { weatherAt } from "./week1.js?v=2.0.0-f6fa7732";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-f6fa7732";
+import { lineColor } from "./cosmetics.js?v=2.0.0-f6fa7732";
+import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-f6fa7732";
+import { fish } from "./data.js?v=2.0.0-f6fa7732";
+import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-f6fa7732";
+import { t as tr } from "./i18n.js?v=2.0.0-f6fa7732";
+import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-f6fa7732";
 // Pontos de pesca na água (mesma ordem do motor: 0–4).
 export const SPOT_XY = [[560, 330], [690, 305], [825, 340], [615, 440], [775, 455]];
 

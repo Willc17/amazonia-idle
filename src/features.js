@@ -1,7 +1,7 @@
 // Recursos sociais/recorrentes guardados no save: passe diário, vitrine do perfil, preferências de som.
 // Puro e compartilhado (cliente e servidor). Recompensas nunca são diamantes.
-import { aqua, ITEM_NAMES } from "./aquarium.js?v=2.0.0-14b7aeb7";
-import { fish } from "./data.js?v=2.0.0-14b7aeb7";
+import { aqua, ITEM_NAMES } from "./aquarium.js?v=2.0.0-f6fa7732";
+import { fish } from "./data.js?v=2.0.0-f6fa7732";
 
 export const PASS_DAYS = 30;
 const utcDay = (now) => new Date(now).toISOString().slice(0, 10);

@@ -1,5 +1,5 @@
-import { eventAt, clock } from "./events.js?v=2.0.0-14b7aeb7";
-import { seasonAt } from "./seasons.js?v=2.0.0-14b7aeb7";
+import { eventAt, clock } from "./events.js?v=2.0.0-f6fa7732";
+import { seasonAt } from "./seasons.js?v=2.0.0-f6fa7732";
 
 // Regional indicators become portable ISO-style text badges, not platform emoji.
 export function countryCode(flag) {

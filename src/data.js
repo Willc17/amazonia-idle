@@ -1,4 +1,4 @@
-import { worldFish } from "./world-fish.js?v=2.0.0-14b7aeb7";
+import { worldFish } from "./world-fish.js?v=2.0.0-f6fa7732";
 export const areas = [
   ["Margem do Sol", 1, 0, "Águas tranquilas, o início da jornada."],
   ["Lago da Várzea", 3, 100, "Um espelho de água entre vitórias-régias."],

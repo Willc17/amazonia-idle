@@ -1,10 +1,10 @@
 // Guia público da equipe (guia.html): tudo em figuras e com os números vindos das regras do jogo.
-import { fish } from "./data.js?v=2.0.0-14b7aeb7";
-import * as C from "./companions.js?v=2.0.0-14b7aeb7";
-import { TEAM_SIZE, EVOLVE_COST, refineCost } from "./aquarium.js?v=2.0.0-14b7aeb7";
-import { fishThumb } from "./art.js?v=2.0.0-14b7aeb7";
-import { itemPic, scalePic } from "./gameicons.js?v=2.0.0-14b7aeb7";
-import { translateTree, lang } from "./i18n.js?v=2.0.0-14b7aeb7";
+import { fish } from "./data.js?v=2.0.0-f6fa7732";
+import * as C from "./companions.js?v=2.0.0-f6fa7732";
+import { TEAM_SIZE, EVOLVE_COST, refineCost } from "./aquarium.js?v=2.0.0-f6fa7732";
+import { fishThumb } from "./art.js?v=2.0.0-f6fa7732";
+import { itemPic, scalePic } from "./gameicons.js?v=2.0.0-f6fa7732";
+import { translateTree, lang } from "./i18n.js?v=2.0.0-f6fa7732";
 
 const $ = (id) => document.getElementById(id);
 const nf = (n) => Math.round(n).toLocaleString(en() ? "en-US" : "pt-BR");
@@ -64,5 +64,5 @@ put("nota", `<h2>Escada da nota</h2><div class="ladder">${C.NOTA_TIERS.slice().r
 
 zones();
 show(location.hash.slice(1));
-await import("./wiki-lang.js?v=2.0.0-14b7aeb7");
+await import("./wiki-lang.js?v=2.0.0-f6fa7732");
 zones();
