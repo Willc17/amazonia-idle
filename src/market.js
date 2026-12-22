@@ -1,6 +1,6 @@
 // Balcão de venda: converte peixes da mochila em ouro (moeda interna) e troca miúdos por fragmentos.
-import { fish } from "./data.js?v=2.0.0-13251ee6";
-import { gradeOf, grades } from "./quality.js?v=2.0.0-13251ee6";
+import { fish } from "./data.js?v=2.0.0-14b7aeb7";
+import { gradeOf, grades } from "./quality.js?v=2.0.0-14b7aeb7";
 const ORDER = grades.map((g) => g.id).reverse(); // D, C, B, A, S
 export const gradeRank = (c) => ORDER.indexOf(gradeOf(c.id, c.weight).id);
 

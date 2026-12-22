@@ -1,8 +1,8 @@
 // Chat flutuante global (estilo MMO): Mundo, Comércio, Dúvidas e Guilda, sempre a um toque.
 // Usa a mesma API do chat da Comunidade (/api/social/chat), com censura e limite no servidor.
-import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
-import { STICKERS, stickerBar, stickerOr } from "./stickers.js?v=2.0.0-13251ee6";
-import { cloudSocial, cloudSocialGet } from "./cloud.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
+import { STICKERS, stickerBar, stickerOr } from "./stickers.js?v=2.0.0-14b7aeb7";
+import { cloudSocial, cloudSocialGet } from "./cloud.js?v=2.0.0-14b7aeb7";
 
 const CH = [["mundo", "globe", "Mundo"], ["comercio", "coin", "Comércio"], ["duvidas", "book", "Dúvidas"], ["guild", "guild", "Guilda"]];
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

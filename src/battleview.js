@@ -1,8 +1,8 @@
 // Arena animada: o registro da luta vira golpes, números e desfecho ilustrado. Só desenha; o resultado já veio pronto.
-import { num } from "./num.js?v=2.0.0-13251ee6";
-import { fish, regionOf } from "./data.js?v=2.0.0-13251ee6";
-import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
-import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
+import { num } from "./num.js?v=2.0.0-14b7aeb7";
+import { fish, regionOf } from "./data.js?v=2.0.0-14b7aeb7";
+import { fishThumb } from "./art.js?v=2.0.0-14b7aeb7";
+import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => num(Math.round(n || 0));

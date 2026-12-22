@@ -1,13 +1,13 @@
-import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-13251ee6";
-import { environmentAt } from "./environment.js?v=2.0.0-13251ee6";
-import { weatherAt } from "./week1.js?v=2.0.0-13251ee6";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-13251ee6";
-import { lineColor } from "./cosmetics.js?v=2.0.0-13251ee6";
-import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-13251ee6";
-import { fish } from "./data.js?v=2.0.0-13251ee6";
-import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-13251ee6";
-import { t as tr } from "./i18n.js?v=2.0.0-13251ee6";
-import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-13251ee6";
+import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-14b7aeb7";
+import { environmentAt } from "./environment.js?v=2.0.0-14b7aeb7";
+import { weatherAt } from "./week1.js?v=2.0.0-14b7aeb7";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-14b7aeb7";
+import { lineColor } from "./cosmetics.js?v=2.0.0-14b7aeb7";
+import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-14b7aeb7";
+import { fish } from "./data.js?v=2.0.0-14b7aeb7";
+import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-14b7aeb7";
+import { t as tr } from "./i18n.js?v=2.0.0-14b7aeb7";
+import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-14b7aeb7";
 // Pontos de pesca na água (mesma ordem do motor: 0–4).
 export const SPOT_XY = [[560, 330], [690, 305], [825, 340], [615, 440], [775, 455]];
 
@@ -196,17 +196,26 @@ export function startScene(
     for (let p of particles) {
       const alpha = clamp(1 - p.age / p.life, 0, 1);
       c.globalAlpha = alpha;
-      rect(
-        p.x,
-        p.y,
-        p.size,
-        p.size,
-        p.type === "gold"
-          ? "#eac77b"
-          : p.type === "leaf"
-            ? "#91ae6f"
-            : "#b6e7db",
-      );
+      const r = p.size * 0.62;
+      if (p.type === "gold") {
+        // Brilho de quatro pontas que gira.
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.age * 3 + p.x);
+        c.fillStyle = p.size > 3 ? "#fff1c0" : "#f3c55a";
+        c.beginPath();
+        for (let k = 0; k < 8; k++) { const q = k % 2 ? r * 0.55 : r * 2.1, a = (k * Math.PI) / 4; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+        c.fill();
+        c.restore();
+      } else if (p.type === "leaf") ellipse(p.x, p.y, r * 1.5, r * 0.8, "#91ae6f");
+      else {
+        // Gota: estica na direção em que voa.
+        const v = Math.hypot(p.vx, p.vy) || 1;
+        c.fillStyle = p.size > 3 ? "#e9fffb" : "#a9e6dc";
+        c.beginPath();
+        c.ellipse(p.x, p.y, r * (1 + v / 120), r * 0.85, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+        c.fill();
+      }
     }
     c.globalAlpha = 1;
   }
@@ -413,7 +422,6 @@ export function startScene(
         if (s.home >= 3)
           sprite(c, "ribeirinha-atlas", 9, p.x - 101, p.y - 36, 28, 44);
       }
-      label(p.name, p.x, p.y + 43, hover === p.id);
       return;
     }
     const { x, y } = p;
@@ -1401,6 +1409,8 @@ export function startScene(
     if (town) {
       for (const p of places)
         entities.push({ y: p.y, draw: () => house(p, s) });
+      // Placas por cima de todos: ninguém tapa o nome da casa.
+      if (art.ready) for (const p of places) entities.push({ y: 9999, draw: () => label(p.name, p.x, p.y + 43, hover === p.id) });
       for (let i = 0; i < (art.ready ? 5 : 19); i++) {
         let x = art.ready
             ? i % 2

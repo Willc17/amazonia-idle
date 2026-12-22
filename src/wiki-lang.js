@@ -1,6 +1,6 @@
 // Botão PT/EN da wiki pública. Usa o mesmo idioma salvo e o mesmo dicionário do jogo.
-import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js?v=2.0.0-13251ee6";
-import { fishEn } from "./fish-names.js?v=2.0.0-13251ee6";
+import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js?v=2.0.0-14b7aeb7";
+import { fishEn } from "./fish-names.js?v=2.0.0-14b7aeb7";
 // Sem escolha salva, fica em português (é a versão que os buscadores indexam).
 let saved = null;
 try { saved = localStorage.getItem("amazonia-idle-lang"); } catch {}

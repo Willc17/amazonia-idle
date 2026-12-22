@@ -1,7 +1,7 @@
 // Tutorial guiado para novos jogadores: um "treinador" flutuante que aponta o próximo passo
 // e avança sozinho quando o jogador faz a ação. Não altera o estado do jogo; só lê.
-import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
-import { translateTree } from "./i18n.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
+import { translateTree } from "./i18n.js?v=2.0.0-14b7aeb7";
 
 const KEY = "planetfish-tour"; // progresso do tutorial (separado do save do jogo)
 export const TOUR = [
@@ -64,7 +64,7 @@ export function mountTutorial(get, { force = false } = {}) {
     if (st.quiet) { globalThis.scrollTo?.({ top: 0, behavior: "smooth" }); if (get().tab !== "fish") doc.querySelector?.('[data-tab="fish"]')?.click?.(); }
     box.innerHTML = `<div class="tour-art" style="background-image:url('assets/art/${st.art}.webp')"><img src="assets/art/rio/${st.who}.webp" width="64" height="64" alt=""><span class="tour-ic">${gi(st.icon, 30)}</span></div><div class="tour-body"><small>${step + 1}/${TOUR.length}</small><b>${st.title}</b><p>${st.text}</p>
       <div class="tour-dots">${TOUR.map((_, i) => `<i class="${i < step ? "d" : i === step ? "n" : ""}"></i>`).join("")}</div>
-      ${st.quiet ? `<span class="tour-quiet">🎣 <span>${st.quiet}</span></span>` : ""}<div class="tour-act">${st.next && !st.done ? `<button class="primary" data-tour="next">${st.next}</button>` : st.next ? `<span class="tour-wait">👆 toque no destaque</span><button data-tour="next">${st.next}</button>` : `<span class="tour-wait">👆 toque no destaque</span>`}<button class="linkish" data-tour="skip">Pular</button></div></div>`;
+      ${st.quiet ? `<span class="tour-quiet">🎣 <span>${st.quiet}</span></span>` : ""}<div class="tour-act">${st.next && !st.done ? `<button class="primary" data-tour="next">${st.next}</button>` : st.next ? `<span class="tour-wait">👆 toque no destaque</span><button data-tour="next">${st.next}</button>` : `<span class="tour-wait">👆 toque no destaque</span>`}${step === 0 && doc.getElementById?.("sound-toggle")?.getAttribute?.("aria-pressed") === "false" ? '<button class="tour-sound" data-tour="sound">🎵 Ligar música</button>' : ""}<button class="linkish" data-tour="skip">Pular</button></div></div>`;
     translateTree(box);
   }
   // Fica sempre acima do menu inferior (nav e botões flutuantes), nunca por cima.
@@ -87,6 +87,7 @@ export function mountTutorial(get, { force = false } = {}) {
     const b = e.target.closest?.("[data-tour]");
     if (!b) return;
     if (b.dataset.tour === "next") advance();
+    if (b.dataset.tour === "sound") { doc.getElementById("sound-toggle")?.click?.(); b.remove?.(); }
     if (b.dataset.tour === "skip") finish();
   });
   // Não disputa a tela com login/onboarding: espera qualquer janela modal fechar.

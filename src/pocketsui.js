@@ -1,11 +1,11 @@
-import { num } from "./num.js?v=2.0.0-13251ee6";
-import { gi, itemPic, scalePic } from "./gameicons.js?v=2.0.0-13251ee6";
-import { sceneBanner } from "./scenes.js?v=2.0.0-13251ee6";
-import { ITEM_IC } from "./aquaui.js?v=2.0.0-13251ee6";
+import { num } from "./num.js?v=2.0.0-14b7aeb7";
+import { gi, itemPic, scalePic } from "./gameicons.js?v=2.0.0-14b7aeb7";
+import { sceneBanner } from "./scenes.js?v=2.0.0-14b7aeb7";
+import { ITEM_IC } from "./aquaui.js?v=2.0.0-14b7aeb7";
 // Mochila com bolsos: visão geral de tudo o que o jogador carrega (peixes, consumíveis, raros, escamas, chocadeira, banco).
-import * as A from "./aquarium.js?v=2.0.0-13251ee6";
-import * as C from "./companions.js?v=2.0.0-13251ee6";
-import { areas } from "./data.js?v=2.0.0-13251ee6";
+import * as A from "./aquarium.js?v=2.0.0-14b7aeb7";
+import * as C from "./companions.js?v=2.0.0-14b7aeb7";
+import { areas } from "./data.js?v=2.0.0-14b7aeb7";
 
 export const pockets = { open: "" };
 const fmt = (n) => num(Math.round(n || 0));

@@ -1,22 +1,22 @@
 // Fishpedia: manual do jogo com os números lidos direto do código (nada digitado à mão),
 // para o dono conferir chances, níveis, raridades e taxas. Só leitura; não muda o estado.
-import { areas, fish } from "./data.js?v=2.0.0-13251ee6";
-import { CATCH_BASE, CATCH_CAP, ESCAPE_XP, XP_MULT, catchChance } from "./engine.js?v=2.0.0-13251ee6";
-import * as E from "./engine.js?v=2.0.0-13251ee6";
-import * as C from "./companions.js?v=2.0.0-13251ee6";
-import * as RT from "./retention.js?v=2.0.0-13251ee6";
-import * as FT from "./features.js?v=2.0.0-13251ee6";
-import * as EV from "./events.js?v=2.0.0-13251ee6";
-import * as SE from "./seasons.js?v=2.0.0-13251ee6";
-import * as RL from "./relics.js?v=2.0.0-13251ee6";
-import * as AQ from "./aquarium.js?v=2.0.0-13251ee6";
-import * as PR from "./premium.js?v=2.0.0-13251ee6";
-import * as CT from "./content.js?v=2.0.0-13251ee6";
-import * as CU from "./cup.js?v=2.0.0-13251ee6";
-import * as BO from "./bosses.js?v=2.0.0-13251ee6";
-import * as MK from "./market.js?v=2.0.0-13251ee6";
+import { areas, fish } from "./data.js?v=2.0.0-14b7aeb7";
+import { CATCH_BASE, CATCH_CAP, ESCAPE_XP, XP_MULT, catchChance } from "./engine.js?v=2.0.0-14b7aeb7";
+import * as E from "./engine.js?v=2.0.0-14b7aeb7";
+import * as C from "./companions.js?v=2.0.0-14b7aeb7";
+import * as RT from "./retention.js?v=2.0.0-14b7aeb7";
+import * as FT from "./features.js?v=2.0.0-14b7aeb7";
+import * as EV from "./events.js?v=2.0.0-14b7aeb7";
+import * as SE from "./seasons.js?v=2.0.0-14b7aeb7";
+import * as RL from "./relics.js?v=2.0.0-14b7aeb7";
+import * as AQ from "./aquarium.js?v=2.0.0-14b7aeb7";
+import * as PR from "./premium.js?v=2.0.0-14b7aeb7";
+import * as CT from "./content.js?v=2.0.0-14b7aeb7";
+import * as CU from "./cup.js?v=2.0.0-14b7aeb7";
+import * as BO from "./bosses.js?v=2.0.0-14b7aeb7";
+import * as MK from "./market.js?v=2.0.0-14b7aeb7";
 
-import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
 // [ícone, capa] de cada capítulo; capítulo novo sem entrada usa o livro e a capa geral.
 const LOOK = {
   passos: ["hook", "cena/pescar"], niveis: ["xp", "cena/premios"], boosts: ["potion", "loja/boosts"], atrasados: ["wave", "evento/cheia"],

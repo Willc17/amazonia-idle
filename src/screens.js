@@ -1,25 +1,25 @@
 // Telas das janelas (extraídas do app.js na 1.5). Recebem o estado e helpers por `ctx`.
-import { num } from "./num.js?v=2.0.0-13251ee6";
-import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js?v=2.0.0-13251ee6";
-import { areas, fish, recipes, buildings, regions, regionOf, gearCost, gearCatchPct, GEAR_MAX, ESSENCE_EVERY, ESSENCE_DROP } from "./data.js?v=2.0.0-13251ee6";
-import { boats } from "./content.js?v=2.0.0-13251ee6";
-import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js?v=2.0.0-13251ee6";
-import { featureView, workshopExtras, guidanceView, boatView, boatStyle } from "./views.js?v=2.0.0-13251ee6";
-import { speciesRoute } from "./journey.js?v=2.0.0-13251ee6";
-import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js?v=2.0.0-13251ee6";
-import { icon, pix, costChips } from "./icons.js?v=2.0.0-13251ee6";
-import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
-import { gradeBadge } from "./quality.js?v=2.0.0-13251ee6";
-import { medalOf } from "./week1.js?v=2.0.0-13251ee6";
-import { ROOF, BOAT, FLAGS, styleOf, pickerHtml } from "./style.js?v=2.0.0-13251ee6";
-import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js?v=2.0.0-13251ee6";
-import { furniture, plaqueSlots } from "./decor.js?v=2.0.0-13251ee6";
-import { trophySlots, isRecordTrophy } from "./trophies.js?v=2.0.0-13251ee6";
-import { plateFor, regionCover, worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js?v=2.0.0-13251ee6";
-import { gemShop } from "./market.js?v=2.0.0-13251ee6";
-import { founderTiers, supportTerms, supportUrl } from "./support.js?v=2.0.0-13251ee6";
-import { diamondPacks, shopItems, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js?v=2.0.0-13251ee6";
-import { cloudReady, cloudToken } from "./cloud.js?v=2.0.0-13251ee6";
+import { num } from "./num.js?v=2.0.0-14b7aeb7";
+import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js?v=2.0.0-14b7aeb7";
+import { areas, fish, recipes, buildings, regions, regionOf, gearCost, gearCatchPct, GEAR_MAX, ESSENCE_EVERY, ESSENCE_DROP } from "./data.js?v=2.0.0-14b7aeb7";
+import { boats } from "./content.js?v=2.0.0-14b7aeb7";
+import { level, capacity, cycleSeconds, missions, categories, areaOdds } from "./engine.js?v=2.0.0-14b7aeb7";
+import { featureView, workshopExtras, guidanceView, boatView, boatStyle } from "./views.js?v=2.0.0-14b7aeb7";
+import { speciesRoute } from "./journey.js?v=2.0.0-14b7aeb7";
+import { serverMarketView, playerMarketView, withdrawView, rmtView } from "./marketview.js?v=2.0.0-14b7aeb7";
+import { icon, pix, costChips } from "./icons.js?v=2.0.0-14b7aeb7";
+import { gi } from "./gameicons.js?v=2.0.0-14b7aeb7";
+import { gradeBadge } from "./quality.js?v=2.0.0-14b7aeb7";
+import { medalOf } from "./week1.js?v=2.0.0-14b7aeb7";
+import { ROOF, BOAT, FLAGS, styleOf, pickerHtml } from "./style.js?v=2.0.0-14b7aeb7";
+import { pets, petLevelCost, PET_MAX, petBonus } from "./seasons.js?v=2.0.0-14b7aeb7";
+import { furniture, plaqueSlots } from "./decor.js?v=2.0.0-14b7aeb7";
+import { trophySlots, isRecordTrophy } from "./trophies.js?v=2.0.0-14b7aeb7";
+import { plateFor, regionCover, worldMapView, sellCounter, achievementsView, bossesView } from "./panels.js?v=2.0.0-14b7aeb7";
+import { gemShop } from "./market.js?v=2.0.0-14b7aeb7";
+import { founderTiers, supportTerms, supportUrl } from "./support.js?v=2.0.0-14b7aeb7";
+import { diamondPacks, shopItems, shopTerms, SHOP_TEST_MODE, SHOP_OPEN, brl, walletView, entitlements, premiumMult , CRYPTO_OPEN } from "./premium.js?v=2.0.0-14b7aeb7";
+import { cloudReady, cloudToken } from "./cloud.js?v=2.0.0-14b7aeb7";
 
 const left = (until) => {
   const ms = until - Date.now();
@@ -61,9 +61,9 @@ function diamondShop() {
     .join("")}</div>
 <details class="shop-terms"><summary>📜 Regras, pagamento e reembolso</summary><ul class="founder-terms">${shopTerms.map((t) => `<li>${t}</li>`).join("")}</ul></details>${logged && w.ledger.length ? `<details><summary>Histórico</summary><ul class="ledger">${w.ledger.map((l) => `<li>${new Date(l.at).toLocaleString("pt-BR")} · ${l.type}${l.item ? " " + l.item : ""} · ${l.diamonds > 0 ? "+" : ""}${l.diamonds} diamantes</li>`).join("")}</ul></details>` : ""}</section>`;
 }
-import { analyzeArea } from "./analyser.js?v=2.0.0-13251ee6";
-import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
-import { bagView } from "./bagview.js?v=2.0.0-13251ee6";
+import { analyzeArea } from "./analyser.js?v=2.0.0-14b7aeb7";
+import { fishThumb } from "./art.js?v=2.0.0-14b7aeb7";
+import { bagView } from "./bagview.js?v=2.0.0-14b7aeb7";
 
 // Próximos desbloqueios pelo nível do explorador (só informa; não altera nada).
 function unlocksInfo(state) {

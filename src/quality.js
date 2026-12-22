@@ -1,6 +1,6 @@
 // Nota de qualidade do exemplar, derivada do peso relativo ao máximo de jogo da espécie.
 // Derivada (não salva) para não exigir migração: capturas antigas recebem nota ao exibir.
-import { fish } from "./data.js?v=2.0.0-13251ee6";
+import { fish } from "./data.js?v=2.0.0-14b7aeb7";
 export const grades = [
   { id: "S", min: 0.85, mult: 1.6, label: "Exemplar lendário" },
   { id: "A", min: 0.7, mult: 1.3, label: "Exemplar excelente" },
