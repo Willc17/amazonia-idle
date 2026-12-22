@@ -1,24 +1,25 @@
-import { gi, itemPic, loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
-import { isGuest } from "./cloud.js?v=2.0.0-97976ccc";
-import { sceneBanner } from "./scenes.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import { gi, itemPic, loginGate } from "./gameicons.js?v=2.0.0-13251ee6";
+import { isGuest } from "./cloud.js?v=2.0.0-13251ee6";
+import { sceneBanner } from "./scenes.js?v=2.0.0-13251ee6";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
-import { fish, areas } from "./data.js?v=2.0.0-97976ccc";
-import * as C from "./companions.js?v=2.0.0-97976ccc";
-import * as A from "./aquarium.js?v=2.0.0-97976ccc";
-import { PASS_REWARDS, passStatus, describeReward } from "./features.js?v=2.0.0-97976ccc";
-import { cosmetic } from "./cosmetics.js?v=2.0.0-97976ccc";
-import { ITEM_IC } from "./aquaui.js?v=2.0.0-97976ccc";
-import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { plateFor } from "./panels.js?v=2.0.0-97976ccc";
-import { WB_HOURS, wbWindow } from "./worldboss.js?v=2.0.0-97976ccc";
-import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js?v=2.0.0-97976ccc";
-import { stickerBar, stickerOf, stickerOr } from "./stickers.js?v=2.0.0-97976ccc";
+import { fish, areas } from "./data.js?v=2.0.0-13251ee6";
+import * as C from "./companions.js?v=2.0.0-13251ee6";
+import * as A from "./aquarium.js?v=2.0.0-13251ee6";
+import { PASS_REWARDS, passStatus, describeReward } from "./features.js?v=2.0.0-13251ee6";
+import { cosmetic } from "./cosmetics.js?v=2.0.0-13251ee6";
+import { ITEM_IC } from "./aquaui.js?v=2.0.0-13251ee6";
+import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { plateFor } from "./panels.js?v=2.0.0-13251ee6";
+import { WB_HOURS, wbWindow } from "./worldboss.js?v=2.0.0-13251ee6";
+import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js?v=2.0.0-13251ee6";
+import { stickerBar, stickerOf, stickerOr } from "./stickers.js?v=2.0.0-13251ee6";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
 export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", itemF: "todos", profile: "" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+const fmt = (n) => num(Math.round(n || 0));
 const when = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const left = (ms) => (ms <= 0 ? "agora" : Math.floor(ms / 3600000) + "h " + Math.floor((ms % 3600000) / 60000) + "m");
 const SOC_IC = { passe: "pass", votar: "vote", chefe: "sword", ranking: "ranking", perfil: "profile", amigos: "friends", chat: "chat", guilda: "guild", torneios: "medal", itens: "box" };

@@ -1,10 +1,11 @@
 // Arena animada: o registro da luta vira golpes, números e desfecho ilustrado. Só desenha; o resultado já veio pronto.
-import { fish, regionOf } from "./data.js?v=2.0.0-97976ccc";
-import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import { fish, regionOf } from "./data.js?v=2.0.0-13251ee6";
+import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+const fmt = (n) => num(Math.round(n || 0));
 // Cenário por região do mundo (0–9).
 const ARENA = ["rio", "rio", "rio", "gelo", "recife", "gelo", "rio", "lotus", "lotus", "recife"];
 export const arenaFor = (id) => `assets/art/batalha/${ARENA[regionOf(fish[id]?.area ?? 0)] || "rio"}.webp`;

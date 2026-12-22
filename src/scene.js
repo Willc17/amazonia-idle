@@ -1,13 +1,13 @@
-import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-97976ccc";
-import { environmentAt } from "./environment.js?v=2.0.0-97976ccc";
-import { weatherAt } from "./week1.js?v=2.0.0-97976ccc";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-97976ccc";
-import { lineColor } from "./cosmetics.js?v=2.0.0-97976ccc";
-import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-97976ccc";
-import { fish } from "./data.js?v=2.0.0-97976ccc";
-import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-97976ccc";
-import { t as tr } from "./i18n.js?v=2.0.0-97976ccc";
-import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-97976ccc";
+import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-13251ee6";
+import { environmentAt } from "./environment.js?v=2.0.0-13251ee6";
+import { weatherAt } from "./week1.js?v=2.0.0-13251ee6";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-13251ee6";
+import { lineColor } from "./cosmetics.js?v=2.0.0-13251ee6";
+import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-13251ee6";
+import { fish } from "./data.js?v=2.0.0-13251ee6";
+import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-13251ee6";
+import { t as tr } from "./i18n.js?v=2.0.0-13251ee6";
+import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-13251ee6";
 // Pontos de pesca na água (mesma ordem do motor: 0–4).
 export const SPOT_XY = [[560, 330], [690, 305], [825, 340], [615, 440], [775, 455]];
 
@@ -116,14 +116,18 @@ export function startScene(
   }
   function label(str, x, y, active = false) {
     c.save();
-    c.font = '600 12px "Trebuchet MS",sans-serif';
+    // No celular a cena é reduzida: letra maior para continuar legível.
+    const px = span > 0 && span < 800 ? 17 : 12, h = px + 11;
+    c.font = `600 ${px}px "Trebuchet MS",sans-serif`;
     const w = Math.max(80, c.measureText(str).width + 22);
     c.fillStyle = active ? "#294b43f2" : "#122f32df";
-    c.fillRect(x - w / 2, y - 15, w, 23);
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x - w / 2, y - 15, w, h, 7); else c.rect(x - w / 2, y - 15, w, h);
+    c.fill();
     c.strokeStyle = active ? "#f2d49c" : "#b79c6470";
     c.lineWidth = 1;
-    c.strokeRect(x - w / 2 + 0.5, y - 14.5, w - 1, 22);
-    text(str, x, y + 1, 12, active ? "#ffe2a5" : "#ede3c6");
+    c.stroke();
+    text(str, x, y + 1 + (px - 12) * 0.55, px, active ? "#ffe2a5" : "#ede3c6");
     c.restore();
   }
   function surfaceFlow(town, area) {

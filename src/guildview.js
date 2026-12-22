@@ -1,6 +1,7 @@
 // Sede da guilda (cresce com os pontos de guerra), membros, pódio da guerra e mapa de territórios. Só desenho.
-import { areas, geo, regions, regionOf } from "./data.js?v=2.0.0-97976ccc";
-import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import { areas, geo, regions, regionOf } from "./data.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
 
 // Nível da sede = pontos da guilda (GP) já ganhos. É só aparência: não dá bônus nem custa nada.
 export const HALL = [["Acampamento", 0], ["Palafita", 150], ["Casa de pesca", 600], ["Salão da guilda", 2000], ["Fortaleza do rio", 6000]];
@@ -12,7 +13,7 @@ export function hallOf(gp) {
 }
 export const hallArt = (lv) => `assets/art/guilda/sede-${lv}.webp`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const fmt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+const fmt = (n) => num(Math.round(n || 0));
 // Cor do estandarte sai da sigla: a mesma guilda tem sempre a mesma cor.
 export const tagHue = (tag) => [...String(tag || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 export const flag = (tag, cls = "") => `<span class="g-flag ${cls}" style="--h:${tagHue(tag)}"><b data-raw>${esc(tag)}</b></span>`;

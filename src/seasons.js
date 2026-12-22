@@ -1,5 +1,5 @@
 // Eventos sazonais pelo calendário (mês UTC) e mascotes. Efeitos aplicados em catchFish.
-import { FISH_MAX } from "./data.js?v=2.0.0-97976ccc";
+import { FISH_MAX } from "./data.js?v=2.0.0-13251ee6";
 export const seasons = [
   { id: "carnaval", name: "Carnaval das Águas", months: [1], text: "+25% de ouro nas vendas", gold: 1.25, xp: 1, size: 1 },
   { id: "parintins", name: "Festival de Parintins", months: [5], text: "+30% de XP e peixes dourados mais frequentes", gold: 1, xp: 1.3, size: 1, golden: 2 },
@@ -7,7 +7,13 @@ export const seasons = [
   { id: "piracema", name: "Piracema", months: [10, 11], text: "Peixes 20% maiores", gold: 1, xp: 1, size: 1.2 },
 ];
 export const GOLDEN_CHANCE = 0.006; // 0,6% por captura (×2 no Parintins)
-export const seasonAt = (now = Date.now()) => seasons.find((s) => s.months.includes(new Date(now).getUTCMonth())) || null;
+// Guarda a resposta do dia: é consultado em toda captura e em toda tela.
+let seasonDay = NaN, seasonNow = null;
+export const seasonAt = (now = Date.now()) => {
+  const day = Math.floor(now / 864e5);
+  if (day !== seasonDay) { seasonDay = day; const m = new Date(now).getUTCMonth(); seasonNow = seasons.find((s) => s.months.includes(m)) || null; }
+  return seasonNow;
+};
 
 export const pets = [
   { id: "boto", name: "Boto-cor-de-rosa", text: "+4% XP por nível", cost: 20, xp: 0.04, chance: 0, gold: 0 },

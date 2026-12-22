@@ -197,6 +197,8 @@ export const janelas = {
   "Plano salvo. A pesca já segue com ele.": "Plan saved. Fishing already follows it.", "Confira todos os requisitos do barco.": "Check every boat requirement.", "Vara indisponível.": "Rod not available.",
   "1 por vez": "1 at a time", "Abra este lugar no mapa": "Open this spot on the map", "Nível de pescador": "Angler level",
   "🎵 Música": "🎵 Music",
+  "Vem comigo!": "Come with me!",
+  "Esperando o peixe…": "Waiting for a bite…",
   "Nasceu assim": "Born this way", "Genes": "Genes", "Pureza": "Purity", "Qualidade": "Quality", "🧬 Genes": "🧬 Genes", "✦ Qualidade": "✦ Quality", "💧 Pureza": "💧 Purity", "✨ Brilhante": "✨ Shiny", "★ Nota": "★ Grade", "A nota é definida no nascimento e compara só com a mesma espécie": "The grade is set at birth and only compares within the same species",
   "Vida": "Health", "Mordida": "Bite", "Escama": "Scale", "Instinto": "Instinct", "Fôlego": "Stamina", "Nado": "Swim", "Simples": "Simple", "Reforçado": "Reinforced", "Nobre": "Noble", "Lendário": "Legendary", "Bônus de captura dos 5 itens": "Catch bonus from all 5 items", "🎯 5 itens no máximo · +137,5%": "🎯 5 items maxed · +137.5%", "5 itens no máximo": "5 items maxed", "🎯 5 itens no máximo": "🎯 5 items maxed", "🗺 cai no mapa dela": "🗺 drops on its own map", "Ligar sons": "Turn sounds on", "Desligar sons": "Turn sounds off", "Nível": "Level",
   // captura, VIP e selos

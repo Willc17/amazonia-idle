@@ -1,6 +1,6 @@
 // Cruzamento: dois companheiros da mesma espécie geram um filhote da mesma espécie.
 // O filhote nasce "de cruzamento", com 3× mais chance de sair brilhante (mesma regra da isca reluzente).
-import { fish } from "./data.js?v=2.0.0-97976ccc";
+import { fish } from "./data.js?v=2.0.0-13251ee6";
 export const BREED_COST = 5000, BREED_DAY = 3;
 const day = (now) => Math.floor(now / 864e5);
 export const breedView = (s, now = Date.now()) => { const b = s.breed || {}; return { left: b.day === day(now) ? Math.max(0, BREED_DAY - (b.n || 0)) : BREED_DAY, book: b.book || [] }; };

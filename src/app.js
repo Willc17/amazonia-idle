@@ -1,18 +1,19 @@
-import { grade as C_grade, wildPhase as C_wildPhase } from "./companions.js?v=2.0.0-97976ccc";
-import { taxonomy } from "./taxonomy.js?v=2.0.0-97976ccc";
-import { wikiScreen, wikiUi } from "./wiki.js?v=2.0.0-97976ccc";
-import { applyCommand, COMMANDS } from "./commands.js?v=2.0.0-97976ccc";
-import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js?v=2.0.0-97976ccc";
-import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js?v=2.0.0-97976ccc";
-import { countryCode, eventPresentation } from "./hud.js?v=2.0.0-97976ccc";
-import { BOAT, FLAGS } from "./style.js?v=2.0.0-97976ccc";
-import { celebrate as party, coinBurst } from "./celebrate.js?v=2.0.0-97976ccc";
-import { JOBS, jobLevel } from "./jobs.js?v=2.0.0-97976ccc";
-import { ACTS } from "./campaign.js?v=2.0.0-97976ccc";
-import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js?v=2.0.0-97976ccc";
-import { environmentAt } from "./environment.js?v=2.0.0-97976ccc";
-import { createSoundscape } from "./soundscape.js?v=2.0.0-97976ccc";
-import { createSound, hookBeep, unlockHookSound } from "./audio.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import { grade as C_grade, wildPhase as C_wildPhase } from "./companions.js?v=2.0.0-13251ee6";
+import { taxonomy } from "./taxonomy.js?v=2.0.0-13251ee6";
+import { wikiScreen, wikiUi } from "./wiki.js?v=2.0.0-13251ee6";
+import { applyCommand, COMMANDS } from "./commands.js?v=2.0.0-13251ee6";
+import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js?v=2.0.0-13251ee6";
+import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js?v=2.0.0-13251ee6";
+import { countryCode, eventPresentation } from "./hud.js?v=2.0.0-13251ee6";
+import { BOAT, FLAGS } from "./style.js?v=2.0.0-13251ee6";
+import { celebrate as party, coinBurst } from "./celebrate.js?v=2.0.0-13251ee6";
+import { JOBS, jobLevel } from "./jobs.js?v=2.0.0-13251ee6";
+import { ACTS } from "./campaign.js?v=2.0.0-13251ee6";
+import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js?v=2.0.0-13251ee6";
+import { environmentAt } from "./environment.js?v=2.0.0-13251ee6";
+import { createSoundscape } from "./soundscape.js?v=2.0.0-13251ee6";
+import { createSound, hookBeep, unlockHookSound } from "./audio.js?v=2.0.0-13251ee6";
 for (const ev of ["pointerdown", "keydown", "touchstart"]) globalThis.addEventListener?.(ev, unlockHookSound, { passive: true });
 import {
   configurePlan,
@@ -38,8 +39,8 @@ import {
   autoStart,
   quickConfigure,
   speciesRoute,
-} from "./journey.js?v=2.0.0-97976ccc";
-import { contracts, expeditions, boats } from "./content.js?v=2.0.0-97976ccc";
+} from "./journey.js?v=2.0.0-13251ee6";
+import { contracts, expeditions, boats } from "./content.js?v=2.0.0-13251ee6";
 import {
   featureView,
   workshopExtras,
@@ -52,55 +53,55 @@ import {
   boatStyle,
   planLook,
   planBg,
-} from "./views.js?v=2.0.0-97976ccc";
-import { acquireLease, renewLease, releaseLease } from "./lease.js?v=2.0.0-97976ccc";
-import { icon, pix, costChips } from "./icons.js?v=2.0.0-97976ccc";
-import { gradeBadge, gradeOf } from "./quality.js?v=2.0.0-97976ccc";
-import { seasonAt, pets, petLevelCost, PET_MAX, adoptPet, levelPet, petBonus } from "./seasons.js?v=2.0.0-97976ccc";
-import { interiorScene } from "./interiors.js?v=2.0.0-97976ccc";
-import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-97976ccc";
-import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js?v=2.0.0-97976ccc";
-import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js?v=2.0.0-97976ccc";
-import { fishEn } from "./fish-names.js?v=2.0.0-97976ccc";
-import { feedbackForm, sendFeedback } from "./feedback.js?v=2.0.0-97976ccc";
-import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js?v=2.0.0-97976ccc";
-import { bossUnlocked } from "./bosses.js?v=2.0.0-97976ccc";
-import { claimQuest, checkAchievements, tierNames } from "./progress.js?v=2.0.0-97976ccc";
-import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js?v=2.0.0-97976ccc";
-import { analyzeArea } from "./analyser.js?v=2.0.0-97976ccc";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudListTank, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js?v=2.0.0-97976ccc";
-import { mountChatDock } from "./chatdock.js?v=2.0.0-97976ccc";
-import { mountTutorial } from "./tutorial.js?v=2.0.0-97976ccc";
-import { upcoming } from "./events.js?v=2.0.0-97976ccc";
-import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js?v=2.0.0-97976ccc";
-import { nextStep, nextStepHtml } from "./nextstep.js?v=2.0.0-97976ccc";
-import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js?v=2.0.0-97976ccc";
-import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js?v=2.0.0-97976ccc";
-import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply, clock as countdown } from "./socialui.js?v=2.0.0-97976ccc";
-import { pocketsScreen, pockets } from "./pocketsui.js?v=2.0.0-97976ccc";
-import { entitlements } from "./premium.js?v=2.0.0-97976ccc";
-import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js?v=2.0.0-97976ccc";
-import { setFisherLook } from "./art.js?v=2.0.0-97976ccc";
-import { cosmetic } from "./cosmetics.js?v=2.0.0-97976ccc";
-import { WB_TOP, WB_ALL } from "./worldboss.js?v=2.0.0-97976ccc";
-import { aquaScreen, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js?v=2.0.0-97976ccc";
-import { battleLog, battleMs } from "./battleview.js?v=2.0.0-97976ccc";
-import { voyage } from "./voyage.js?v=2.0.0-97976ccc";
-import { mountTapTips } from "./taptip.js?v=2.0.0-97976ccc";
-import { finishedSpots } from "./album.js?v=2.0.0-97976ccc";
-import { gi, menuPic, mountIconDefs } from "./gameicons.js?v=2.0.0-97976ccc";
-import { speciesCard } from "./speciescard.js?v=2.0.0-97976ccc";
-import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js?v=2.0.0-97976ccc";
-import { setWalletView, walletView, shopItems } from "./premium.js?v=2.0.0-97976ccc";
-import { setServerConfig } from "./premium.js?v=2.0.0-97976ccc";
-import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js?v=2.0.0-97976ccc";
-import { bagUi, filteredBag } from "./bagview.js?v=2.0.0-97976ccc";
-import { screenContent, shopUi, secUi } from "./screens.js?v=2.0.0-97976ccc";
-import { eventAt, clock } from "./events.js?v=2.0.0-97976ccc";
-import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-97976ccc";
-import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-97976ccc";
-import { preloadArt, fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { areas, fish, recipes, buildings, regions, regionOf, geo } from "./data.js?v=2.0.0-97976ccc";
+} from "./views.js?v=2.0.0-13251ee6";
+import { acquireLease, renewLease, releaseLease } from "./lease.js?v=2.0.0-13251ee6";
+import { icon, pix, costChips } from "./icons.js?v=2.0.0-13251ee6";
+import { gradeBadge, gradeOf } from "./quality.js?v=2.0.0-13251ee6";
+import { seasonAt, pets, petLevelCost, PET_MAX, adoptPet, levelPet, petBonus } from "./seasons.js?v=2.0.0-13251ee6";
+import { interiorScene } from "./interiors.js?v=2.0.0-13251ee6";
+import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-13251ee6";
+import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js?v=2.0.0-13251ee6";
+import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js?v=2.0.0-13251ee6";
+import { fishEn } from "./fish-names.js?v=2.0.0-13251ee6";
+import { feedbackForm, sendFeedback } from "./feedback.js?v=2.0.0-13251ee6";
+import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js?v=2.0.0-13251ee6";
+import { bossUnlocked } from "./bosses.js?v=2.0.0-13251ee6";
+import { claimQuest, checkAchievements, tierNames } from "./progress.js?v=2.0.0-13251ee6";
+import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js?v=2.0.0-13251ee6";
+import { analyzeArea } from "./analyser.js?v=2.0.0-13251ee6";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudListTank, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js?v=2.0.0-13251ee6";
+import { mountChatDock } from "./chatdock.js?v=2.0.0-13251ee6";
+import { mountTutorial } from "./tutorial.js?v=2.0.0-13251ee6";
+import { upcoming } from "./events.js?v=2.0.0-13251ee6";
+import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js?v=2.0.0-13251ee6";
+import { nextStep, nextStepHtml } from "./nextstep.js?v=2.0.0-13251ee6";
+import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js?v=2.0.0-13251ee6";
+import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js?v=2.0.0-13251ee6";
+import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply, clock as countdown } from "./socialui.js?v=2.0.0-13251ee6";
+import { pocketsScreen, pockets } from "./pocketsui.js?v=2.0.0-13251ee6";
+import { entitlements } from "./premium.js?v=2.0.0-13251ee6";
+import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js?v=2.0.0-13251ee6";
+import { setFisherLook } from "./art.js?v=2.0.0-13251ee6";
+import { cosmetic } from "./cosmetics.js?v=2.0.0-13251ee6";
+import { WB_TOP, WB_ALL } from "./worldboss.js?v=2.0.0-13251ee6";
+import { aquaScreen, starterStage, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js?v=2.0.0-13251ee6";
+import { battleLog, battleMs } from "./battleview.js?v=2.0.0-13251ee6";
+import { voyage } from "./voyage.js?v=2.0.0-13251ee6";
+import { mountTapTips } from "./taptip.js?v=2.0.0-13251ee6";
+import { finishedSpots } from "./album.js?v=2.0.0-13251ee6";
+import { gi, menuPic, mountIconDefs } from "./gameicons.js?v=2.0.0-13251ee6";
+import { speciesCard } from "./speciescard.js?v=2.0.0-13251ee6";
+import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js?v=2.0.0-13251ee6";
+import { setWalletView, walletView, shopItems } from "./premium.js?v=2.0.0-13251ee6";
+import { setServerConfig } from "./premium.js?v=2.0.0-13251ee6";
+import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js?v=2.0.0-13251ee6";
+import { bagUi, filteredBag } from "./bagview.js?v=2.0.0-13251ee6";
+import { screenContent, shopUi, secUi } from "./screens.js?v=2.0.0-13251ee6";
+import { eventAt, clock } from "./events.js?v=2.0.0-13251ee6";
+import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-13251ee6";
+import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-13251ee6";
+import { preloadArt, fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { areas, fish, recipes, buildings, regions, regionOf, geo } from "./data.js?v=2.0.0-13251ee6";
 import {
   level,
   power,
@@ -125,9 +126,9 @@ import {
   specialize,
   offline,
   advanceSimulation,
-} from "./engine.js?v=2.0.0-97976ccc";
-import { load, persist, restore, BACKUP_KEY } from "./persistence.js?v=2.0.0-97976ccc";
-import { startScene, readVisuals } from "./scene.js?v=2.0.0-97976ccc";
+} from "./engine.js?v=2.0.0-13251ee6";
+import { load, persist, restore, BACKUP_KEY } from "./persistence.js?v=2.0.0-13251ee6";
+import { startScene, readVisuals } from "./scene.js?v=2.0.0-13251ee6";
 const $ = (id) => document.getElementById(id);
 let storage;
 try {
@@ -187,7 +188,7 @@ const phases = [
   "Disputando a captura",
   "Recolhendo a linha",
 ];
-const fmt = (n) => Math.floor(n).toLocaleString("pt-BR");
+const fmt = (n) => num(Math.floor(n));
 const escape = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -387,7 +388,9 @@ function starterNudge() {
   starterNudged = true;
   setTimeout(() => {
     if ($("modal")?.open) return;
-    modal(`<div class="ev-hero" style="background-image:url('assets/art/janela/inicial.webp')"><small>🎁 PRESENTE</small><h2>Escolha seu primeiro parceiro</h2></div><ul class="gate-perks"><li>⭐<span>Nível 15</span></li><li>🌱<span>Evolui até Mega</span></li><li>✨<span>Pode ser brilhante</span></li></ul><button class="primary big" data-tab="aqua" onclick="document.getElementById('modal').close()">🐟 Escolher agora</button>`);
+    modal(starterStage());
+    $("modal").classList?.add("starter-gift");
+    $("modal").addEventListener?.("close", () => $("modal").classList?.remove("starter-gift"), { once: true });
   }, 1200);
 }
 let nearbyAt = 0;
@@ -638,6 +641,7 @@ function aquaAction(op, id) {
       if (aqUi.focus) setTimeout(() => document.querySelector?.("#content .aq-focusbar")?.scrollIntoView?.({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60);
       break;
     case "adopt": cmd("adopt", { uid: id }); break;
+    case "starterok": $("modal").close?.(); cmd("starter", { idx: Number(id) }); break;
     case "starter": {
       const st = AQ_STARTERS[Number(id)];
       if (st) ask(`Escolher ${st.title} como seu peixe inicial? A escolha é única.`, fishThumb(st.id)).then((ok) => ok && cmd("starter", { idx: Number(id) }));
@@ -957,6 +961,9 @@ function slideIn() {
   const at = [...(document.querySelectorAll?.("#nav [data-tab]") || [])].findIndex((b) => b.dataset.tab === tab);
   el.style?.setProperty?.("--from", at < lastNav ? "-26px" : "26px");
   if (at >= 0) lastNav = at;
+  // A aba atual fica sempre à vista no menu de baixo.
+  const bar = $("nav"), mine = bar?.querySelector?.(`[data-tab="${tab}"]`);
+  if (mine && bar.scrollWidth > bar.clientWidth + 4) bar.scrollTo?.({ left: mine.offsetLeft - bar.offsetLeft - (bar.clientWidth - mine.offsetWidth) / 2, behavior: visualPreferences.reduced ? "auto" : "smooth" });
   sound.play("page");
   el.classList.remove("tab-in");
   void el.offsetWidth;

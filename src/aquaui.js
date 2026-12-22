@@ -1,15 +1,16 @@
 // Tela dos peixes companheiros (aquário, time, caça, viveiros, loja, evolução/refino, arena). Só desenha: nada muda o estado aqui.
-import { fish, areas } from "./data.js?v=2.0.0-97976ccc";
-import * as C from "./companions.js?v=2.0.0-97976ccc";
-import * as A from "./aquarium.js?v=2.0.0-97976ccc";
-import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { gi, itemPic, scalePic, loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
-import { sceneBanner } from "./scenes.js?v=2.0.0-97976ccc";
-import { arenaFor } from "./battleview.js?v=2.0.0-97976ccc";
-import { plateFor } from "./panels.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import { fish, areas } from "./data.js?v=2.0.0-13251ee6";
+import * as C from "./companions.js?v=2.0.0-13251ee6";
+import * as A from "./aquarium.js?v=2.0.0-13251ee6";
+import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { gi, itemPic, scalePic, loginGate } from "./gameicons.js?v=2.0.0-13251ee6";
+import { sceneBanner } from "./scenes.js?v=2.0.0-13251ee6";
+import { arenaFor } from "./battleview.js?v=2.0.0-13251ee6";
+import { plateFor } from "./panels.js?v=2.0.0-13251ee6";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+const fmt = (n) => num(Math.round(n));
 const enc = encodeURIComponent;
 const el = (i) => `<span class="aq-el" style="color:${C.ELEMENTS[i].color}">${C.ELEMENTS[i].icon} ${C.ELEMENTS[i].name}</span>`;
 const pct = (v) => Math.max(0, Math.min(100, v * 100)).toFixed(0);
@@ -281,7 +282,7 @@ function arenaTab(s, a) {
 }
 
 
-export { battleLog } from "./battleview.js?v=2.0.0-97976ccc";
+export { battleLog } from "./battleview.js?v=2.0.0-13251ee6";
 const relicOwned = (a) => Object.keys(a.items).find((k) => /^rel\d+$/.test(k) && a.items[k] > 0) || "";
 function bossTab(s, a) {
   const team = A.snapshot(s), fichas = a.items.ficha || 0;
@@ -401,7 +402,7 @@ function calcTab(s) {
       <p class="chips">${C.PHASES.slice(1).map((p) => `<span><span>${p.name}</span> ×${p.mult}</span>`).join("")}</p></div>
   </section></div>`;
 }
-import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-97976ccc";
+import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-13251ee6";
 export { ITEM_IC };
 // Escolha do peixe inicial (uma única vez). Mostra a linha de evolução de cada um.
 export function starterPick(s) {
@@ -417,6 +418,10 @@ export function starterPick(s) {
     <button class="primary wide" data-action="aq-starter:${i}">Escolher</button></div>`; }).join("")}</div>
   <p class="chips sp-chips">${C.PHASES.slice(1).map((p) => `<span>${p.name} · ${p.level}</span>`).join("")}<span title="O inicial não pode ser vendido nem solto">🔒 É seu para sempre</span></p></section>`;
 }
+
+// Primeira escolha do jogador: os três peixes nadando no lago; toca num, vê o jeito dele e confirma. Sem segunda pergunta.
+export const starterStage = () => `<div class="st-box"><div class="st-stage"><small>🎁 PRESENTE</small><h2>Escolha seu primeiro parceiro</h2><div class="st-row">${A.STARTERS.map((st, i) => `<label class="st-pick" style="--elc:${C.ELEMENTS[C.fishElement(st.id)].color}"><input type="radio" name="starter" value="${i}" ${i === 0 ? "checked" : ""}><span class="st-fish">${fishArt({ id: st.id, ph: 0 }, null, 130)}</span><b>${esc(st.title)}</b></label>`).join("")}</div></div>
+  ${A.STARTERS.map((st, i) => { const E = C.ELEMENTS[C.fishElement(st.id)]; return `<div class="st-info" data-i="${i}" style="--elc:${E.color}"><p class="chips"><span>${E.icon} <span>${E.name}</span></span><span>💪 <span>${st.role}</span></span><span>⭐ Nv ${A.STARTER_LV}</span></p><button class="primary big wide" data-action="aq-starterok:${i}">🐟 <span>Vem comigo!</span></button></div>`; }).join("")}</div>`;
 
 export function aquaScreen(s, { online, accountDays = 0 }) {
   if (!online && aqUi.sub === "calc") return calcTab(s);

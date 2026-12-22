@@ -1,5 +1,5 @@
-import { validateRetention } from "./retention.js?v=2.0.0-97976ccc";
-import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js?v=2.0.0-97976ccc";
+import { validateRetention } from "./retention.js?v=2.0.0-13251ee6";
+import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js?v=2.0.0-13251ee6";
 import {
   techniques,
   baitTypes,
@@ -12,15 +12,15 @@ import {
   modes,
   boats,
   researchThresholds,
-} from "./content.js?v=2.0.0-97976ccc";
-import { validateSeasonal } from "./seasons.js?v=2.0.0-97976ccc";
-import { premiumMult } from "./premium.js?v=2.0.0-97976ccc";
-import { validateBosses, bossUnlocked } from "./bosses.js?v=2.0.0-97976ccc";
-import { validateProgress } from "./progress.js?v=2.0.0-97976ccc";
-import { validateDecor } from "./decor.js?v=2.0.0-97976ccc";
-import { validateRelics } from "./relics.js?v=2.0.0-97976ccc";
-import { validateTrophies } from "./trophies.js?v=2.0.0-97976ccc";
-import { blankCup, validateCup, cupAllowed } from "./cup.js?v=2.0.0-97976ccc";
+} from "./content.js?v=2.0.0-13251ee6";
+import { validateSeasonal } from "./seasons.js?v=2.0.0-13251ee6";
+import { premiumMult } from "./premium.js?v=2.0.0-13251ee6";
+import { validateBosses, bossUnlocked } from "./bosses.js?v=2.0.0-13251ee6";
+import { validateProgress } from "./progress.js?v=2.0.0-13251ee6";
+import { validateDecor } from "./decor.js?v=2.0.0-13251ee6";
+import { validateRelics } from "./relics.js?v=2.0.0-13251ee6";
+import { validateTrophies } from "./trophies.js?v=2.0.0-13251ee6";
+import { blankCup, validateCup, cupAllowed } from "./cup.js?v=2.0.0-13251ee6";
 const rank = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 const strength = (s) =>
   ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + gearGate(s.gear[k]), 0) /
@@ -288,6 +288,7 @@ export function prepareBait(s) {
   return { ...b, used: true, spent };
 }
 export function poolWeights(s, pool, effectiveBait = null) {
+  if (!s.plan.enabled) return pool.map(() => 1);
   const { tech } = profile(s),
     bait = baitTypes.find((b) => b.id === s.plan.bait) || baitTypes[0];
   return pool.map((f) => {

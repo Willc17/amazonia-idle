@@ -1,6 +1,6 @@
 // Defesa do rio: o time de companheiros segura ondas de garimpo, queimada e rede ilegal.
 // 3 tentativas por dia; quanto mais ondas, mais prêmio. Melhor marca vai para o ranking.
-import { teamPower } from "./aquarium.js?v=2.0.0-97976ccc";
+import { teamPower } from "./aquarium.js?v=2.0.0-13251ee6";
 export const DEF_TRIES = 3, DEF_MAX = 60;
 export const THREATS = [["⛏️", "Garimpo"], ["🔥", "Queimada"], ["🕸️", "Rede ilegal"], ["🛢️", "Óleo"]];
 export const waveStrength = (k) => Math.round(60 * Math.pow(1.22, k - 1));

@@ -1,5 +1,5 @@
-import { extraTranslations } from "./i18n-extra.js?v=2.0.0-97976ccc";
-import { exact, patterns } from "./i18n-exact.js?v=2.0.0-97976ccc";
+import { extraTranslations } from "./i18n-extra.js?v=2.0.0-13251ee6";
+import { exact, patterns } from "./i18n-exact.js?v=2.0.0-13251ee6";
 // Inglês: tradução da interface por dicionário aplicado ao DOM renderizado (textos, títulos e rótulos).
 // Cobertura: interface principal, menus, painéis, avisos e nomes de peixes em inglês quando a base tem.
 const KEY = "amazonia-idle-lang";

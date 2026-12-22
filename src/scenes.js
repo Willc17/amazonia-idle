@@ -1,6 +1,6 @@
 // Cenários animados (SVG autoral) para o topo de cada seção nova: Aquário, Comunidade, Mochila e Visual.
 // Só visual: nada aqui lê ou muda o estado do jogo.
-import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
+import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
 
 const rnd = (i, k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
 function particles(kind, count = 14) {

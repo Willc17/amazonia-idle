@@ -27,5 +27,5 @@ const memory = {
   get length() { return data.size; },
 };
 Object.defineProperty(window, "localStorage", { configurable: true, value: memory });
-await import("./app.js?v=2.0.0-97976ccc");
+await import("./app.js?v=2.0.0-13251ee6");
 document.querySelector("header .local").textContent = "QA isolado · memória";

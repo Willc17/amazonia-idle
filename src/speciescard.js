@@ -1,11 +1,11 @@
 // Ficha do peixe: ele nada no cenário onde vive; embaixo, recorde, selos e chances em figuras. Só desenho.
-import { areas, fish } from "./data.js?v=2.0.0-97976ccc";
-import { areaOdds } from "./engine.js?v=2.0.0-97976ccc";
-import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { medalOf } from "./week1.js?v=2.0.0-97976ccc";
-import { speciesRoute } from "./journey.js?v=2.0.0-97976ccc";
-import { plateFor } from "./panels.js?v=2.0.0-97976ccc";
-import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
+import { areas, fish } from "./data.js?v=2.0.0-13251ee6";
+import { areaOdds } from "./engine.js?v=2.0.0-13251ee6";
+import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { medalOf } from "./week1.js?v=2.0.0-13251ee6";
+import { speciesRoute } from "./journey.js?v=2.0.0-13251ee6";
+import { plateFor } from "./panels.js?v=2.0.0-13251ee6";
+import { gi } from "./gameicons.js?v=2.0.0-13251ee6";
 
 const pct = (x) => (x >= 0.1 ? Math.round(x * 100) : (x * 100).toFixed(x >= 0.01 ? 1 : 2)) + "%";
 export function speciesCard(state, id) {

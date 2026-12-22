@@ -1,12 +1,13 @@
-import * as C from "./companions.js?v=2.0.0-97976ccc";
-import { areas } from "./data.js?v=2.0.0-97976ccc";
-import { bagNota, MARKET_NOTA } from "./aquarium.js?v=2.0.0-97976ccc";
+import { num } from "./num.js?v=2.0.0-13251ee6";
+import * as C from "./companions.js?v=2.0.0-13251ee6";
+import { areas } from "./data.js?v=2.0.0-13251ee6";
+import { bagNota, MARKET_NOTA } from "./aquarium.js?v=2.0.0-13251ee6";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
-import { fish } from "./data.js?v=2.0.0-97976ccc";
-import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
-import { loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
-import { isGuest } from "./cloud.js?v=2.0.0-97976ccc";
-import { gradeBadge } from "./quality.js?v=2.0.0-97976ccc";
+import { fish } from "./data.js?v=2.0.0-13251ee6";
+import { fishThumb } from "./art.js?v=2.0.0-13251ee6";
+import { loginGate } from "./gameicons.js?v=2.0.0-13251ee6";
+import { isGuest } from "./cloud.js?v=2.0.0-13251ee6";
+import { gradeBadge } from "./quality.js?v=2.0.0-13251ee6";
 
 let view = null;
 export const setServerMarket = (m) => (view = m && Array.isArray(m.offers) ? m : null);
@@ -15,7 +16,7 @@ const pct = (m) => (m === 1 ? "preço normal" : (m > 1 ? "+" : "−") + Math.rou
 export function serverMarketView(state, online) {
   if (!online) return `<section class="panel server-market"><h2>Mercado do servidor <span class="tag">ONLINE</span></h2><p class="muted">Preços que mudam com as vendas de todos os jogadores e ofertas do dia. Disponível no modo online (Salvar e opções → Jogar online).</p></section>`;
   if (!view) return `<section class="panel server-market"><h2>Mercado do servidor</h2><p class="muted">Carregando preços…</p></section>`;
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+  const fmt = (n) => num(Math.round(n));
   const hours = Math.max(0, Math.ceil((view.nextDay - Date.now()) / 3600000));
   const sellable = state.bag.filter((c) => !c.protected).slice(0, 40);
   return `<section class="panel server-market"><h2>Mercado do servidor <span class="tag">ONLINE</span></h2>
@@ -35,7 +36,7 @@ export const setMarketFocus = (v) => (mf = v);
 export function playerMarketView(state, online) {
   if (!online) return "";
   if (!trade) return `<section class="panel player-market"><h2>Mercado de jogadores</h2><p class="muted">Carregando anúncios…</p></section>`;
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
+  const fmt = (n) => num(Math.round(n)), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
   const fid = mf?.id || state.bag.find((c) => c.uid === mf?.uid)?.id;
   const free = state.bag.filter((c) => !c.protected).sort((x, y) => (y.uid === mf?.uid) - (x.uid === mf?.uid) || (y.id === fid) - (x.id === fid)).slice(0, 30);
   const sale = trade.listings.filter((l) => !l.mine).sort((x, y) => (y.fish === fid) - (x.fish === fid));
@@ -51,7 +52,7 @@ let wd = null;
 export const setWithdrawView = (w) => (wd = w && typeof w.earned === "number" ? w : null);
 export function withdrawView(online) {
   if (!online || !wd) return "";
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), brl = (c) => "R$ " + fmt(c / 100);
+  const fmt = (n) => num(Math.round(n)), brl = (c) => "R$ " + fmt(c / 100);
   const fee = wd.fee || 0, inv = wd.invested || 0, minInv = wd.minInvest || 0;
   const reqs = wd.requests.length ? `<details class="wd-box" open><summary>Meus saques</summary><ul class="wd-list">${wd.requests.map((r) => `<li>${fmt(r.diamonds)} ♦ → ${r.usdt} USDT · <b>${r.status}</b>${r.txid ? ` · <a href="https://solscan.io/tx/${encodeURIComponent(r.txid)}" target="_blank" rel="noopener noreferrer">ver transação</a>` : ""}</li>`).join("")}</ul></details>` : "";
   const steps = [
@@ -93,7 +94,7 @@ function cardModal() {
   const l = [...trade.listings, ...trade.mine].find((x) => x.id === rmtUi.card);
   if (!l || l.kind === "tank") return "";
   const f = fish[l.fish], c = l.companion, known = curState?.records?.[l.fish];
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
+  const fmt = (n) => num(Math.round(n));
   const ph = c ? ["Alevino", "Juvenil", "Adulto", "Ancestral", "Mega"].indexOf(c.phase) : 0;
   const tier = c ? C.notaTier(c.nota) : null;
   const ST = ["Vida", "Mordida", "Escama", "Instinto", "Fôlego", "Nado"];
@@ -126,7 +127,7 @@ function soonModal() {
 }
 export function rmtView(state, online) {
   curState = state;
-  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
+  const fmt = (n) => num(Math.round(n)), nm = (id) => (state.records[id] ? fish[id].name : "Espécie " + "◆".repeat(fish[id].rarity));
   if (!online) return loginGate("♦ Mercado RMT", [["fish", "venda"], ["gem", "compre"], ["friends", "jogadores"]], "lendas/mercado");
   if (isGuest()) return loginGate("♦ Mercado RMT", [["fish", "venda"], ["gem", "compre"], ["friends", "jogadores"]], "lendas/mercado", "Criar conta");
   if (!trade) return `<section class="panel rmt"><h2>♦ Mercado RMT</h2><p class="muted">⏳</p></section>`;
