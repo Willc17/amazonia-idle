@@ -1,14 +1,14 @@
 // Mochila 1.6: filtros, ordenação, seleção em lote e painel de detalhe.
-import { fish, areas, regions, regionOf } from "./data.js";
-import { gradeOf } from "./quality.js";
-import { fishThumb } from "./art.js";
-import { sceneBanner } from "./scenes.js";
-import { pix, costChips } from "./icons.js";
-import { trophySlots } from "./trophies.js";
-import { fishEn } from "./fish-names.js";
-import * as A from "./aquarium.js";
-import * as C from "./companions.js";
-import { stageArt, statName, geneDots, bornCard } from "./fishstage.js";
+import { fish, areas, regions, regionOf } from "./data.js?v=2.0.0-97976ccc";
+import { gradeOf } from "./quality.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { sceneBanner } from "./scenes.js?v=2.0.0-97976ccc";
+import { pix, costChips } from "./icons.js?v=2.0.0-97976ccc";
+import { trophySlots } from "./trophies.js?v=2.0.0-97976ccc";
+import { fishEn } from "./fish-names.js?v=2.0.0-97976ccc";
+import * as A from "./aquarium.js?v=2.0.0-97976ccc";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-97976ccc";
 
 const RAR = ["", "Comum", "Incomum", "Rara", "Épica", "Lendária"], RCOL = ["", "#a7b0b3", "#3fbf6a", "#3a8ee8", "#b06cff", "#ffb020"];
 // Ficha de equipe que o peixe teria se fosse recrutado (mesma identidade do recrutamento).

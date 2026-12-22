@@ -3863,3 +3863,45 @@ body:has(.pc-overlay) :is(.tour, .tour-arrow) { display: none !important; }
 
 /* Requisito que falta fica vermelho: mostra por que o botão está parado */
 i.lack { color: #ffb3a6 !important; background: #5a1f1acc !important; outline: 1px solid #ff7b66 }
+
+/* Celular: mundo grande, com câmera que acompanha o pescador e arrasto lateral */
+@media (max-width: 700px) {
+  .world { height: clamp(260px, 42vh, 400px); }
+  .immersive .world { height: 68vh; width: 100%; }
+  .world-pan { height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .world-pan::-webkit-scrollbar { display: none; }
+  .world .world-pan canvas { display: block; height: 100% !important; width: auto !important; max-width: none; max-height: none !important; aspect-ratio: 960 / 560; }
+}
+
+/* Celular: som, ambiente e tela cheia viram ícones ao lado do nome do lugar */
+@media (max-width: 700px) {
+  .scene-heading > div { padding-right: 150px; }
+  .scene-heading h1 { overflow-wrap: anywhere; }
+  .scene-heading + .world-toolbar { justify-content: flex-end; height: 0; margin: 0; position: relative; z-index: 2; }
+  .scene-heading + .world-toolbar > div { transform: translateY(calc(-100% - 6px)); display: flex; gap: 6px; }
+  .scene-heading + .world-toolbar button { width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; font-size: 17px; }
+  #visual-settings, #cinema { font-size: 0 !important; }
+  #visual-settings::before { content: "🎨"; font-size: 18px; } #cinema::before { content: "⛶"; font-size: 20px; }
+}
+
+/* Interiores vivos: fogo, lampiões, reflexo da água e poeira na luz */
+.in-fx { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.in-fx .gl { position: absolute; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; mix-blend-mode: screen; }
+.in-fx .fire { background: radial-gradient(circle, #ffb347aa, #ff6a1f55 38%, transparent 68%); animation: inFire 1.7s ease-in-out infinite; }
+.in-fx .lamp { background: radial-gradient(circle, #ffe2a088, #ffb95a33 42%, transparent 70%); animation: inLamp 4.2s ease-in-out infinite; }
+.in-fx .water { background: radial-gradient(ellipse, #a8fff044, #6fe3d922 45%, transparent 70%); animation: inWater 6s ease-in-out infinite; }
+.in-fx .mote { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #ffe9b8; opacity: 0; animation: inMote 11s linear infinite; }
+@keyframes inFire { 0%, 100% { opacity: .75; scale: 1; } 18% { opacity: 1; scale: 1.08; } 37% { opacity: .62; scale: .95; } 61% { opacity: .95; scale: 1.05; } 80% { opacity: .7; scale: .98; } }
+@keyframes inLamp { 50% { opacity: .55; scale: .92; } }
+@keyframes inWater { 50% { opacity: .35; transform: translateX(6%) scaleX(1.12); } }
+@keyframes inMote { 0% { opacity: 0; transform: none; } 20%, 70% { opacity: .55; } 100% { opacity: 0; transform: translate(34px, -60px); } }
+@media (prefers-reduced-motion: reduce) { .in-fx .gl, .in-fx .mote { animation: none; } }
+#invite span { color: #05291a !important; }
+
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.calm .in-fx .mote { display: none; }
+/* Prêmio diário cabe na coluna do computador: 4 + 3, com o baú do 7º dia maior */
+@media (min-width: 901px) { #right .ret-days { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } #right .ret-day { min-width: 0 !important; } #right .ret-day.big { grid-column: span 2; } }
+.in-fx i { border: 0 !important; box-shadow: none !important; }
+/* Barra de progresso: número inteiro, sem corte */
+.q-bar { height: 16px !important; } .q-bar span { font-size: 10.5px !important; line-height: 14px !important; height: 14px; }

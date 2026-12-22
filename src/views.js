@@ -1,4 +1,4 @@
-import { areas, fish } from "./data.js";
+import { areas, fish } from "./data.js?v=2.0.0-97976ccc";
 import {
   techniques,
   baitTypes,
@@ -8,7 +8,7 @@ import {
   crafting,
   improvements,
   milestones,
-} from "./content.js";
+} from "./content.js?v=2.0.0-97976ccc";
 import {
   availableTechnique,
   baitCount,
@@ -18,12 +18,12 @@ import {
   tutorialSteps,
   researchProgress,
   offlineLimit,
-} from "./journey.js";
-import { capacity, cycleSeconds, level } from "./engine.js";
-import { fishThumb } from "./art.js";
-import { icon, pix, costChips } from "./icons.js";
-import { rodTypes, equippedRod, BOX_COST, SANCTUARY, FRAGMENT_CHANCE } from "./relics.js";
-import { cupStatus, cupRewards, CUP_ATTEMPTS } from "./cup.js";
+} from "./journey.js?v=2.0.0-97976ccc";
+import { capacity, cycleSeconds, level } from "./engine.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { icon, pix, costChips } from "./icons.js?v=2.0.0-97976ccc";
+import { rodTypes, equippedRod, BOX_COST, SANCTUARY, FRAGMENT_CHANCE } from "./relics.js?v=2.0.0-97976ccc";
+import { cupStatus, cupRewards, CUP_ATTEMPTS } from "./cup.js?v=2.0.0-97976ccc";
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,

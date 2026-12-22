@@ -1,13 +1,13 @@
-import { placeLife, lifeOf } from "./ambience.js";
-import { environmentAt } from "./environment.js";
-import { weatherAt } from "./week1.js";
-import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js";
-import { lineColor } from "./cosmetics.js";
-import { places, createWorldSimulation, walkable } from "./world.js";
-import { fish } from "./data.js";
-import { ELEMENTS, fishElement } from "./companions.js";
-import { t as tr } from "./i18n.js";
-import { SPOTS, shoalSpot } from "./engine.js";
+import { placeLife, lifeOf } from "./ambience.js?v=2.0.0-97976ccc";
+import { environmentAt } from "./environment.js?v=2.0.0-97976ccc";
+import { weatherAt } from "./week1.js?v=2.0.0-97976ccc";
+import { art, sprite, terrain, fishArtIndex, actorSprite, drawFisher, drawSpecies, drawNpc, NPC_INDEX, currentLook, wantArt, groundPending } from "./art.js?v=2.0.0-97976ccc";
+import { lineColor } from "./cosmetics.js?v=2.0.0-97976ccc";
+import { places, createWorldSimulation, walkable } from "./world.js?v=2.0.0-97976ccc";
+import { fish } from "./data.js?v=2.0.0-97976ccc";
+import { ELEMENTS, fishElement } from "./companions.js?v=2.0.0-97976ccc";
+import { t as tr } from "./i18n.js?v=2.0.0-97976ccc";
+import { SPOTS, shoalSpot } from "./engine.js?v=2.0.0-97976ccc";
 // Pontos de pesca na água (mesma ordem do motor: 0–4).
 export const SPOT_XY = [[560, 330], [690, 305], [825, 340], [615, 440], [775, 455]];
 
@@ -1660,11 +1660,29 @@ export function startScene(
           p.vy += 160 * dt;
           if (p.age >= p.life) particles.splice(i, 1);
         }
+        follow(view, dt);
         try { draw(view); } catch (err) { if (!frame.warned) { frame.warned = true; console.error("cena:", err); } }
       }
     }
     raf = requestAnimationFrame(frame);
   }
+  // Celular: o mundo fica maior que a tela e a câmera acompanha o pescador. Arrastar com o dedo manda na câmera por um tempo.
+  const pan = canvas.parentElement?.id === "world-pan" ? canvas.parentElement : null;
+  let span = 0, seen = 0, spanAt = 9, handsOff = 0, wasTown = null;
+  const hold = () => (handsOff = 6);
+  pan?.addEventListener?.("touchstart", hold, { passive: true });
+  pan?.addEventListener?.("wheel", hold, { passive: true });
+  function follow(view, dt) {
+    if (!pan) return;
+    spanAt += dt; handsOff -= dt;
+    if (spanAt > 1) { spanAt = 0; span = canvas.offsetWidth || 0; seen = pan.clientWidth || 0; }
+    if (span <= seen + 2) return;
+    if (wasTown !== view.town) { wasTown = view.town; handsOff = 0; pan.scrollLeft = goal(view); return; }
+    if (handsOff > 0) return;
+    const gap = goal(view) - pan.scrollLeft;
+    if (Math.abs(gap) > 2) pan.scrollLeft += Math.sign(gap) * Math.max(1, Math.abs(gap) * Math.min(1, dt * 3));
+  }
+  const goal = (view) => clamp(((view.town ? sim.player.x : 570) / 960) * span - seen / 2, 0, span - seen);
   function pointer(e) {
     const r = canvas.getBoundingClientRect();
     return {

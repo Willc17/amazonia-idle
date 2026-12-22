@@ -1,6 +1,6 @@
 // Sede da guilda (cresce com os pontos de guerra), membros, pódio da guerra e mapa de territórios. Só desenho.
-import { areas, geo, regions, regionOf } from "./data.js";
-import { gi } from "./gameicons.js";
+import { areas, geo, regions, regionOf } from "./data.js?v=2.0.0-97976ccc";
+import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
 
 // Nível da sede = pontos da guilda (GP) já ganhos. É só aparência: não dá bônus nem custa nada.
 export const HALL = [["Acampamento", 0], ["Palafita", 150], ["Casa de pesca", 600], ["Salão da guilda", 2000], ["Fortaleza do rio", 6000]];

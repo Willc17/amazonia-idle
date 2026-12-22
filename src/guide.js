@@ -1,10 +1,10 @@
 // Guia público da equipe (guia.html): tudo em figuras e com os números vindos das regras do jogo.
-import { fish } from "./data.js";
-import * as C from "./companions.js";
-import { TEAM_SIZE, EVOLVE_COST, refineCost } from "./aquarium.js";
-import { fishThumb } from "./art.js";
-import { itemPic, scalePic } from "./gameicons.js";
-import { translateTree, lang } from "./i18n.js";
+import { fish } from "./data.js?v=2.0.0-97976ccc";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import { TEAM_SIZE, EVOLVE_COST, refineCost } from "./aquarium.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { itemPic, scalePic } from "./gameicons.js?v=2.0.0-97976ccc";
+import { translateTree, lang } from "./i18n.js?v=2.0.0-97976ccc";
 
 const $ = (id) => document.getElementById(id);
 const nf = (n) => Math.round(n).toLocaleString(en() ? "en-US" : "pt-BR");
@@ -64,5 +64,5 @@ put("nota", `<h2>Escada da nota</h2><div class="ladder">${C.NOTA_TIERS.slice().r
 
 zones();
 show(location.hash.slice(1));
-await import("./wiki-lang.js");
+await import("./wiki-lang.js?v=2.0.0-97976ccc");
 zones();

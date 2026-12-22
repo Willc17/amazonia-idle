@@ -1,7 +1,7 @@
 // Tutorial guiado para novos jogadores: um "treinador" flutuante que aponta o próximo passo
 // e avança sozinho quando o jogador faz a ação. Não altera o estado do jogo; só lê.
-import { gi } from "./gameicons.js";
-import { translateTree } from "./i18n.js";
+import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
+import { translateTree } from "./i18n.js?v=2.0.0-97976ccc";
 
 const KEY = "planetfish-tour"; // progresso do tutorial (separado do save do jogo)
 export const TOUR = [

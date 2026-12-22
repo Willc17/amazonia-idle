@@ -1,4 +1,4 @@
-import * as R from "./retention.js";
+import * as R from "./retention.js?v=2.0.0-97976ccc";
 // Comandos econômicos compartilhados por cliente (modo local e previsão) e servidor (modo online, autoritativo).
 // Cada comando recebe só dados serializáveis (nome, id, args) e devolve { ok, msg, go }.
 // "go" é uma dica de navegação para a interface ("fish" | "afk"); o servidor a ignora.
@@ -6,28 +6,28 @@ import {
   configurePlan, startRun, stopRun, acceptContract, deliverContract, abandonContract, startExpedition, claimExpedition,
   abandonExpedition, craftItem, improveFacility, completeProject, claimMilestone, manageCapture, manageSelection, upgradeBoat,
   availableTechnique, buyBait, autoStart, quickConfigure,
-} from "./journey.js";
-import { contracts } from "./content.js";
-import { adoptPet, levelPet } from "./seasons.js";
-import { buyFurniture, toggleFurniture } from "./decor.js";
-import { mountTrophy, removeTrophy } from "./trophies.js";
-import { bossUnlocked } from "./bosses.js";
-import { claimQuest } from "./progress.js";
-import { sellSpecies, sellUpToGrade, tradeForFragment, buyWithGems } from "./market.js";
-import { openBox, equipRod, buySanctuary } from "./relics.js";
-import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
-import { areas, regionOf } from "./data.js";
-import { marketSell, marketBuy } from "./servermarket.js";
-import * as A from "./aquarium.js";
-import { claimPass, setShowcase } from "./features.js";
-import { claimAct } from "./campaign.js";
-import { setStyle } from "./style.js";
-import { runDefense } from "./defense.js";
-import { setJob } from "./jobs.js";
-import { breed } from "./breed.js";
+} from "./journey.js?v=2.0.0-97976ccc";
+import { contracts } from "./content.js?v=2.0.0-97976ccc";
+import { adoptPet, levelPet } from "./seasons.js?v=2.0.0-97976ccc";
+import { buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-97976ccc";
+import { mountTrophy, removeTrophy } from "./trophies.js?v=2.0.0-97976ccc";
+import { bossUnlocked } from "./bosses.js?v=2.0.0-97976ccc";
+import { claimQuest } from "./progress.js?v=2.0.0-97976ccc";
+import { sellSpecies, sellUpToGrade, tradeForFragment, buyWithGems } from "./market.js?v=2.0.0-97976ccc";
+import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-97976ccc";
+import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-97976ccc";
+import { areas, regionOf } from "./data.js?v=2.0.0-97976ccc";
+import { marketSell, marketBuy } from "./servermarket.js?v=2.0.0-97976ccc";
+import * as A from "./aquarium.js?v=2.0.0-97976ccc";
+import { claimPass, setShowcase } from "./features.js?v=2.0.0-97976ccc";
+import { claimAct } from "./campaign.js?v=2.0.0-97976ccc";
+import { setStyle } from "./style.js?v=2.0.0-97976ccc";
+import { runDefense } from "./defense.js?v=2.0.0-97976ccc";
+import { setJob } from "./jobs.js?v=2.0.0-97976ccc";
+import { breed } from "./breed.js?v=2.0.0-97976ccc";
 import {
   level, upgrade, unlock, travel, sell, release, buy, improveHome, improveDock, buildBoat, claimMission, claimTournament, specialize, pullHooked, setSpot,
-} from "./engine.js";
+} from "./engine.js?v=2.0.0-97976ccc";
 
 const r = (ok, msg = "", go = null) => ({ ok: !!ok, msg, go });
 const presets = {

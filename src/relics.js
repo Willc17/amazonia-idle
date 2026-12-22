@@ -1,5 +1,5 @@
 // Fragmentos, caixa de varas e Santuário das Águas. Tudo com moeda/recursos do jogo, local e individual.
-import { fish } from "./data.js";
+import { fish } from "./data.js?v=2.0.0-97976ccc";
 
 // Chance de um fragmento acompanhar uma captura (não substitui o peixe, para não quebrar encomendas/expedições).
 export const FRAGMENT_CHANCE = 0.06;

@@ -1,6 +1,6 @@
 // Retenção: prêmio de entrada diária (ciclo de 7 dias) e metas semanais. Recompensas: ouro, pérolas e iscas — nunca diamantes.
-import { metrics } from "./progress.js";
-import { seasonAt } from "./seasons.js";
+import { metrics } from "./progress.js?v=2.0.0-97976ccc";
+import { seasonAt } from "./seasons.js?v=2.0.0-97976ccc";
 
 const DAY = 86400000;
 export const dayIndex = (now) => Math.floor(now / DAY);

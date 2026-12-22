@@ -1,22 +1,22 @@
 // Fishpedia: manual do jogo com os números lidos direto do código (nada digitado à mão),
 // para o dono conferir chances, níveis, raridades e taxas. Só leitura; não muda o estado.
-import { areas, fish } from "./data.js";
-import { CATCH_BASE, CATCH_CAP, ESCAPE_XP, XP_MULT, catchChance } from "./engine.js";
-import * as E from "./engine.js";
-import * as C from "./companions.js";
-import * as RT from "./retention.js";
-import * as FT from "./features.js";
-import * as EV from "./events.js";
-import * as SE from "./seasons.js";
-import * as RL from "./relics.js";
-import * as AQ from "./aquarium.js";
-import * as PR from "./premium.js";
-import * as CT from "./content.js";
-import * as CU from "./cup.js";
-import * as BO from "./bosses.js";
-import * as MK from "./market.js";
+import { areas, fish } from "./data.js?v=2.0.0-97976ccc";
+import { CATCH_BASE, CATCH_CAP, ESCAPE_XP, XP_MULT, catchChance } from "./engine.js?v=2.0.0-97976ccc";
+import * as E from "./engine.js?v=2.0.0-97976ccc";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import * as RT from "./retention.js?v=2.0.0-97976ccc";
+import * as FT from "./features.js?v=2.0.0-97976ccc";
+import * as EV from "./events.js?v=2.0.0-97976ccc";
+import * as SE from "./seasons.js?v=2.0.0-97976ccc";
+import * as RL from "./relics.js?v=2.0.0-97976ccc";
+import * as AQ from "./aquarium.js?v=2.0.0-97976ccc";
+import * as PR from "./premium.js?v=2.0.0-97976ccc";
+import * as CT from "./content.js?v=2.0.0-97976ccc";
+import * as CU from "./cup.js?v=2.0.0-97976ccc";
+import * as BO from "./bosses.js?v=2.0.0-97976ccc";
+import * as MK from "./market.js?v=2.0.0-97976ccc";
 
-import { gi } from "./gameicons.js";
+import { gi } from "./gameicons.js?v=2.0.0-97976ccc";
 // [ícone, capa] de cada capítulo; capítulo novo sem entrada usa o livro e a capa geral.
 const LOOK = {
   passos: ["hook", "cena/pescar"], niveis: ["xp", "cena/premios"], boosts: ["potion", "loja/boosts"], atrasados: ["wave", "evento/cheia"],

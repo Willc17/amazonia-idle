@@ -1,5 +1,5 @@
-import { validateRetention } from "./retention.js";
-import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js";
+import { validateRetention } from "./retention.js?v=2.0.0-97976ccc";
+import { fish, fishAt, areas, FISH_MAX, AREA_MAX, regionOf, gearGate } from "./data.js?v=2.0.0-97976ccc";
 import {
   techniques,
   baitTypes,
@@ -12,15 +12,15 @@ import {
   modes,
   boats,
   researchThresholds,
-} from "./content.js";
-import { validateSeasonal } from "./seasons.js";
-import { premiumMult } from "./premium.js";
-import { validateBosses, bossUnlocked } from "./bosses.js";
-import { validateProgress } from "./progress.js";
-import { validateDecor } from "./decor.js";
-import { validateRelics } from "./relics.js";
-import { validateTrophies } from "./trophies.js";
-import { blankCup, validateCup, cupAllowed } from "./cup.js";
+} from "./content.js?v=2.0.0-97976ccc";
+import { validateSeasonal } from "./seasons.js?v=2.0.0-97976ccc";
+import { premiumMult } from "./premium.js?v=2.0.0-97976ccc";
+import { validateBosses, bossUnlocked } from "./bosses.js?v=2.0.0-97976ccc";
+import { validateProgress } from "./progress.js?v=2.0.0-97976ccc";
+import { validateDecor } from "./decor.js?v=2.0.0-97976ccc";
+import { validateRelics } from "./relics.js?v=2.0.0-97976ccc";
+import { validateTrophies } from "./trophies.js?v=2.0.0-97976ccc";
+import { blankCup, validateCup, cupAllowed } from "./cup.js?v=2.0.0-97976ccc";
 const rank = (s) => 1 + Math.floor(Math.sqrt(s.xp / 35));
 const strength = (s) =>
   ["rod", "reel", "line", "hook", "bait"].reduce((n, k) => n + gearGate(s.gear[k]), 0) /

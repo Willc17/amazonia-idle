@@ -1,7 +1,7 @@
 // Copa semanal: modalidade individual e local com regras que mudam a cada semana.
 // Não há adversários: as faixas são metas fixas e o recorde é apenas do próprio jogador.
-import { fish, areas, FISH_MAX } from "./data.js";
-import { traits } from "./content.js";
+import { fish, areas, FISH_MAX } from "./data.js?v=2.0.0-97976ccc";
+import { traits } from "./content.js?v=2.0.0-97976ccc";
 
 const WEEK = 604800000;
 // 1970-01-05 foi segunda-feira: as semanas começam segunda 00:00 UTC.

@@ -1,7 +1,7 @@
 // Original synthesized cues. No samples, tracking, network or autoplay.
-export function createSound({ enabled = false, volume = 0.35 } = {}) {
+export function createSound({ enabled = false, volume = 0.35, music = true } = {}) {
   let context = null;
-  const settings = { enabled, volume };
+  const settings = { enabled, volume, music };
   function unlock() {
     if (!settings.enabled) return false;
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -83,6 +83,7 @@ export function createSound({ enabled = false, volume = 0.35 } = {}) {
     play,
     configure(patch) {
       if (typeof patch.enabled === "boolean") settings.enabled = patch.enabled;
+      if (typeof patch.music === "boolean") settings.music = patch.music;
       if (Number.isFinite(patch.volume))
         settings.volume = Math.max(0, Math.min(1, patch.volume));
       if (!settings.enabled && context?.state === "running")

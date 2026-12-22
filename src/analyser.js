@@ -1,7 +1,7 @@
 // Analisador de caça: amostra 400 tentativas numa CÓPIA do estado, com semente fixa e isca natural.
 // Estimativa do seu equipamento atual; não altera o save nem consome iscas.
-import { catchFish, cycleSeconds } from "./engine.js";
-import { FRAGMENT_CHANCE } from "./relics.js";
+import { catchFish, cycleSeconds } from "./engine.js?v=2.0.0-97976ccc";
+import { FRAGMENT_CHANCE } from "./relics.js?v=2.0.0-97976ccc";
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

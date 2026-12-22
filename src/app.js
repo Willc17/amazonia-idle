@@ -1,17 +1,18 @@
-import { grade as C_grade, wildPhase as C_wildPhase } from "./companions.js";
-import { taxonomy } from "./taxonomy.js";
-import { wikiScreen, wikiUi } from "./wiki.js";
-import { applyCommand, COMMANDS } from "./commands.js";
-import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js";
-import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js";
-import { countryCode, eventPresentation } from "./hud.js";
-import { BOAT, FLAGS } from "./style.js";
-import { celebrate as party, coinBurst } from "./celebrate.js";
-import { JOBS, jobLevel } from "./jobs.js";
-import { ACTS } from "./campaign.js";
-import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js";
-import { environmentAt } from "./environment.js";
-import { createSound, hookBeep, unlockHookSound } from "./audio.js";
+import { grade as C_grade, wildPhase as C_wildPhase } from "./companions.js?v=2.0.0-97976ccc";
+import { taxonomy } from "./taxonomy.js?v=2.0.0-97976ccc";
+import { wikiScreen, wikiUi } from "./wiki.js?v=2.0.0-97976ccc";
+import { applyCommand, COMMANDS } from "./commands.js?v=2.0.0-97976ccc";
+import { setServerMarket, setTradeView, setWithdrawView, setMarketFocus, rmtSet, rmtUi } from "./marketview.js?v=2.0.0-97976ccc";
+import { focusDescriptor, restoreFocus, captureUi, restoreUi } from "./focus.js?v=2.0.0-97976ccc";
+import { countryCode, eventPresentation } from "./hud.js?v=2.0.0-97976ccc";
+import { BOAT, FLAGS } from "./style.js?v=2.0.0-97976ccc";
+import { celebrate as party, coinBurst } from "./celebrate.js?v=2.0.0-97976ccc";
+import { JOBS, jobLevel } from "./jobs.js?v=2.0.0-97976ccc";
+import { ACTS } from "./campaign.js?v=2.0.0-97976ccc";
+import { LUCK_MAX, MOON_BONUS, moonPhase, moonFavored, weatherAt, VARIANTS, legendOfWeek, legendEnds, ALBINO_CHANCE, ENCANTADO_CHANCE } from "./week1.js?v=2.0.0-97976ccc";
+import { environmentAt } from "./environment.js?v=2.0.0-97976ccc";
+import { createSoundscape } from "./soundscape.js?v=2.0.0-97976ccc";
+import { createSound, hookBeep, unlockHookSound } from "./audio.js?v=2.0.0-97976ccc";
 for (const ev of ["pointerdown", "keydown", "touchstart"]) globalThis.addEventListener?.(ev, unlockHookSound, { passive: true });
 import {
   configurePlan,
@@ -37,8 +38,8 @@ import {
   autoStart,
   quickConfigure,
   speciesRoute,
-} from "./journey.js";
-import { contracts, expeditions, boats } from "./content.js";
+} from "./journey.js?v=2.0.0-97976ccc";
+import { contracts, expeditions, boats } from "./content.js?v=2.0.0-97976ccc";
 import {
   featureView,
   workshopExtras,
@@ -51,55 +52,55 @@ import {
   boatStyle,
   planLook,
   planBg,
-} from "./views.js";
-import { acquireLease, renewLease, releaseLease } from "./lease.js";
-import { icon, pix, costChips } from "./icons.js";
-import { gradeBadge, gradeOf } from "./quality.js";
-import { seasonAt, pets, petLevelCost, PET_MAX, adoptPet, levelPet, petBonus } from "./seasons.js";
-import { interiorScene } from "./interiors.js";
-import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js";
-import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js";
-import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js";
-import { fishEn } from "./fish-names.js";
-import { feedbackForm, sendFeedback } from "./feedback.js";
-import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js";
-import { bossUnlocked } from "./bosses.js";
-import { claimQuest, checkAchievements, tierNames } from "./progress.js";
-import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js";
-import { analyzeArea } from "./analyser.js";
-import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudListTank, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js";
-import { mountChatDock } from "./chatdock.js";
-import { mountTutorial } from "./tutorial.js";
-import { upcoming } from "./events.js";
-import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js";
-import { nextStep, nextStepHtml } from "./nextstep.js";
-import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js";
-import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js";
-import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply, clock as countdown } from "./socialui.js";
-import { pocketsScreen, pockets } from "./pocketsui.js";
-import { entitlements } from "./premium.js";
-import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js";
-import { setFisherLook } from "./art.js";
-import { cosmetic } from "./cosmetics.js";
-import { WB_TOP, WB_ALL } from "./worldboss.js";
-import { aquaScreen, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js";
-import { battleLog, battleMs } from "./battleview.js";
-import { voyage } from "./voyage.js";
-import { mountTapTips } from "./taptip.js";
-import { finishedSpots } from "./album.js";
-import { gi, menuPic, mountIconDefs } from "./gameicons.js";
-import { speciesCard } from "./speciescard.js";
-import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js";
-import { setWalletView, walletView, shopItems } from "./premium.js";
-import { setServerConfig } from "./premium.js";
-import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js";
-import { bagUi, filteredBag } from "./bagview.js";
-import { screenContent, shopUi, secUi } from "./screens.js";
-import { eventAt, clock } from "./events.js";
-import { openBox, equipRod, buySanctuary } from "./relics.js";
-import { cupStatus, claimCupTier, cupRewards } from "./cup.js";
-import { preloadArt, fishThumb } from "./art.js";
-import { areas, fish, recipes, buildings, regions, regionOf, geo } from "./data.js";
+} from "./views.js?v=2.0.0-97976ccc";
+import { acquireLease, renewLease, releaseLease } from "./lease.js?v=2.0.0-97976ccc";
+import { icon, pix, costChips } from "./icons.js?v=2.0.0-97976ccc";
+import { gradeBadge, gradeOf } from "./quality.js?v=2.0.0-97976ccc";
+import { seasonAt, pets, petLevelCost, PET_MAX, adoptPet, levelPet, petBonus } from "./seasons.js?v=2.0.0-97976ccc";
+import { interiorScene } from "./interiors.js?v=2.0.0-97976ccc";
+import { furniture, plaqueSlots, buyFurniture, toggleFurniture } from "./decor.js?v=2.0.0-97976ccc";
+import { mountTrophy, removeTrophy, trophySlots, isRecordTrophy, trophyGrade } from "./trophies.js?v=2.0.0-97976ccc";
+import { lang, setLang, translateTree, setFishNames, t } from "./i18n.js?v=2.0.0-97976ccc";
+import { fishEn } from "./fish-names.js?v=2.0.0-97976ccc";
+import { feedbackForm, sendFeedback } from "./feedback.js?v=2.0.0-97976ccc";
+import { plateFor, automationPanel, capturesPanel, fieldPanel, worldMapView, sellCounter, questBoard, retentionPanel, achievementsView, bossesView, bossBar } from "./panels.js?v=2.0.0-97976ccc";
+import { bossUnlocked } from "./bosses.js?v=2.0.0-97976ccc";
+import { claimQuest, checkAchievements, tierNames } from "./progress.js?v=2.0.0-97976ccc";
+import { sellSpecies, sellUpToGrade, tradeForFragment, gemShop, buyWithGems } from "./market.js?v=2.0.0-97976ccc";
+import { analyzeArea } from "./analyser.js?v=2.0.0-97976ccc";
+import { cloudReady, cloudToken, cloudAuth, cloudPush, cloudPull, cloudLogout, cloudWallet, cloudCheckout, cloudBuy, cloudMe, cloudCompleteProfile, cloudGame, cloudCmd, cloudMarket, cloudTrade, cloudCryptoCheckout, cloudWithdrawInfo, cloudWithdraw, cloudTradeList, cloudTradeBuy, cloudTradeCancel, onlineMode, setOnlineMode, guestChosen, setGuest, cloudForgot, cloudDeleteAccount, cloudOnline, cloudArena, cloudListCompanion, cloudListTank, cloudEquip, cloudSocial, cloudSocialGet, cloudRanking, cloudProfile } from "./cloud.js?v=2.0.0-97976ccc";
+import { mountChatDock } from "./chatdock.js?v=2.0.0-97976ccc";
+import { mountTutorial } from "./tutorial.js?v=2.0.0-97976ccc";
+import { upcoming } from "./events.js?v=2.0.0-97976ccc";
+import { gearArt, gearTier, GEAR_TIERS } from "./gearart.js?v=2.0.0-97976ccc";
+import { nextStep, nextStepHtml } from "./nextstep.js?v=2.0.0-97976ccc";
+import { foodPick as aqFoodPick, identity as aquaIdentity, STARTERS as AQ_STARTERS } from "./aquarium.js?v=2.0.0-97976ccc";
+import { pullMarker, pullInZone, PULL_ZONE, shoalSpot } from "./engine.js?v=2.0.0-97976ccc";
+import { socialScreen, soc, NEEDS, ACCOUNT_ONLY, keepReply, clock as countdown } from "./socialui.js?v=2.0.0-97976ccc";
+import { pocketsScreen, pockets } from "./pocketsui.js?v=2.0.0-97976ccc";
+import { entitlements } from "./premium.js?v=2.0.0-97976ccc";
+import { lookScreen, lookUi, paintLooks, shownLook, equippedLook } from "./lookui.js?v=2.0.0-97976ccc";
+import { setFisherLook } from "./art.js?v=2.0.0-97976ccc";
+import { cosmetic } from "./cosmetics.js?v=2.0.0-97976ccc";
+import { WB_TOP, WB_ALL } from "./worldboss.js?v=2.0.0-97976ccc";
+import { aquaScreen, aqUi, evoCls, towerGuess, towerPick } from "./aquaui.js?v=2.0.0-97976ccc";
+import { battleLog, battleMs } from "./battleview.js?v=2.0.0-97976ccc";
+import { voyage } from "./voyage.js?v=2.0.0-97976ccc";
+import { mountTapTips } from "./taptip.js?v=2.0.0-97976ccc";
+import { finishedSpots } from "./album.js?v=2.0.0-97976ccc";
+import { gi, menuPic, mountIconDefs } from "./gameicons.js?v=2.0.0-97976ccc";
+import { speciesCard } from "./speciescard.js?v=2.0.0-97976ccc";
+import { ageFrom, validEmail, validUsername, validPassword, MIN_AGE } from "./account.js?v=2.0.0-97976ccc";
+import { setWalletView, walletView, shopItems } from "./premium.js?v=2.0.0-97976ccc";
+import { setServerConfig } from "./premium.js?v=2.0.0-97976ccc";
+import { cloudConfig, isGuest, markGuest, cloudRmtDeposit, cloudKyc } from "./cloud.js?v=2.0.0-97976ccc";
+import { bagUi, filteredBag } from "./bagview.js?v=2.0.0-97976ccc";
+import { screenContent, shopUi, secUi } from "./screens.js?v=2.0.0-97976ccc";
+import { eventAt, clock } from "./events.js?v=2.0.0-97976ccc";
+import { openBox, equipRod, buySanctuary } from "./relics.js?v=2.0.0-97976ccc";
+import { cupStatus, claimCupTier, cupRewards } from "./cup.js?v=2.0.0-97976ccc";
+import { preloadArt, fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { areas, fish, recipes, buildings, regions, regionOf, geo } from "./data.js?v=2.0.0-97976ccc";
 import {
   level,
   power,
@@ -124,9 +125,9 @@ import {
   specialize,
   offline,
   advanceSimulation,
-} from "./engine.js";
-import { load, persist, restore, BACKUP_KEY } from "./persistence.js";
-import { startScene, readVisuals } from "./scene.js";
+} from "./engine.js?v=2.0.0-97976ccc";
+import { load, persist, restore, BACKUP_KEY } from "./persistence.js?v=2.0.0-97976ccc";
+import { startScene, readVisuals } from "./scene.js?v=2.0.0-97976ccc";
 const $ = (id) => document.getElementById(id);
 let storage;
 try {
@@ -153,6 +154,13 @@ try {
 } catch {}
 const sound = createSound(audioPreferences);
 let paintSound = () => {};
+// "Menos movimento" do jogo vale para a tela toda, não só para o rio.
+const paintCalm = () => document.documentElement?.classList?.toggle("calm", !!visualPreferences.reduced);
+// Música e ambiente do rio acompanham a tela, a hora e o clima. Só com o som ligado.
+const scape = createSoundscape(() => {
+  const env = environmentAt(Math.max(Date.now(), state.last), state.area);
+  return { ...sound.settings, tab, phase: env.phase, weather: env.weather, battle: !!document.querySelector?.("#modal[open] .bt-stage") };
+});
 // Modo online: o save local (amazonia-v1) fica intocado; o estado do jogo vem do servidor.
 const startOnline = onlineMode();
 const initial = load(storage, Date.now(), Math.random, {
@@ -1256,7 +1264,12 @@ document.addEventListener("click", (e) => {
   let el = e.target.closest("[data-tab],[data-action]");
   if (!el || el.disabled) return;
   sound.unlock();
-  if (el.dataset.tab) return navigate(el.dataset.tab);
+  scape.sync();
+  if (el.dataset.tab) {
+    // Tocar numa aba leva ao topo dela; na aba já aberta, sobe rolando.
+    if (globalThis.scrollY > 0) globalThis.scrollTo?.({ top: 0, behavior: el.dataset.tab === tab && !visualPreferences.reduced ? "smooth" : "auto" });
+    return navigate(el.dataset.tab);
+  }
   let [a, id] = el.dataset.action.split(":");
   if (a.startsWith("dia-")) return premiumAction(a, id, el);
   if (a === "mkt-sell" || a === "mkt-like") { setMarketFocus(a === "mkt-sell" ? { uid: decodeURIComponent(id) } : { id }); bagUi.focus = ""; if (a === "mkt-sell") rmtSet("pick", "1"); return navigate("rmt"); }
@@ -1814,9 +1827,10 @@ const scene = startScene(
   },
   visualPreferences,
 );
+paintCalm();
 $("visual-settings").onclick = () => {
   modal(
-    `<div class="ev-hero" data-art style="background-image:url('assets/art/clima/dawn.webp')"><h2>O ritmo do seu mundo</h2></div><label class="visual-option"><input id="reduce-motion" type="checkbox" ${visualPreferences.reduced ? "checked" : ""}> <span>🧘 Menos movimento</span></label><label class="visual-option"><input id="scene-effects" type="checkbox" ${visualPreferences.effects ? "checked" : ""}> <span>✨ Partículas, fumaça e aves</span></label><label class="visual-option"><input id="scene-atmosphere" type="checkbox" ${visualPreferences.atmosphere !== false ? "checked" : ""}> <span>🌦 Luz e clima</span></label><label class="visual-option"><input id="sound-enabled" type="checkbox" ${sound.settings.enabled ? "checked" : ""}> <span>🔊 Sons</span></label><label class="visual-option">🎚 Volume<input id="sound-volume" type="range" min="0" max="1" step="0.05" value="${sound.settings.volume}"></label><label class="visual-option">⚡ Desempenho <select id="scene-quality"><option value="balanced" ${visualPreferences.quality === "balanced" ? "selected" : ""}>Equilibrado · 30 quadros/s</option><option value="high" ${visualPreferences.quality === "high" ? "selected" : ""}>Fluido · 60 quadros/s</option></select></label><button id="apply-visuals" class="primary">Aplicar ambiente</button>`,
+    `<div class="ev-hero" data-art style="background-image:url('assets/art/clima/dawn.webp')"><h2>O ritmo do seu mundo</h2></div><label class="visual-option"><input id="reduce-motion" type="checkbox" ${visualPreferences.reduced ? "checked" : ""}> <span>🧘 Menos movimento</span></label><label class="visual-option"><input id="scene-effects" type="checkbox" ${visualPreferences.effects ? "checked" : ""}> <span>✨ Partículas, fumaça e aves</span></label><label class="visual-option"><input id="scene-atmosphere" type="checkbox" ${visualPreferences.atmosphere !== false ? "checked" : ""}> <span>🌦 Luz e clima</span></label><label class="visual-option"><input id="sound-enabled" type="checkbox" ${sound.settings.enabled ? "checked" : ""}> <span>🔊 Sons</span></label><label class="visual-option"><input id="music-enabled" type="checkbox" ${sound.settings.music !== false ? "checked" : ""}> <span>🎵 Música</span></label><label class="visual-option">🎚 Volume<input id="sound-volume" type="range" min="0" max="1" step="0.05" value="${sound.settings.volume}"></label><label class="visual-option">⚡ Desempenho <select id="scene-quality"><option value="balanced" ${visualPreferences.quality === "balanced" ? "selected" : ""}>Equilibrado · 30 quadros/s</option><option value="high" ${visualPreferences.quality === "high" ? "selected" : ""}>Fluido · 60 quadros/s</option></select></label><button id="apply-visuals" class="primary">Aplicar ambiente</button>`,
   );
   $("apply-visuals").onclick = () => {
     visualPreferences.reduced = $("reduce-motion").checked;
@@ -1825,13 +1839,16 @@ $("visual-settings").onclick = () => {
     visualPreferences.atmosphere = $("scene-atmosphere").checked;
     sound.configure({
       enabled: $("sound-enabled").checked,
+      music: $("music-enabled").checked,
       volume: Number($("sound-volume").value),
     });
     sound.unlock();
+    scape.sync();
     try {
       storage?.setItem("amazonia-audio-v1", JSON.stringify(sound.settings));
     } catch {}
     scene.setPreferences(visualPreferences);
+    paintCalm();
     try {
       storage?.setItem("amazonia-visual-v1", JSON.stringify(visualPreferences));
     } catch {}
@@ -1848,6 +1865,7 @@ if (soundBtn) {
   soundBtn.onclick = () => {
     sound.configure({ enabled: !sound.settings.enabled });
     sound.unlock();
+    scape.sync();
     try { storage?.setItem("amazonia-audio-v1", JSON.stringify(sound.settings)); } catch { /* sem storage */ }
     paint();
     setTimeout(() => sound.play("reward"), 60);

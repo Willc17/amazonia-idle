@@ -1,4 +1,4 @@
-import { fresh, validate, offline } from "./engine.js";
+import { fresh, validate, offline } from "./engine.js?v=2.0.0-97976ccc";
 export const SAVE_KEY = "amazonia-v1";
 export const BACKUP_KEY = "amazonia-backup";
 const CLOCK_KEY = "amazonia-clock";

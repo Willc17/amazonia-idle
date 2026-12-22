@@ -1,12 +1,12 @@
-import * as C from "./companions.js";
-import { areas } from "./data.js";
-import { bagNota, MARKET_NOTA } from "./aquarium.js";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import { areas } from "./data.js?v=2.0.0-97976ccc";
+import { bagNota, MARKET_NOTA } from "./aquarium.js?v=2.0.0-97976ccc";
 // Tela do mercado do servidor (modo online). Só exibe; preços e limites vêm do servidor.
-import { fish } from "./data.js";
-import { fishThumb } from "./art.js";
-import { loginGate } from "./gameicons.js";
-import { isGuest } from "./cloud.js";
-import { gradeBadge } from "./quality.js";
+import { fish } from "./data.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
+import { isGuest } from "./cloud.js?v=2.0.0-97976ccc";
+import { gradeBadge } from "./quality.js?v=2.0.0-97976ccc";
 
 let view = null;
 export const setServerMarket = (m) => (view = m && Array.isArray(m.offers) ? m : null);

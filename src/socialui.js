@@ -1,19 +1,19 @@
-import { gi, itemPic, loginGate } from "./gameicons.js";
-import { isGuest } from "./cloud.js";
-import { sceneBanner } from "./scenes.js";
+import { gi, itemPic, loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
+import { isGuest } from "./cloud.js?v=2.0.0-97976ccc";
+import { sceneBanner } from "./scenes.js?v=2.0.0-97976ccc";
 // Janela "Comunidade": passe diário, Vote & Ganhe, ranking, perfil/vitrine, amigos, chat, guilda,
 // torneios e mercado de itens. Só desenha; dados vêm de soc.data (preenchido por app.js).
-import { fish, areas } from "./data.js";
-import * as C from "./companions.js";
-import * as A from "./aquarium.js";
-import { PASS_REWARDS, passStatus, describeReward } from "./features.js";
-import { cosmetic } from "./cosmetics.js";
-import { ITEM_IC } from "./aquaui.js";
-import { fishThumb } from "./art.js";
-import { plateFor } from "./panels.js";
-import { WB_HOURS, wbWindow } from "./worldboss.js";
-import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js";
-import { stickerBar, stickerOf, stickerOr } from "./stickers.js";
+import { fish, areas } from "./data.js?v=2.0.0-97976ccc";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import * as A from "./aquarium.js?v=2.0.0-97976ccc";
+import { PASS_REWARDS, passStatus, describeReward } from "./features.js?v=2.0.0-97976ccc";
+import { cosmetic } from "./cosmetics.js?v=2.0.0-97976ccc";
+import { ITEM_IC } from "./aquaui.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { plateFor } from "./panels.js?v=2.0.0-97976ccc";
+import { WB_HOURS, wbWindow } from "./worldboss.js?v=2.0.0-97976ccc";
+import { HALL, hallArt, hallHero, memberCards, warPodium, territoryMap, flag } from "./guildview.js?v=2.0.0-97976ccc";
+import { stickerBar, stickerOf, stickerOr } from "./stickers.js?v=2.0.0-97976ccc";
 
 export const IDLEHUB_URL = "https://idlehub.io/votar/planetfish-io"; // + ?jogador=NICK
 export const soc = { sub: "passe", data: {}, rank: "level", chat: "mundo", dmWith: "", itemSel: "", itemF: "todos", profile: "" };

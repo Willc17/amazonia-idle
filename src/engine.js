@@ -1,26 +1,26 @@
-import { validateAqua } from "./aquarium.js";
-import { validateFeatures } from "./features.js";
-import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js";
-import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js";
-import { validateStyle } from "./style.js";
-import { validateDefense } from "./defense.js";
-import { validateJobs, workJob, valueBonus } from "./jobs.js";
-import { validateBreed } from "./breed.js";
-import { LUCK_MAX, MOON_BONUS, moonFavored, legendOfWeek, LEGEND_MULT, weatherAt, isNight, ALBINO_CHANCE, ENCANTADO_CHANCE, VARIANTS } from "./week1.js";
-import { hitBoss } from "./bosses.js";
-import { eventAt } from "./events.js";
-import { syncQuests, claimQuest } from "./progress.js";
-import { gradeOf } from "./quality.js";
-import { premiumMult } from "./premium.js";
-import { scoreCup, claimCupTier } from "./cup.js";
-import { environmentAt } from "./environment.js";
+import { validateAqua } from "./aquarium.js?v=2.0.0-97976ccc";
+import { validateFeatures } from "./features.js?v=2.0.0-97976ccc";
+import { rodChance, rodSize, inSanctuary, sanctuaryPool, sanctuaryWeight, FRAGMENT_CHANCE } from "./relics.js?v=2.0.0-97976ccc";
+import { seasonAt, petBonus, GOLDEN_CHANCE } from "./seasons.js?v=2.0.0-97976ccc";
+import { validateStyle } from "./style.js?v=2.0.0-97976ccc";
+import { validateDefense } from "./defense.js?v=2.0.0-97976ccc";
+import { validateJobs, workJob, valueBonus } from "./jobs.js?v=2.0.0-97976ccc";
+import { validateBreed } from "./breed.js?v=2.0.0-97976ccc";
+import { LUCK_MAX, MOON_BONUS, moonFavored, legendOfWeek, LEGEND_MULT, weatherAt, isNight, ALBINO_CHANCE, ENCANTADO_CHANCE, VARIANTS } from "./week1.js?v=2.0.0-97976ccc";
+import { hitBoss } from "./bosses.js?v=2.0.0-97976ccc";
+import { eventAt } from "./events.js?v=2.0.0-97976ccc";
+import { syncQuests, claimQuest } from "./progress.js?v=2.0.0-97976ccc";
+import { gradeOf } from "./quality.js?v=2.0.0-97976ccc";
+import { premiumMult } from "./premium.js?v=2.0.0-97976ccc";
+import { scoreCup, claimCupTier } from "./cup.js?v=2.0.0-97976ccc";
+import { environmentAt } from "./environment.js?v=2.0.0-97976ccc";
 import {
   claimMilestone,
   deliverContract,
   claimExpedition,
   completeProject,
-} from "./journey.js";
-import { expeditions, milestones } from "./content.js";
+} from "./journey.js?v=2.0.0-97976ccc";
+import { expeditions, milestones } from "./content.js?v=2.0.0-97976ccc";
 import {
   freshJourney,
   validateJourney,
@@ -32,8 +32,8 @@ import {
   updateActivities,
   offlineLimit,
   stopRun,
-} from "./journey.js";
-import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX, gearEff, gearGate, gearCost, GEAR_MAX, ESSENCE_DROP } from "./data.js";
+} from "./journey.js?v=2.0.0-97976ccc";
+import { fish, fishAt, areas, recipes, FISH_MAX, AREA_MAX, gearEff, gearGate, gearCost, GEAR_MAX, ESSENCE_DROP } from "./data.js?v=2.0.0-97976ccc";
 
 // Pesca mais difícil: piso de chance de captura e XP de consolação quando o peixe escapa.
 // Captura difícil (1.9): cada raridade tem chance-base e teto próprios; equipamento multiplica.

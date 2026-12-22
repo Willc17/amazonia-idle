@@ -1,12 +1,12 @@
 // Tela dos peixes companheiros (aquário, time, caça, viveiros, loja, evolução/refino, arena). Só desenha: nada muda o estado aqui.
-import { fish, areas } from "./data.js";
-import * as C from "./companions.js";
-import * as A from "./aquarium.js";
-import { fishThumb } from "./art.js";
-import { gi, itemPic, scalePic, loginGate } from "./gameicons.js";
-import { sceneBanner } from "./scenes.js";
-import { arenaFor } from "./battleview.js";
-import { plateFor } from "./panels.js";
+import { fish, areas } from "./data.js?v=2.0.0-97976ccc";
+import * as C from "./companions.js?v=2.0.0-97976ccc";
+import * as A from "./aquarium.js?v=2.0.0-97976ccc";
+import { fishThumb } from "./art.js?v=2.0.0-97976ccc";
+import { gi, itemPic, scalePic, loginGate } from "./gameicons.js?v=2.0.0-97976ccc";
+import { sceneBanner } from "./scenes.js?v=2.0.0-97976ccc";
+import { arenaFor } from "./battleview.js?v=2.0.0-97976ccc";
+import { plateFor } from "./panels.js?v=2.0.0-97976ccc";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n) => Math.round(n).toLocaleString("pt-BR");
@@ -281,7 +281,7 @@ function arenaTab(s, a) {
 }
 
 
-export { battleLog } from "./battleview.js";
+export { battleLog } from "./battleview.js?v=2.0.0-97976ccc";
 const relicOwned = (a) => Object.keys(a.items).find((k) => /^rel\d+$/.test(k) && a.items[k] > 0) || "";
 function bossTab(s, a) {
   const team = A.snapshot(s), fichas = a.items.ficha || 0;
@@ -401,7 +401,7 @@ function calcTab(s) {
       <p class="chips">${C.PHASES.slice(1).map((p) => `<span><span>${p.name}</span> ×${p.mult}</span>`).join("")}</p></div>
   </section></div>`;
 }
-import { stageArt, statName, geneDots, bornCard } from "./fishstage.js";
+import { stageArt, statName, geneDots, bornCard } from "./fishstage.js?v=2.0.0-97976ccc";
 export { ITEM_IC };
 // Escolha do peixe inicial (uma única vez). Mostra a linha de evolução de cada um.
 export function starterPick(s) {
